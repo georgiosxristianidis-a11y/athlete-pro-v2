@@ -5,7 +5,7 @@
    by short-circuiting all /api/* requests with 503.
 ════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'athlete-pro-v121-6a3d2192';
+const CACHE_NAME = 'athlete-pro-v121-96c4fc2f';
 
 /* ── Two-phase precache (card PRECACHE-1) ──
    ASSETS — бут-замыкание: то, что index.html просит сам на холодном старте
@@ -112,6 +112,7 @@ const ASSETS_WARM = [
   '/js/island-settings.view.js',
   '/js/journal.store.js',
   '/js/journal.view.js',
+  '/js/locale.lab.js',
   '/js/plate-calc.js',
   '/js/privacy.view.js',
   '/js/profile.js',
@@ -155,6 +156,7 @@ const ASSETS_WARM = [
   '/js/shared/local-insights.js',
   '/js/shared/logger-sections.js',
   '/js/shared/lww.js',
+  '/js/shared/mascot-host.js',
   '/js/shared/muscle-lumen.js',
   '/js/shared/orm-list.js',
   '/js/shared/panda-mood.js',

@@ -1,0 +1,89 @@
+// @ts-check
+/**
+ * Словарный спутник экрана Лаборатории (Профиль → Лаборатория).
+ *
+ * Вынесен из `js/locale.store.js`, чтобы:
+ *  1) не пробивать потолок `file-size-ratchet` на основном словаре и не ломать
+ *     15 текстовых тестов, парсящих `locale.store.js`;
+ *  2) не добавлять ни байта в boot-граф (модуль грузится только вместе с
+ *     Профилем / Лабораторией).
+ *
+ * Все три языка (`en`, `ru`, `el`) лежат здесь с полным паритетом ключей.
+ */
+import { getLang, t } from './locale.store.js';
+
+/** @type {Record<'en'|'ru'|'el', Record<string, string>>} */
+export const LAB_DICT = {
+  en: {
+    'lab.core-ready-strip': 'Core: compact readiness strip',
+    'lab.core-ready-strip_sub': 'Collapses readiness into a 64px strip; tap opens gauges over the feed',
+    'lab.core-composer-dock': 'Core: thumb dock above composer',
+    'lab.core-composer-dock_sub': 'Pins quick modules above the input and moves stream log to the header',
+    'lab.core-on-device': 'Core: calm on-device mode',
+    'lab.core-on-device_sub': 'Replaces the locked-AI banner with a 0-cost on-device summary card',
+    'lab.panda_renderer': 'Panda FAB renderer',
+    'lab.panda_renderer_sub': 'Switches the floating mascot engine live; Auto follows the toggles above',
+    'lab.panda_renderer_auto': 'Auto',
+    'lab.panda_renderer_svg': 'SVG',
+    'lab.panda_renderer_video_linear': 'Video',
+    'lab.panda_renderer_video_moods': 'Moods',
+    'lab.reset_title': 'Reset all flags (Safe Mode)',
+    'lab.reset_sub': 'Clears every flag and variant override back to release defaults. Also works via ?flags=reset',
+    'lab.reset_btn': 'Reset all flags',
+    'lab.reset_done': 'All flags reset to defaults',
+  },
+  ru: {
+    'lab.core-ready-strip': 'Core: полоса готовности',
+    'lab.core-ready-strip_sub': 'Сворачивает виджет готовности в полосу 64 px; тап раскрывает шкалы поверх ленты',
+    'lab.core-composer-dock': 'Core: док модулей над вводом',
+    'lab.core-composer-dock_sub': 'Закрепляет быстрые модули под большой палец и убирает лог потока в шапку',
+    'lab.core-on-device': 'Core: режим «На устройстве»',
+    'lab.core-on-device_sub': 'Вместо плашки с замком показывает локальную карточку нагрузки и биометрии без ИИ',
+    'lab.panda_renderer': 'Рендер панды (FAB)',
+    'lab.panda_renderer_sub': 'Переключает движок маскота на лету; «Авто» следует тумблерам выше',
+    'lab.panda_renderer_auto': 'Авто',
+    'lab.panda_renderer_svg': 'SVG',
+    'lab.panda_renderer_video_linear': 'Видео',
+    'lab.panda_renderer_video_moods': 'Мимика',
+    'lab.reset_title': 'Сбросить все флаги (Safe Mode)',
+    'lab.reset_sub': 'Возвращает все тумблеры и варианты к дефолтам релиза. Работает и по URL ?flags=reset',
+    'lab.reset_btn': 'Сбросить все флаги',
+    'lab.reset_done': 'Все флаги сброшены в дефолт',
+  },
+  el: {
+    'lab.core-ready-strip': 'Core: λωρίδα ετοιμότητας',
+    'lab.core-ready-strip_sub': 'Συμπτύσσει την ετοιμότητα σε λωρίδα 64 px· το πάτημα ανοίγει τις μπάρες πάνω από τη ροή',
+    'lab.core-composer-dock': 'Core: μπάρα πάνω από την εισαγωγή',
+    'lab.core-composer-dock_sub': 'Καρφιτσώνει τις γρήγορες ενέργειες στον αντίχειρα και μετακινεί το log στην κεφαλίδα',
+    'lab.core-on-device': 'Core: λειτουργία στη συσκευή',
+    'lab.core-on-device_sub': 'Αντικαθιστά το μήνυμα κλειδώματος AI με τοπική κάρτα φόρτου και βιομετρίας',
+    'lab.panda_renderer': 'Μηχανή panda (FAB)',
+    'lab.panda_renderer_sub': 'Αλλάζει ζωντανά την απόδοση του μασκότ· το «Αυτόματο» ακολουθεί τους διακόπτες',
+    'lab.panda_renderer_auto': 'Αυτόμ.',
+    'lab.panda_renderer_svg': 'SVG',
+    'lab.panda_renderer_video_linear': 'Βίντεο',
+    'lab.panda_renderer_video_moods': 'Μιμική',
+    'lab.reset_title': 'Επαναφορά όλων των σημαιών (Safe Mode)',
+    'lab.reset_sub': 'Επαναφέρει όλες τις σημαίες και παραλλαγές στις προεπιλογές. Δουλεύει και με ?flags=reset',
+    'lab.reset_btn': 'Επαναφορά σημαιών',
+    'lab.reset_done': 'Όλες οι σημαίες επανήλθαν στις προεπιλογές',
+  },
+};
+
+/**
+ * Перевод ключа Лаборатории: сначала ищет в `LAB_DICT` для текущего языка
+ * (с откатом к `en`), если ключа там нет — делегирует в основной `t()`.
+ * @param {string} key
+ * @param {Record<string, string|number>} [params]
+ * @returns {string}
+ */
+export function labT(key, params) {
+  const lang = getLang();
+  const dict = LAB_DICT[/** @type {'en'|'ru'|'el'} */ (lang)] || LAB_DICT.en;
+  const hit = dict[key] ?? LAB_DICT.en[key];
+  if (hit !== undefined) {
+    if (!params) return hit;
+    return hit.replace(/\{(\w+)\}/g, (_, k) => String(params[k] ?? ''));
+  }
+  return t(key, params);
+}

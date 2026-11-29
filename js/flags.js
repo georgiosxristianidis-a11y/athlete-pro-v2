@@ -312,7 +312,153 @@ export function allFlags() {
  * намеренно: в поле они обнуляли вес. Новый флаг на поле — одна строка здесь
  * и две строки словаря `lab.<имя>` / `lab.<имя>_sub`.
  */
-export const LAB_FLAGS = Object.freeze(['sw-cache-first', 'boot-cascade', 'logger-sections', 'badge-ladders', 'streak-weeks', 'home-feed-a', 'home-matter', 'rest-next-set', 'rest-island-count', 'rest-skip-undo', 'gym-equipment', 'exercise-registry', 'history-records', 'stats-families', 'plate-toy', 'muscles-ui', 'swap-quick', 'exercise-hint', 'avatar-ring', 'weekly-calendar', 'muscle-lumen']);
+export const LAB_FLAGS = Object.freeze([
+  'sw-cache-first',
+  'boot-cascade',
+  'logger-sections',
+  'badge-ladders',
+  'streak-weeks',
+  'home-feed-a',
+  'home-matter',
+  'rest-next-set',
+  'rest-island-count',
+  'rest-skip-undo',
+  'gym-equipment',
+  'exercise-registry',
+  'history-records',
+  'stats-families',
+  'plate-toy',
+  'muscles-ui',
+  'swap-quick',
+  'exercise-hint',
+  'avatar-ring',
+  'weekly-calendar',
+  'muscle-lumen',
+  'core-ready-strip',
+  'core-composer-dock',
+  'core-on-device',
+]);
+
+/**
+ * Многовариантные флаги (A/B/C/D): каждый ключ объявляет дефолт и строгий
+ * белый список допустимых значений. Неизвестные значения в `localStorage` или
+ * в `setLabVariant` отвергаются — всегда возвращается дефолт.
+ */
+export const VARIANT_DEFAULTS = Object.freeze({
+  // Единый переключатель рендера маскота P.A.N.D.A. в FAB.
+  // 'auto' сохраняет прежнее поведение булевых флагов fab-video + panda-moods.
+  'panda-renderer': Object.freeze({
+    default: 'auto',
+    options: Object.freeze(['auto', 'svg', 'video-linear', 'video-moods']),
+  }),
+});
+
+/** @param {string} name @returns {string} */
+export function variant(name) {
+  const spec = VARIANT_DEFAULTS[name];
+  if (!spec) return '';
+  try {
+    const ls = localStorage.getItem('ap-var-' + name);
+    if (ls !== null && spec.options.includes(ls)) return ls;
+  } catch { /* SSR / private mode — fall through to default */ }
+  return spec.default;
+}
+
+/** @param {string} name @returns {boolean} */
+export function isVariantOverridden(name) {
+  const spec = VARIANT_DEFAULTS[name];
+  if (!spec) return false;
+  try {
+    const ls = localStorage.getItem('ap-var-' + name);
+    return ls !== null && spec.options.includes(ls);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Переключатель многовариантного флага Лаборатории. Значение, совпавшее с
+ * дефолтом, удаляет ключ `ap-var-<name>`, чтобы override не залипал навсегда.
+ * Неизвестное имя или значение вне `options` игнорируются.
+ * @param {string} name
+ * @param {string} val
+ * @returns {boolean}
+ */
+export function setLabVariant(name, val) {
+  const spec = VARIANT_DEFAULTS[name];
+  if (!spec || !spec.options.includes(val)) return false;
+  try {
+    if (val === spec.default) localStorage.removeItem('ap-var-' + name);
+    else localStorage.setItem('ap-var-' + name, val);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** @returns {Record<string, string>} effective value of every known variant */
+export function allVariants() {
+  return Object.fromEntries(Object.keys(VARIANT_DEFAULTS).map((k) => [k, variant(k)]));
+}
+
+/**
+ * Сбросить все локальные override булевых флагов (`ap-flag-*`) и вариантов
+ * (`ap-var-*`) обратно к дефолтам релиза (Safe Mode).
+ * @returns {number} количество снятых ключей
+ */
+export function resetAllFlags() {
+  let cleared = 0;
+  try {
+    const keys = new Set([
+      ...Object.keys(DEFAULTS).map((k) => 'ap-flag-' + k),
+      ...Object.keys(VARIANT_DEFAULTS).map((k) => 'ap-var-' + k),
+    ]);
+    if (typeof localStorage.length === 'number' && typeof localStorage.key === 'function') {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith('ap-flag-') || k.startsWith('ap-var-'))) keys.add(k);
+      }
+    }
+    for (const k of keys) {
+      if (localStorage.getItem(k) !== null) cleared++;
+      localStorage.removeItem(k);
+    }
+  } catch { /* SSR / private mode */ }
+  return cleared;
+}
+
+/**
+ * Safe Mode на старте: `?flags=reset` очищает все локальные флаги и варианты
+ * до того, как экраны успеют прочитать их, и убирает параметр из адресной строки.
+ * @param {string} [search]
+ * @param {(nextSearch: string) => void} [onClean]
+ * @returns {boolean} true, если сработал сброс
+ */
+export function applySafeModeUrl(search, onClean) {
+  try {
+    const raw =
+      search !== undefined ? search : typeof location !== 'undefined' ? location.search : '';
+    if (!raw || !raw.includes('flags=reset')) return false;
+    const params = new URLSearchParams(raw);
+    if (params.get('flags') !== 'reset') return false;
+    resetAllFlags();
+    params.delete('flags');
+    const rest = params.toString();
+    const nextSearch = rest ? '?' + rest : '';
+    if (typeof onClean === 'function') {
+      onClean(nextSearch);
+    } else if (
+      typeof history !== 'undefined' &&
+      typeof history.replaceState === 'function' &&
+      typeof location !== 'undefined'
+    ) {
+      history.replaceState(null, '', `${location.pathname}${nextSearch}${location.hash || ''}`);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** @param {string} name @returns {boolean} есть ли на устройстве своё значение поверх дефолта */
 export function isOverridden(name) {
@@ -336,5 +482,9 @@ export function setLabFlag(name, on) {
   } catch { /* private mode — тумблер просто не сохранится */ }
 }
 
+if (typeof location !== 'undefined') applySafeModeUrl();
+
 // Console handle for live toggling during testing.
-if (typeof window !== 'undefined') window.Flags = { flag, setFlag, allFlags };
+if (typeof window !== 'undefined') {
+  window.Flags = { flag, setFlag, allFlags, variant, setLabVariant, allVariants, resetAllFlags };
+}

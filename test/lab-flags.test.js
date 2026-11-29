@@ -38,12 +38,17 @@ test('тумблер: выключенный ON-флаг пишет "0", вкл�
   assert.equal(isOverridden(name), false);
 });
 
-test('у каждого флага Лаборатории есть подписи на обоих языках', () => {
-  const src = fs.readFileSync(new URL('../js/locale.store.js', import.meta.url), 'utf8');
+test('у каждого флага Лаборатории есть подписи на всех языках словаря', () => {
+  const storeSrc = fs.readFileSync(new URL('../js/locale.store.js', import.meta.url), 'utf8');
+  const labSrc = fs.readFileSync(new URL('../js/locale.lab.js', import.meta.url), 'utf8');
   for (const name of LAB_FLAGS) {
     for (const key of [`lab.${name}`, `lab.${name}_sub`]) {
-      const hits = src.split(`'${key}':`).length - 1;
-      assert.equal(hits, 2, `${key}: ждём en и ru, нашли ${hits}`);
+      const storeHits = storeSrc.split(`'${key}':`).length - 1;
+      const labHits = labSrc.split(`'${key}':`).length - 1;
+      assert.ok(
+        storeHits === 2 || labHits === 3,
+        `${key}: ждём en+ru в locale.store.js (2) или en+ru+el в locale.lab.js (3), нашли store=${storeHits}, lab=${labHits}`,
+      );
     }
   }
 });
