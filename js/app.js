@@ -287,6 +287,54 @@ async function _checkBackupReminder() {
 applyTheme();
 watchSystemTheme();
 
+/* ── PERF-9c — остров и FAB после первого кадра онбординга ──
+   Флаг 'onboarding-defer-chrome' (OFF). Без флага гейта нет: остров и FAB
+   стартуют в idle, как раньше, и на первом визите делят канал с
+   onboarding.js до его LCP (замер 29.11: ≈36 KiB высокого приоритета).
+   С флагом defer ниже ждёт _chromeGate: его снимает шаг онбординга — сразу,
+   если онбординг не нужен (возвращающийся), иначе после LCP-записи внутри
+   оверлея. Не rAF: rAF+setTimeout срабатывает ДО presentation кадра, а LCP
+   штампуется по presentation — запросы уходили за 3 мс до LCP и считались
+   «до LCP». Без LCP API (Safari) — второй кадр с оверлеем. Страховка 3 с:
+   в скрытой вкладке rAF мёртв, LCP не приходит — гейт не виснет. */
+/** @type {(() => void)|null} */
+let _releaseChrome = null;
+const _chromeGate = flag('onboarding-defer-chrome')
+  ? new Promise((r) => {
+      _releaseChrome = () => r(undefined);
+    })
+  : null;
+/** LCP онбординга случился (или первый кадр оверлея без LCP API, или 3 с). */
+function _afterOverlayPaint() {
+  return new Promise((resolve) => {
+    /** @type {PerformanceObserver|null} */
+    let po = null;
+    const done = () => {
+      clearTimeout(fallback);
+      po?.disconnect();
+      resolve(undefined);
+    };
+    const fallback = setTimeout(done, 3000);
+    if (PerformanceObserver.supportedEntryTypes?.includes('largest-contentful-paint')) {
+      po = new PerformanceObserver((list) => {
+        const hit = list
+          .getEntries()
+          .some((e) => /** @type {any} */ (e).element?.closest?.('#onboarding-overlay'));
+        if (hit) setTimeout(done, 0);
+      });
+      po.observe({ type: 'largest-contentful-paint', buffered: true });
+      return;
+    }
+    const tick = () => {
+      if (document.getElementById('onboarding-overlay')) {
+        // rAF перед кадром с оверлеем → setTimeout после его отрисовки
+        requestAnimationFrame(() => setTimeout(done, 0));
+      } else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
 openDB()
   .then(initPrivacy)
   .then(initLocale)
@@ -306,22 +354,34 @@ openDB()
       // Стили Острова и FAB — здесь же, а не в шапке: контейнер Острова пуст
       // до init(), FAB до renderFAB() не существует. Ждём CSS перед вставкой,
       // иначе оба моргнут нестилизованными (LOAD-1).
-      _loadIsland()
-        .then((DI) => DI.init())
-        .catch((e) => console.warn('[island] load failed', e));
+      const startChrome = () => {
+        _loadIsland()
+          .then((DI) => DI.init())
+          .catch((e) => console.warn('[island] load failed', e));
+
+        /* ── Claude FAB (lazy-loaded) ── */
+        Promise.all([import('./claude.view.js'), ensureCss('css/claude.css')]).then(
+          async ([{ Claude }]) => {
+            window.Claude = Claude;
+            const fab = Claude.renderFAB();
+            // PERF-9c: FAB родился под уже открытым онбордингом — setShellInert
+            // его не видел (F-11). Довести инерт до нового контейнера.
+            if (_chromeGate) {
+              await fab;
+              if (document.getElementById('onboarding-overlay')) {
+                (await import('./onboarding.js')).setShellInert(true);
+              }
+            }
+            const { Integrity } = await import('./shared/integrity.js');
+            Integrity.check();
+          }
+        );
+      };
+      if (_chromeGate) _chromeGate.then(startChrome);
+      else startChrome();
       _loadAthleteRoom()
         .then((AR) => AR.initAvatar())
         .catch(() => {});
-
-      /* ── Claude FAB (lazy-loaded) ── */
-      Promise.all([import('./claude.view.js'), ensureCss('css/claude.css')]).then(
-        async ([{ Claude }]) => {
-          window.Claude = Claude;
-          Claude.renderFAB();
-          const { Integrity } = await import('./shared/integrity.js');
-          Integrity.check();
-        }
-      );
 
       _checkBackupReminder();
 
@@ -340,7 +400,16 @@ openDB()
   })
   .then(async () => {
     const { needsOnboarding, showOnboarding } = await import('./onboarding.js');
-    if (await needsOnboarding()) await showOnboarding();
+    if (await needsOnboarding()) {
+      const shown = showOnboarding();
+      if (_releaseChrome) _afterOverlayPaint().then(_releaseChrome);
+      try {
+        await shown;
+      } finally {
+        _releaseChrome?.();
+      }
+    }
+    _releaseChrome?.();
   })
   .then(async () => {
     const hasSession = localStorage.getItem('ap-active-session');

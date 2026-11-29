@@ -104,6 +104,14 @@ const DEFAULTS = {
   // Включить на телефоне: Flags.setFlag('frame-meter', true) и перезагрузить.
   'frame-meter': false,
 
+  // PERF-9c: на первом визите (онбординг) остров и FAB панды (dynamic-island
+  // .js/.css, claude.view.js + panda-mood.js, claude.css) грузятся после
+  // первого кадра онбординга, а не параллельно ему — канал до LCP отдан
+  // onboarding.js. Возвращающийся пользователь — без изменений (гейт снят
+  // сразу после needsOnboarding). Режим отказа: остров/FAB не появились
+  // после онбординга → выключить. Flags.setFlag('onboarding-defer-chrome', false)
+  'onboarding-defer-chrome': false,
+
   // LOG-SEC-1: секционный режим сет-логгера (js/workout.view/sections.js).
   // На экране активной тренировки открыта одна секция (блок плана), в ней
   // развёрнуто одно упражнение; закрытые и начатые — строкой с прогрессом,
