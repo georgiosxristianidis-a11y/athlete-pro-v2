@@ -116,6 +116,7 @@
       "Bash(gh pr view *)",
       "Bash(gh pr checks *)",
       "Bash(gh pr diff *)",
+      "Bash(gh pr update-branch * --rebase)",
       "Bash(gh run list *)",
       "Bash(gh run view *)",
       "Bash(gh issue list *)",
