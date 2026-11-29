@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### PERF-9d: Athlete Room и usage.js после LCP онбординга, флаг onboarding-defer-room (1.27.253)
+
+- Флаг `onboarding-defer-room` (OFF): на первом визите `athlete-room.js` (+ транзитивы, `integrity.js`) и `usage.js` стартуют из defer после LCP онбординга тем же гейтом, что PERF-9c (`_releaseChrome` оборачивается — точки снятия общие). Возвращающийся — без изменений.
+- Граф: `dashboard.js`/`dashboard.css`, `workout.store.js` — статический бут (импорт `app.js` / блокирующий `<link>`), `profile.store`/`strength-engine` — modulepreload, `manrope-greek` нужен ΕΛ — не тронуты.
+- Замер локально (Lighthouse 13.6, `npm run lhci`, OFF/ON чередованием 2×5, стенд тихий): hi до наблюдённого LCP 62/406 -> 60/381 KiB, simLCP медиана 4.23/4.06 -> 3.91/3.94 с. Возвращающийся (`profile.mjs --seed=12`): тот же набор 81 запроса, LCP в шуме. Гард `test/perf-9d-defer-room.test.js`.
+
 ### PERF-9c ON: флаг onboarding-defer-chrome включён по умолчанию (1.27.252)
 
 - `js/flags.js`: `onboarding-defer-chrome` дефолт `true` — на первом визите остров и FAB панды стартуют после LCP онбординга. Код гейта не менялся (1.27.251). Откат — дефолт `false` тем же путём через PR; на телефоне — `Flags.setFlag('onboarding-defer-chrome', false)`.
