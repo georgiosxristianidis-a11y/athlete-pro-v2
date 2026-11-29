@@ -272,6 +272,11 @@ const DEFAULTS = {
   // ширину и правку дня в календаре. OFF — легаси-столбцы PPL побитно прежние.
   // Default OFF до поля Gio. Kill switch: Flags.setFlag('weekly-calendar', false)
   'weekly-calendar': false,
+  // LUMEN-1: ленивый 2.5D WebGL2-движок подсветки мышц (21 зона, pre-baked WebP+SDF,
+  // on-demand rAF, свайп Front/Back, 3D/Силуэт, фолбэк на SVG body-map.js) в шторке
+  // «Техника» (HINT-1) и в карте восстановления 72 ч Core (CORE-06). OFF — легаси побитно.
+  // Default OFF до поля Gio. Kill switch: Flags.setFlag('muscle-lumen', false)
+  'muscle-lumen': false,
 };
 
 /** @param {string} name @returns {boolean} */
@@ -301,7 +306,7 @@ export function allFlags() {
  * намеренно: в поле они обнуляли вес. Новый флаг на поле — одна строка здесь
  * и две строки словаря `lab.<имя>` / `lab.<имя>_sub`.
  */
-export const LAB_FLAGS = Object.freeze(['sw-cache-first', 'boot-cascade', 'logger-sections', 'badge-ladders', 'streak-weeks', 'home-feed-a', 'home-matter', 'rest-next-set', 'rest-island-count', 'rest-skip-undo', 'gym-equipment', 'exercise-registry', 'history-records', 'stats-families', 'plate-toy', 'muscles-ui', 'swap-quick', 'exercise-hint', 'avatar-ring', 'weekly-calendar']);
+export const LAB_FLAGS = Object.freeze(['sw-cache-first', 'boot-cascade', 'logger-sections', 'badge-ladders', 'streak-weeks', 'home-feed-a', 'home-matter', 'rest-next-set', 'rest-island-count', 'rest-skip-undo', 'gym-equipment', 'exercise-registry', 'history-records', 'stats-families', 'plate-toy', 'muscles-ui', 'swap-quick', 'exercise-hint', 'avatar-ring', 'weekly-calendar', 'muscle-lumen']);
 
 /** @param {string} name @returns {boolean} есть ли на устройстве своё значение поверх дефолта */
 export function isOverridden(name) {

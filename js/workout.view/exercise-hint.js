@@ -211,6 +211,7 @@ export async function openHintSheet(ei) {
       : [];
   const fig = (/** @type {'a'|'p'} */ v, /** @type {string} */ cap) =>
     node('figure', '', '', [bodyNode(body, v, h.zones, 'hint-body is-big'), node('figcaption', '', say(TEXT, cap))]);
+  const bodies = node('div', 'hint-bodies', '', [fig('a', 'front'), fig('p', 'back')]);
   const tech = h.line ? [node('div', 'hint-tech', '', [node('p', 'hint-tech-line', h.line), ...h.tips.map((s) => node('p', '', s))])] : [];
   const close = node('button', 'btn btn-ghost hint-close', say(TEXT, 'close'));
   close.dataset.action = 'wo:closeModal';
@@ -218,7 +219,7 @@ export async function openHintSheet(ei) {
     node('div', 'modal-handle'),
     node('div', 'hint-title', title),
     ...(sub ? [node('div', 'hint-sub', sub)] : []),
-    node('div', 'hint-bodies', '', [fig('a', 'front'), fig('p', 'back')]),
+    bodies,
     node('ul', 'hint-legend', '', [...legend('primary'), ...legend('secondary')]),
     ...tech,
     close,
@@ -226,5 +227,39 @@ export async function openHintSheet(ei) {
   sheet.dataset.tone = tone(h.cat);
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-label', say(TEXT, 'title'));
-  document.body.appendChild(node('div', 'modal-overlay animate-in hint-overlay', '', [sheet]));
+  const overlay = node('div', 'modal-overlay animate-in hint-overlay', '', [sheet]);
+  document.body.appendChild(overlay);
+
+  // LUMEN-1 (flag 'muscle-lumen', default OFF): progressive WebGL2 enhancement with silent SVG fallback
+  if (flag('muscle-lumen')) {
+    const restoreSvg = () => bodies.replaceChildren(fig('a', 'front'), fig('p', 'back'));
+    Promise.all([
+      import('../shared/muscle-lumen.js'),
+      import('../shared/anatomy-adapter.js'),
+      getExerciseLibrary().catch(() => []),
+    ])
+      .then(async ([{ mountMuscleLumen }, { exerciseToLumenWeights }, lib]) => {
+        if (!overlay.isConnected) return;
+        const lowName = String(h.name || ex.name || '').toLowerCase();
+        const libEntry = (lib || []).find((/** @type {any} */ e) => String(e.name || '').toLowerCase() === lowName) || null;
+        const { weights, preferredView } = exerciseToLumenWeights(ex.name, libEntry, h.zones);
+        const inst = await mountMuscleLumen(bodies, {
+          weights,
+          view: preferredView,
+          tone: tone(h.cat),
+          lang: /** @type {'ru'|'en'|'el'} */ (getLang()),
+          onFallback: restoreSvg,
+        });
+        if (!inst.ok) return;
+        if (!overlay.isConnected) { inst.destroy(); return; }
+        const obs = new MutationObserver(() => {
+          if (!overlay.isConnected) {
+            obs.disconnect();
+            inst.destroy();
+          }
+        });
+        obs.observe(document.body, { childList: true });
+      })
+      .catch(restoreSvg);
+  }
 }

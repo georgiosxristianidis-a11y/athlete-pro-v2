@@ -1,0 +1,76 @@
+/* MuscleLumen — Lazy WebGL2 Anatomy Widget (100% Athlete Pro base.css tokens) */
+
+.ml-widget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  width: 100%;
+  margin: var(--sp-1) 0 var(--sp-2);
+}
+
+.ml-stage {
+  position: relative;
+  width: 100%;
+  height: 290px;
+  border-radius: var(--r-l);
+  background: var(--c-bg-2);
+  border: 1px solid var(--c-border);
+  overflow: hidden;
+}
+
+.ml-widget.is-compact .ml-stage {
+  height: 230px;
+}
+
+.ml-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.ml-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1);
+}
+
+.ml-pill {
+  appearance: none;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font-family: var(--font-main);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-black);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: var(--sp-1) var(--sp-1-5);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: background-color var(--t-fast), color var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+}
+
+.ml-pill:active {
+  transform: scale(var(--press-scale));
+}
+
+.ml-pill.is-on {
+  background: var(--c-surface-h);
+  border-color: var(--c-border-h);
+  color: var(--c-text-1);
+}
+
+.ml-chip {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-2);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-2);
+}
