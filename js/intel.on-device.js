@@ -16,7 +16,7 @@ import { isCoachLocal } from './intel.store.js';
 import { Heatmap } from './claude.store.js';
 import { fatiguePercent } from './shared/coach-snapshot.js';
 import { html, raw } from './shared/utils.js';
-import { tri } from './locale.store.js';
+import { tri, getLang } from './locale.store.js';
 import { canAskAiConsent } from './ai-consent.view.js';
 
 /** Сколько мышц показывать: карточка — сводка, полный список живёт в БИОМЕТРИИ. */
@@ -129,13 +129,23 @@ export async function onDeviceMuscles() {
   }
 }
 
+/** Track live MuscleLumen instances mounted inside on-device slots for leak-free teardown. */
+const _slotTeardown = new WeakMap();
+
 /**
  * Слот мышц — DOM-узлами через textContent: имена не проходят через HTML вовсе.
+ * При флаге 'muscle-lumen' монтирует ленивую 2.5D карту восстановления 72 ч поверх списка.
  * @param {HTMLElement|null} slot `#intel-device-muscles`
  */
 export async function renderOnDevice(slot) {
   if (!slot) return;
-  const rows = onDeviceRows(await onDeviceMuscles());
+  const prevDestroy = _slotTeardown.get(slot);
+  if (typeof prevDestroy === 'function') {
+    prevDestroy();
+    _slotTeardown.delete(slot);
+  }
+  const rawScores = await Heatmap.compute().catch(() => ({}));
+  const rows = onDeviceRows(fatiguePercent(rawScores));
   if (slot.isConnected === false) return;
   const el = (/** @type {string} */ tag, /** @type {string} */ cls, text = '') => {
     const n = document.createElement(tag);
@@ -157,5 +167,26 @@ export async function renderOnDevice(slot) {
     li.append(el('span', 'intel-device-name', r.name), track, el('span', 'intel-device-pct', `${r.pct}%`));
     list.append(li);
   }
-  slot.replaceChildren(list);
+  if (!flag('muscle-lumen')) {
+    slot.replaceChildren(list);
+    return;
+  }
+  const mapHost = el('div', 'intel-lumen-host');
+  slot.replaceChildren(mapHost, list);
+  Promise.all([import('./shared/muscle-lumen.js'), import('./shared/anatomy-adapter.js')])
+    .then(async ([{ mountMuscleLumen }, { heatmapToLumenWeights }]) => {
+      if (slot.isConnected === false || mapHost.isConnected === false) return;
+      const weights = heatmapToLumenWeights(rawScores);
+      const inst = await mountMuscleLumen(mapHost, {
+        weights,
+        mode: 'recovery',
+        compact: true,
+        lang: /** @type {'ru'|'en'|'el'} */ (getLang()),
+        onFallback: () => mapHost.remove(),
+      });
+      if (!inst.ok) return;
+      if (slot.isConnected === false) { inst.destroy(); return; }
+      _slotTeardown.set(slot, inst.destroy);
+    })
+    .catch(() => mapHost.remove());
 }

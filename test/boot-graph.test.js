@@ -105,6 +105,16 @@ describe('BOOT-TRIM: static imports off the critical path', () => {
     }
   });
 
+  test('boot modules have no static import of muscle-lumen', () => {
+    for (const file of ['js/app.js', 'js/dashboard.js', 'js/workout.view/render.js']) {
+      const specs = staticSpecs(readText(file));
+      assert.ok(
+        !specs.some((s) => s.includes('muscle-lumen')),
+        `${file} statically imports muscle-lumen (must stay lazy import())`
+      );
+    }
+  });
+
   test('dynamic-island.js has no static import of rest-timer / pip', () => {
     const specs = staticSpecs(readText('js/shared/dynamic-island.js'));
     for (const needle of OFF_BOOT.island) {

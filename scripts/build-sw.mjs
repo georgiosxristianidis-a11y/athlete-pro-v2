@@ -54,6 +54,11 @@ const LAZY_LOCALE_RE = /\/js\/locale\.el\.js$/;
 
 const FONT_SUBSET_RE = /\/fonts\/(?:manrope-(?:greek|vietnamese|latin-ext|cyrillic-ext)|instrument-sans-latin-ext)\.woff2$/i;
 
+// MuscleLumen 2.5D anatomy side-by-side atlases (~111 KB, behind flag
+// 'muscle-lumen', default OFF). Same runtime cache-first strategy as F-7 / LAZY_LOCALE_RE:
+// sw.js cacheFirst caches them on first real widget open without spending OFFLINE_BUDGET_BYTES.
+const ANATOMY_ASSET_RE = /\/assets\/anatomy-(?:atlas\.webp|sdf\.png)$/i;
+
 /**
  * The precache manifest as web paths, exactly as it lands in ASSETS.
  * Exported because the staleness guard (test/sw-cache-name.test.js, card O-8)
@@ -75,7 +80,8 @@ export function collectAssets(root = process.cwd()) {
     .filter(f => !MEDIA_RE.test(f))
     .filter(f => !INSTALL_ICON_RE.test(f))
     .filter(f => !FONT_SUBSET_RE.test(f))
-    .filter(f => !LAZY_LOCALE_RE.test(f));
+    .filter(f => !LAZY_LOCALE_RE.test(f))
+    .filter(f => !ANATOMY_ASSET_RE.test(f));
 }
 
 /**

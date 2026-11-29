@@ -5,7 +5,7 @@
    by short-circuiting all /api/* requests with 503.
 ════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'athlete-pro-v121-b460e5fe';
+const CACHE_NAME = 'athlete-pro-v121-8ab27141';
 
 /* ── Two-phase precache (card PRECACHE-1) ──
    ASSETS — бут-замыкание: то, что index.html просит сам на холодном старте
@@ -126,6 +126,7 @@ const ASSETS_WARM = [
   '/js/rest-timer.js',
   '/js/shared/ai-status.js',
   '/js/shared/air-markdown.js',
+  '/js/shared/anatomy-adapter.js',
   '/js/shared/athlete-room.js',
   '/js/shared/avatar-ring.js',
   '/js/shared/badge-ladders.js',
@@ -154,6 +155,7 @@ const ASSETS_WARM = [
   '/js/shared/local-insights.js',
   '/js/shared/logger-sections.js',
   '/js/shared/lww.js',
+  '/js/shared/muscle-lumen.js',
   '/js/shared/orm-list.js',
   '/js/shared/panda-mood.js',
   '/js/shared/panda-video.js',
@@ -197,6 +199,7 @@ const ASSETS_WARM = [
   '/css/dynamic-island.css',
   '/css/intel.css',
   '/css/journal.css',
+  '/css/muscle-lumen.css',
   '/css/privacy.css',
   '/css/profile.css',
   '/css/summary.css',
