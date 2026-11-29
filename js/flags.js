@@ -112,6 +112,14 @@ const DEFAULTS = {
   // после онбординга → выключить. Flags.setFlag('onboarding-defer-chrome', false)
   'onboarding-defer-chrome': true,
 
+  // PERF-9d: на первом визите Athlete Room (athlete-room.js + 7 транзитивов +
+  // integrity.js, ≈31 KiB gz) и счётчик установок usage.js (≈6 KiB) грузятся
+  // после LCP онбординга тем же гейтом, что PERF-9c, — канал до LCP отдан
+  // onboarding.js. Возвращающийся — без изменений (гейт снят сразу после
+  // needsOnboarding). Режим отказа: нет аватара в шапке после онбординга →
+  // выключить. Flags.setFlag('onboarding-defer-room', true) и перезагрузить.
+  'onboarding-defer-room': false,
+
   // LOG-SEC-1: секционный режим сет-логгера (js/workout.view/sections.js).
   // На экране активной тренировки открыта одна секция (блок плана), в ней
   // развёрнуто одно упражнение; закрытые и начатые — строкой с прогрессом,

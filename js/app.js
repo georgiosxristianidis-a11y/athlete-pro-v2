@@ -304,6 +304,21 @@ const _chromeGate = flag('onboarding-defer-chrome')
       _releaseChrome = () => r(undefined);
     })
   : null;
+/* PERF-9d — Athlete Room и usage.js за тем же гейтом, флаг 'onboarding-defer-room'
+   (OFF). Свой промис, но снимается тем же _releaseChrome: он оборачивает
+   предыдущий, поэтому точки снятия (возвращающийся, LCP-запись, finally) общие
+   для обоих флагов в любом сочетании. Повторный вызов resolve безвреден. */
+const _roomGate = flag('onboarding-defer-room')
+  ? new Promise((r) => {
+      const prev = _releaseChrome;
+      _releaseChrome = () => {
+        prev?.();
+        r(undefined);
+      };
+    })
+  : null;
+/** @param {() => void} fn */
+const _afterRoomGate = (fn) => (_roomGate ? _roomGate.then(fn) : fn());
 /** LCP онбординга случился (или первый кадр оверлея без LCP API, или 3 с). */
 function _afterOverlayPaint() {
   return new Promise((resolve) => {
@@ -379,9 +394,11 @@ openDB()
       };
       if (_chromeGate) _chromeGate.then(startChrome);
       else startChrome();
-      _loadAthleteRoom()
-        .then((AR) => AR.initAvatar())
-        .catch(() => {});
+      _afterRoomGate(() => {
+        _loadAthleteRoom()
+          .then((AR) => AR.initAvatar())
+          .catch(() => {});
+      });
 
       _checkBackupReminder();
 
@@ -393,9 +410,11 @@ openDB()
       // Счётчик установок (флаг 'usage-stats', ON) — последним в defer:
       // приватность и локаль уже инициализированы, до первого кадра он не
       // касается ни сети, ни DOM. Ошибки глотает сам, catch — от импорта.
-      import('./usage.js')
-        .then(({ initUsage, trackAppOpen }) => initUsage().then(trackAppOpen))
-        .catch(() => {});
+      _afterRoomGate(() => {
+        import('./usage.js')
+          .then(({ initUsage, trackAppOpen }) => initUsage().then(trackAppOpen))
+          .catch(() => {});
+      });
     });
   })
   .then(async () => {
