@@ -4,7 +4,7 @@
  * Замер 29.11 (docs/handoff/HANDOFF_perf_lhci.md): на первом визите
  * dynamic-island.js/.css, claude.view.js (+panda-mood.js), claude.css
  * стартовали из idle-defer ДО LCP онбординга. За флагом
- * 'onboarding-defer-chrome' (OFF) их запуск ждёт гейт, который снимает шаг
+ * 'onboarding-defer-chrome' (ON с 1.27.252) их запуск ждёт гейт, который снимает шаг
  * онбординга.
  *
  * Гард держит:
@@ -30,11 +30,11 @@ const stripComments = (src) =>
 
 const app = stripComments(read('js/app.js'));
 
-test('PERF-9c: флаг onboarding-defer-chrome объявлен, дефолт OFF', async () => {
+test('PERF-9c: флаг onboarding-defer-chrome объявлен, дефолт ON (1.27.252)', async () => {
   const { DEFAULTS } = await import('../js/flags.js').catch(() => ({ DEFAULTS: null }));
   const src = stripComments(read('js/flags.js'));
-  if (DEFAULTS) assert.equal(DEFAULTS['onboarding-defer-chrome'], false);
-  assert.match(src, /'onboarding-defer-chrome':\s*false/);
+  if (DEFAULTS) assert.equal(DEFAULTS['onboarding-defer-chrome'], true);
+  assert.match(src, /'onboarding-defer-chrome':\s*true/);
 });
 
 test('PERF-9c: остров и FAB стартуют через гейт, без флага — напрямую', () => {
