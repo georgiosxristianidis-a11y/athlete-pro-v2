@@ -17,8 +17,11 @@
  *   node scripts/branch-inventory.mjs --json    # machine-readable
  *
  * Read-only by design. Deleting branches is a decision, not a script.
+ * `gemini/*` and any `*panda*` branch get their own block and never appear
+ * under "safe to delete" — see isProtectedBranch().
  */
 import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 
 const BASE = 'origin/main';
 const STALE_DAYS = 24 * 60 * 60 * 1000;
@@ -41,7 +44,13 @@ function branches() {
     .filter(Boolean)
     .map((line) => {
       const [refname, short, date, author] = line.split('\t');
-      return { refname, short, date: new Date(date), author, remote: refname.startsWith('refs/remotes/') };
+      return {
+        refname,
+        short,
+        date: new Date(date),
+        author,
+        remote: refname.startsWith('refs/remotes/'),
+      };
     })
     .filter((b) => b.short !== 'origin/main' && b.short !== 'main' && b.short !== 'origin/HEAD');
 }
@@ -69,97 +78,143 @@ function unmergedCommits(ref) {
   return out.split('\n').filter((l) => l.startsWith('+')).length;
 }
 
-/** Every path BASE currently tracks — the yardstick for "does this file exist today". */
-const baseFiles = new Set(git(['ls-tree', '-r', '--name-only', BASE]).split('\n').filter(Boolean));
-
 /**
- * Basenames too: card H-3 moved every HANDOFF_*.md under docs/handoff/, so a
- * branch that adds HANDOFF_air_refactor.md at the root looks novel while the
- * document is very much alive one directory down. Matching on basename can
- * over-forgive, and that is the right bias here — this report exists to shorten
- * the list a human reads, not to decide anything.
+ * Lines Gio keeps by decision, not by state (prune of 29.11): Gemini's branches
+ * and the panda mascot line are never deleted by an agent, merged or not. They
+ * still belong in every report — silence about them is how they once went
+ * unnoticed — but in their own block, outside "safe to delete", so a reader
+ * acting on that list cannot take them along.
  */
-const baseBasenames = new Set([...baseFiles].map((f) => f.split('/').pop()));
-
-/**
- * Files the branch adds that BASE does not have at all — the "is something lost
- * here" signal.
- *
- * `diff A...B` is relative to the merge base, so its --diff-filter=A list
- * includes files that main has since grown on its own path (test/alias-prefill
- * .test.js showed up this way while living in main all along). Intersecting
- * with main's actual tree is what turns the list from noise into a finding.
- */
-function novelFiles(ref) {
-  try {
-    return git(['diff', '--diff-filter=A', '--name-only', `${BASE}...${ref}`])
-      .split('\n')
-      .filter(Boolean)
-      .filter((f) => !baseFiles.has(f) && !baseBasenames.has(f.split('/').pop()));
-  } catch {
-    return [];
-  }
+export function isProtectedBranch(name) {
+  const short = name.replace(/^origin\//, '');
+  return short.startsWith('gemini/') || /panda/i.test(short);
 }
 
-function ageDays(date) {
-  return Math.floor((Date.now() - date.getTime()) / STALE_DAYS);
-}
-
-const held = worktreeBranches();
-const rows = branches().map((b) => {
-  const ahead = unmergedCommits(b.short);
-  const novel = ahead ? novelFiles(b.short) : [];
+/** Splits rows into report groups. Protected rows land only in `protectedRows`. */
+export function groupRows(rows) {
+  const protectedRows = rows.filter((r) => isProtectedBranch(r.branch));
+  const rest = rows.filter((r) => !isProtectedBranch(r.branch));
   return {
-    branch: b.short,
-    remote: b.remote,
-    ahead,
-    novel,
-    age: ageDays(b.date),
-    author: b.author,
-    heldByWorktree: held.has(b.short),
-    verdict: ahead === null ? 'unrelated' : ahead === 0 ? 'shipped' : novel.length ? 'carries-new-files' : 'edits-only',
+    protectedRows,
+    shipped: rest.filter((r) => r.verdict === 'shipped'),
+    editsOnly: rest.filter((r) => r.verdict === 'edits-only'),
+    carrying: rest.filter((r) => r.verdict === 'carries-new-files'),
+    unrelated: rest.filter((r) => r.verdict === 'unrelated'),
   };
-});
-
-if (process.argv.includes('--json')) {
-  console.log(JSON.stringify(rows, null, 2));
-  process.exit(0);
 }
-
-const shipped = rows.filter((r) => r.verdict === 'shipped');
-const editsOnly = rows.filter((r) => r.verdict === 'edits-only');
-const carrying = rows.filter((r) => r.verdict === 'carries-new-files');
-const unrelated = rows.filter((r) => r.verdict === 'unrelated');
 
 const fmt = (r) =>
   `  ${r.branch}${r.remote ? ' (origin)' : ''} — +${r.ahead ?? '?'}, ${r.age} дн.` +
   (r.novel.length ? `, новых файлов: ${r.novel.length}` : '') +
   (r.heldByWorktree ? ' [worktree]' : '');
 
-console.log(`Инвентаризация веток относительно ${BASE} (${git(['rev-parse', '--short', BASE])})\n`);
-console.log(`Всего веток: ${rows.length} (локальных ${rows.filter((r) => !r.remote).length}, origin ${rows.filter((r) => r.remote).length})\n`);
+/** The human report as lines — pure, so the test reads exactly what Gio reads. */
+export function formatReport(rows, baseSha) {
+  const { protectedRows, shipped, editsOnly, carrying, unrelated } = groupRows(rows);
+  const out = [];
+  out.push(`Инвентаризация веток относительно ${BASE} (${baseSha})\n`);
+  out.push(
+    `Всего веток: ${rows.length} (локальных ${rows.filter((r) => !r.remote).length}, origin ${rows.filter((r) => r.remote).length})\n`
+  );
 
-console.log(`ВЛИТО (патчи уже в main, безопасно удалять): ${shipped.length}`);
-shipped.forEach((r) => console.log(fmt(r)));
+  out.push(`GEMINI/PANDA — не трогать, только уведомить Gio: ${protectedRows.length}`);
+  protectedRows.forEach((r) => out.push(fmt(r)));
 
-console.log(`\nНЕСЁТ НОВЫЕ ФАЙЛЫ (смотреть первым — здесь теряется работа): ${carrying.length}`);
-carrying
-  .sort((a, b) => b.novel.length - a.novel.length)
-  .forEach((r) => {
-    console.log(fmt(r));
-    r.novel.slice(0, 5).forEach((f) => console.log(`      + ${f}`));
-    if (r.novel.length > 5) console.log(`      … и ещё ${r.novel.length - 5}`);
-  });
+  out.push(`\nВЛИТО (патчи уже в main, безопасно удалять): ${shipped.length}`);
+  shipped.forEach((r) => out.push(fmt(r)));
 
-console.log(`\nТОЛЬКО ПРАВКИ существующих файлов: ${editsOnly.length}`);
-editsOnly.sort((a, b) => b.ahead - a.ahead).forEach((r) => console.log(fmt(r)));
+  out.push(`\nНЕСЁТ НОВЫЕ ФАЙЛЫ (смотреть первым — здесь теряется работа): ${carrying.length}`);
+  [...carrying]
+    .sort((a, b) => b.novel.length - a.novel.length)
+    .forEach((r) => {
+      out.push(fmt(r));
+      r.novel.slice(0, 5).forEach((f) => out.push(`      + ${f}`));
+      if (r.novel.length > 5) out.push(`      … и ещё ${r.novel.length - 5}`);
+    });
 
-if (unrelated.length) {
-  console.log(`\nНЕСВЯЗАННАЯ ИСТОРИЯ (разбирать вручную): ${unrelated.length}`);
-  unrelated.forEach((r) => console.log(fmt(r)));
+  out.push(`\nТОЛЬКО ПРАВКИ существующих файлов: ${editsOnly.length}`);
+  [...editsOnly].sort((a, b) => b.ahead - a.ahead).forEach((r) => out.push(fmt(r)));
+
+  if (unrelated.length) {
+    out.push(`\nНЕСВЯЗАННАЯ ИСТОРИЯ (разбирать вручную): ${unrelated.length}`);
+    unrelated.forEach((r) => out.push(fmt(r)));
+  }
+
+  out.push(
+    `\nУдержано worktree (сначала снять worktree): ${rows.filter((r) => r.heldByWorktree).length}`
+  );
+  out.push('\nСкрипт ничего не удаляет. Решение по каждой группе — за Gio.');
+  return out;
 }
 
-console.log(
-  `\nУдержано worktree (сначала снять worktree): ${rows.filter((r) => r.heldByWorktree).length}`
-);
-console.log('\nСкрипт ничего не удаляет. Решение по каждой группе — за Gio.');
+function ageDays(date) {
+  return Math.floor((Date.now() - date.getTime()) / STALE_DAYS);
+}
+
+function main() {
+  /** Every path BASE currently tracks — the yardstick for "does this file exist today". */
+  const baseFiles = new Set(
+    git(['ls-tree', '-r', '--name-only', BASE]).split('\n').filter(Boolean)
+  );
+
+  /**
+   * Basenames too: card H-3 moved every HANDOFF_*.md under docs/handoff/, so a
+   * branch that adds HANDOFF_air_refactor.md at the root looks novel while the
+   * document is very much alive one directory down. Matching on basename can
+   * over-forgive, and that is the right bias here — this report exists to shorten
+   * the list a human reads, not to decide anything.
+   */
+  const baseBasenames = new Set([...baseFiles].map((f) => f.split('/').pop()));
+
+  /**
+   * Files the branch adds that BASE does not have at all — the "is something lost
+   * here" signal.
+   *
+   * `diff A...B` is relative to the merge base, so its --diff-filter=A list
+   * includes files that main has since grown on its own path (test/alias-prefill
+   * .test.js showed up this way while living in main all along). Intersecting
+   * with main's actual tree is what turns the list from noise into a finding.
+   */
+  function novelFiles(ref) {
+    try {
+      return git(['diff', '--diff-filter=A', '--name-only', `${BASE}...${ref}`])
+        .split('\n')
+        .filter(Boolean)
+        .filter((f) => !baseFiles.has(f) && !baseBasenames.has(f.split('/').pop()));
+    } catch {
+      return [];
+    }
+  }
+
+  const held = worktreeBranches();
+  const rows = branches().map((b) => {
+    const ahead = unmergedCommits(b.short);
+    const novel = ahead ? novelFiles(b.short) : [];
+    return {
+      branch: b.short,
+      remote: b.remote,
+      ahead,
+      novel,
+      age: ageDays(b.date),
+      author: b.author,
+      heldByWorktree: held.has(b.short),
+      protected: isProtectedBranch(b.short),
+      verdict:
+        ahead === null
+          ? 'unrelated'
+          : ahead === 0
+            ? 'shipped'
+            : novel.length
+              ? 'carries-new-files'
+              : 'edits-only',
+    };
+  });
+
+  if (process.argv.includes('--json')) {
+    console.log(JSON.stringify(rows, null, 2));
+    return;
+  }
+  console.log(formatReport(rows, git(['rev-parse', '--short', BASE])).join('\n'));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
