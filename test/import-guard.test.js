@@ -107,9 +107,26 @@ describe('static guard: modulepreload targets in index.html', () => {
 describe('A15: views не зовут DB.* напрямую (кроме store)', () => {
   const JS_ROOT = path.join(ROOT, 'js');
 
-  /** view-файл в терминах A15: `*.view.js`, что-то внутри `*.view/`, и владелец экрана `profile.js`. */
+  /**
+   * Файлы-владельцы экрана/оверлея без суффикса `.view` — до 22.11 гард был
+   * слеп к ним (AUD-6): 47 прямых `DB.*` жили мимо правила. Список закрытый
+   * и явный, а не маска: `*.store.js`/`*.engine.js`/`sync.js` и пр. — слой
+   * данных, им `DB.*` разрешён по роли. Новый экран без `.view` — дописать сюда.
+   */
+  const SCREEN_OWNERS = new Set([
+    'js/profile.js',
+    'js/dashboard.js',
+    'js/onboarding.js',
+    'js/body-stats.js',
+    'js/app.js',
+    'js/rest-timer.js',
+    'js/shared/athlete-room.js',
+    'js/shared/avatar-ring.js',
+  ]);
+
+  /** view-файл в терминах A15: `*.view.js`, что-то внутри `*.view/`, и владельцы экрана (`SCREEN_OWNERS`). */
   function isViewFile(relPosix) {
-    if (relPosix === 'js/profile.js') return true;
+    if (SCREEN_OWNERS.has(relPosix)) return true;
     if (/\.view\//.test(relPosix)) return true;
     if (/\.view\.js$/.test(relPosix)) return true;
     return false;
@@ -159,6 +176,25 @@ describe('A15: views не зовут DB.* напрямую (кроме store)', 
     // A15-render (18.10): 2 → 0 — история и превью последних сессий через
     // loadWorkoutHistory()/loadRecentWorkouts() из js/workout.store.js.
     'js/workout.view/render.js': 0,
+    // --- Долг владельцев экрана, не попадавших под isViewFile (AUD-6, 22.11;
+    // фотография на 1.27.250, код без комментариев). Не мигрировано — только
+    // зафиксировано: новый вызов красит, снижение миграцией разрешено. ---
+    // Dashboard: js/dashboard.store.js уже есть, но остаток зовёт DB.Workouts/
+    // OneRM/Settings напрямую (история, 1RM, настройки карточек).
+    'js/dashboard.js': 7,
+    // Онбординг: запись настроек и первой метрики шагами мастера, store нет.
+    'js/onboarding.js': 11,
+    // Экран замеров тела: DB.Metrics.latest/save + настройки единиц.
+    'js/body-stats.js': 5,
+    // Комната атлета (общий компонент): DB.Settings get/set, Metrics.latest,
+    // OneRM/Workouts.getAll — store у компонента нет.
+    'js/shared/athlete-room.js': 17,
+    // Шелл приложения: напоминание о бэкапе (Settings + Workouts.getLast).
+    'js/app.js': 4,
+    // Остров отдыха: одно чтение настройки notify-rest.
+    'js/rest-timer.js': 1,
+    // Кольцо аватара: одно чтение имени атлета (Settings 'athlete-name').
+    'js/shared/avatar-ring.js': 1,
   };
 
   const files = walkJs(JS_ROOT, [])
