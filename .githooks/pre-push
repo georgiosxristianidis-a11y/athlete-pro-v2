@@ -111,6 +111,20 @@ if [ -f scripts/check-branch-prefix.mjs ]; then
   fi
 fi
 
+# 0c. Бамп версии (VER-1 за секунду до пуша, а не после ребейза в CI). Ветка, правящая
+# js/ или css/, обязана нести номер ВЫШЕ origin/main:js/version.js: равный — коллизия
+# (#674, 22.11: два PR взяли один номер, два ребейза и два force-push), ниже — мёрж
+# откатит номер. Вердикт выносит scripts/version-bump-core.mjs, тот же код, что у гарда
+# test/version-bump-required.test.js. Свежий origin/main уже подтянул шаг дрейфа выше.
+# Скрипта нет = чекаут старше гарда: не блок, как у префикса; CI всё равно поймает.
+# Обход: VERSION_BUMP_OK=1 git push (тот же ключ, что у VER-1).
+if [ -f scripts/check-version-bump.mjs ]; then
+  node scripts/check-version-bump.mjs
+  if [ $? -ne 0 ]; then
+    exit 1
+  fi
+fi
+
 echo "🔒 [GIO Security] Running pre-push SCA check..."
 
 # 1. SCA. Вердикт выносит scripts/sca-audit.mjs (AGENT-10): он отличает НАХОДКУ
