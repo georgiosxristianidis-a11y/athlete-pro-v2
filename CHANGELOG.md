@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### PERF-9c ON: флаг onboarding-defer-chrome включён по умолчанию (1.27.252)
+
+- `js/flags.js`: `onboarding-defer-chrome` дефолт `true` — на первом визите остров и FAB панды стартуют после LCP онбординга. Код гейта не менялся (1.27.251). Откат — дефолт `false` тем же путём через PR; на телефоне — `Flags.setFlag('onboarding-defer-chrome', false)`.
+- Гард `test/perf-9c-defer-chrome.test.js` теперь пинит дефолт ON. Замер прода до/после — `docs/handoff/HANDOFF_perf_lhci.md`.
+
 ### FLOW-7: предмёржевая сверка и бамп версии в pre-push (без бампа: js/ и css/ не тронуты)
 
 - `npm run premerge -- <PR>` (`scripts/premerge-check.mjs`, только чтение): отставание от `origin/main`, версия ветки против `origin/main:js/version.js` (равна или ниже = FAIL, судится при правке `js/`/`css/`), корзины чеков (не-pass и не-skipping, в т.ч. cancel и pending, = FAIL), SHA последнего прогона CI против `headRefOid`, состояние PR. В конце полный SHA для `--match-head-commit`.
