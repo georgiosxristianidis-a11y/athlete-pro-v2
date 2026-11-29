@@ -3,18 +3,11 @@ import { getPandaHidden, hideMascot } from './claude.store.js';
 import { esc, haptic, listenerGroup } from './shared/utils.js';
 import { Toast } from './shell.js';
 import { on } from './events.js';
-import { flag } from './flags.js';
 import { t } from './locale.store.js';
 import { probeAiStatus } from './shared/ai-status.js';
 import { onPrivacyChange } from './privacy.store.js';
 import { fabGlowClass, fabKeyState, getEngine, hasLocalKey } from './ai-settings.store.js';
-import {
-  initPandaVideo,
-  togglePandaSound,
-  PANDA_VIDEO_SRC,
-  PANDA_POSTER_SRC,
-} from './shared/panda-video.js';
-import { attachMood } from './shared/panda-mood.js';
+import { destroyFabMascot, mountFabMascot, resolvePandaRenderer } from './shared/mascot-host.js';
 
 on('claude:dismissFAB', (el, e) => {
   e.stopPropagation();
@@ -24,11 +17,12 @@ on('claude:dismissFAB', (el, e) => {
 const ICON_SND_ON = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>`;
 const ICON_SND_OFF = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>`;
 
-on('claude:toggleSound', (el, e) => {
+on('claude:toggleSound', async (el, e) => {
   e.stopPropagation();
   const v = document.getElementById('claude-fab-video');
   if (!(v instanceof HTMLVideoElement)) return;
   haptic(10);
+  const { togglePandaSound } = await import('./shared/panda-video.js');
   const muted = togglePandaSound(v);
   el.innerHTML = muted ? ICON_SND_OFF : ICON_SND_ON;
   el.classList.toggle('on', !muted);
@@ -118,9 +112,8 @@ export const Claude = (() => {
     container.style.zIndex = '500';
     container.style.pointerEvents = 'none'; // Only children have pointers
 
-    const videoMode = flag('fab-video');
-    // Мимики живут внутри видео-FAB — без него включать нечего.
-    const moodMode = videoMode && flag('panda-moods');
+    const renderer = resolvePandaRenderer();
+    const videoMode = renderer !== 'svg';
 
     container.innerHTML = `
       <div style="position:relative; pointer-events:auto">
@@ -140,22 +133,11 @@ export const Claude = (() => {
 
     const fab = container.querySelector('#claude-fab');
     const content = container.querySelector('.fab-content');
-    if (content) {
-      if (videoMode) {
-        content.innerHTML = `<video id="claude-fab-video" class="fab-video" autoplay loop muted playsinline preload="metadata" src="${PANDA_VIDEO_SRC}" poster="${PANDA_POSTER_SRC}" aria-hidden="true"></video>`;
-      } else {
-        content.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="24" height="24">
-            <path d="M12 2a10 10 0 0 1 10 10c0 5.523-4.477 10-10 10S2 17.523 2 12A10 10 0 0 1 12 2z"/><path d="M12 8v4"/><path d="M12 16h.01"/>
-          </svg>`;
-      }
-    }
 
     fab.addEventListener('click', open);
     document.body.appendChild(container);
-    // Mood-режим и зум взаимоисключающи: наезд срежиссирован под линейные 10с,
-    // а мимика этот линейный проигрыш как раз и отменяет.
-    if (moodMode) attachMood(container, container.querySelector('#claude-fab-video'));
-    else if (videoMode) initPandaVideo(container, container.querySelector('#claude-fab-video'));
+    // Единый хост рендера с Error Boundary: при сбое видео/мимики FAB откатывается к SVG.
+    await mountFabMascot(container, fab, content, { mode: renderer, engine });
 
     _initDraggable(container);
     _snapFAB(container);
@@ -278,6 +260,7 @@ export const Claude = (() => {
     _fabOn = null;
     const el = document.getElementById('claude-fab-container');
     if (el) {
+      destroyFabMascot(el);
       el.style.transition = 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
       el.style.transform = 'scale(0) rotate(-90deg)';
       el.style.opacity = '0';

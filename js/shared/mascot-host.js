@@ -1,0 +1,220 @@
+// @ts-check
+/**
+ * mascot-host.js — единый хост рендера FAB-маскота P.A.N.D.A.
+ *
+ * Архитектурные контракты:
+ *  1) Строго ленивый `import()` для `./panda-video.js` и `./panda-mood.js` —
+ *     нулевое влияние на boot-граф (`test/boot-graph.test.js`).
+ *  2) Error Boundary (`try / catch`): любая ошибка инициализации видео/мимики
+ *     (или будущего экспериментального рендера) откатывает FAB на безопасный SVG
+ *     и прячет кнопку звука, не ломая экран.
+ *  3) Ни одного `innerHTML`: все SVG и `<video>` строятся через DOM API
+ *     (`createElementNS` / `createElement` / `replaceChildren`), `preload`
+ *     строго `'metadata'`.
+ */
+import { flag, variant } from '../flags.js';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+let _errorLogged = false;
+
+/**
+ * Единая точка вычисления активного рендера FAB-маскота.
+ * При `'auto'` побитно повторяет прежнюю матрицу `fab-video` + `panda-moods`.
+ * @param {{ renderer?: string, fabVideo?: boolean, pandaMoods?: boolean }} [opts]
+ * @returns {'svg'|'video-linear'|'video-moods'}
+ */
+export function resolvePandaRenderer(opts = {}) {
+  const raw = opts.renderer ?? variant('panda-renderer');
+  if (raw === 'svg' || raw === 'video-linear' || raw === 'video-moods') return raw;
+  const videoOn = opts.fabVideo ?? flag('fab-video');
+  if (!videoOn) return 'svg';
+  const moodsOn = opts.pandaMoods ?? flag('panda-moods');
+  return moodsOn ? 'video-moods' : 'video-linear';
+}
+
+/**
+ * Безопасный DOM-узел SVG для статичного FAB или отката Error Boundary.
+ * @param {string} [engine]
+ * @returns {SVGSVGElement}
+ */
+export function buildFabSvgNode(engine) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+
+  if (engine === 'gemini' || engine === 'anthropic' || engine === 'claude') {
+    svg.setAttribute('width', '32');
+    svg.setAttribute('height', '32');
+    svg.setAttribute('viewBox', '0 0 32 32');
+    const path = document.createElementNS(SVG_NS, 'path');
+    if (engine === 'gemini') {
+      path.setAttribute('d', 'M16 4L28 16L16 28L4 16L16 4Z');
+      path.setAttribute('fill', 'var(--c-gemini)');
+    } else {
+      path.setAttribute('d', 'M16 4L22 16L16 28L10 16L16 4Z');
+      path.setAttribute('fill', 'var(--c-accent)');
+    }
+    svg.appendChild(path);
+    return svg;
+  }
+
+  svg.setAttribute('width', '24');
+  svg.setAttribute('height', '24');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.5');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  for (const d of [
+    'M12 2a10 10 0 0 1 10 10c0 5.523-4.477 10-10 10S2 17.523 2 12A10 10 0 0 1 12 2z',
+    'M12 8v4',
+    'M12 16h.01',
+  ]) {
+    const p = document.createElementNS(SVG_NS, 'path');
+    p.setAttribute('d', d);
+    svg.appendChild(p);
+  }
+  return svg;
+}
+
+/**
+ * Создаёт `<video id="claude-fab-video">` строго с `preload="metadata"`.
+ * @param {string} src
+ * @param {string} poster
+ * @returns {HTMLVideoElement}
+ */
+export function buildFabVideoNode(src, poster) {
+  const video = document.createElement('video');
+  video.id = 'claude-fab-video';
+  video.className = 'fab-video';
+  video.autoplay = true;
+  video.loop = true;
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'metadata';
+  video.setAttribute('autoplay', '');
+  video.setAttribute('loop', '');
+  video.setAttribute('muted', '');
+  video.setAttribute('playsinline', '');
+  video.setAttribute('preload', 'metadata');
+  video.setAttribute('src', src);
+  video.setAttribute('poster', poster);
+  video.setAttribute('aria-hidden', 'true');
+  return video;
+}
+
+/**
+ * Корректно освобождает активный контроллер маскота (например, `attachMood`
+ * при `prefers-reduced-motion` или будущие рендеры) перед удалением/пересборкой FAB.
+ * @param {Element|null} container
+ */
+export function destroyFabMascot(container) {
+  const slot = /** @type {any} */ (container);
+  if (slot && typeof slot._mascotDestroy === 'function') {
+    try {
+      slot._mascotDestroy();
+    } catch {
+      /* ignore teardown errors */
+    }
+    slot._mascotDestroy = null;
+  }
+}
+
+/**
+ * Откат FAB на безопасный SVG (выключает `.video-mode` и прячет звук).
+ * @param {Element|null} container
+ * @param {Element|null} fab
+ * @param {Element|null} contentEl
+ * @param {string} [engine]
+ */
+function _fallbackToSvg(container, fab, contentEl, engine) {
+  destroyFabMascot(container);
+  if (contentEl) contentEl.replaceChildren(buildFabSvgNode(engine));
+  fab?.classList?.remove('video-mode');
+  const sndBtn = /** @type {HTMLElement|null} */ (container?.querySelector?.('.fab-sound-btn') ?? null);
+  if (sndBtn) sndBtn.hidden = true;
+}
+
+/**
+ * Монтирует выбранный рендер FAB внутри `try / catch` Error Boundary.
+ * @param {Element|null} container
+ * @param {Element|null} fab
+ * @param {Element|null} contentEl
+ * @param {{
+ *   mode?: 'svg'|'video-linear'|'video-moods',
+ *   engine?: string,
+ *   loadVideo?: () => Promise<{ PANDA_VIDEO_SRC: string, PANDA_POSTER_SRC: string, initPandaVideo: Function }>,
+ *   loadMood?: () => Promise<{ attachMood: Function }>,
+ * }} [opts]
+ * @returns {Promise<{ mode: 'svg'|'video-linear'|'video-moods', fallback: boolean, error?: unknown }>}
+ */
+export async function mountFabMascot(container, fab, contentEl, opts = {}) {
+  const mode = opts.mode ?? resolvePandaRenderer();
+  const engine = opts.engine;
+
+  destroyFabMascot(container);
+
+  if (mode === 'svg') {
+    _fallbackToSvg(container, fab, contentEl, engine);
+    return { mode: 'svg', fallback: false };
+  }
+
+  try {
+    const loadVideo = opts.loadVideo ?? (() => import('./panda-video.js'));
+    const videoMod = await loadVideo();
+    if (container && container.isConnected === false) {
+      return { mode: 'svg', fallback: false };
+    }
+    const video = buildFabVideoNode(videoMod.PANDA_VIDEO_SRC, videoMod.PANDA_POSTER_SRC);
+    if (contentEl) contentEl.replaceChildren(video);
+    fab?.classList?.add('video-mode');
+    const sndBtn = /** @type {HTMLElement|null} */ (container?.querySelector?.('.fab-sound-btn') ?? null);
+    if (sndBtn) sndBtn.hidden = false;
+
+    if (mode === 'video-moods') {
+      const loadMood = opts.loadMood ?? (() => import('./panda-mood.js'));
+      const moodMod = await loadMood();
+      if (container && container.isConnected === false) {
+        return { mode: 'svg', fallback: false };
+      }
+      const ctrl = moodMod.attachMood(container, video);
+      if (container && typeof ctrl?.destroy === 'function') {
+        /** @type {any} */ (container)._mascotDestroy = () => ctrl.destroy();
+      }
+    } else {
+      videoMod.initPandaVideo(container, video);
+    }
+    return { mode, fallback: false };
+  } catch (err) {
+    if (!_errorLogged) {
+      _errorLogged = true;
+      console.warn('[MascotHost] FAB renderer failed, falling back to SVG:', err);
+    }
+    _fallbackToSvg(container, fab, contentEl, engine);
+    return { mode: 'svg', fallback: true, error: err };
+  }
+}
+
+/**
+ * Синхронизирует визуал FAB при смене ИИ-движка (Anthropic / Gemini).
+ * В видео-режиме (или при смонтированном `<video id="claude-fab-video">`)
+ * обновляет только класс `.gemini-mode`, не стирая видео-маскот.
+ * @param {Element|null} fab
+ * @param {string} engine
+ * @returns {'video-preserved'|'svg-updated'|'noop'}
+ */
+export function syncFabEngineVisual(fab, engine) {
+  if (!fab) return 'noop';
+  fab.classList.toggle('gemini-mode', engine === 'gemini');
+  const hasVideo = Boolean(fab.querySelector('#claude-fab-video'));
+  if (hasVideo || resolvePandaRenderer() !== 'svg') {
+    return 'video-preserved';
+  }
+  const content = fab.querySelector('.fab-content');
+  if (content) {
+    content.replaceChildren(buildFabSvgNode(engine));
+    return 'svg-updated';
+  }
+  return 'noop';
+}

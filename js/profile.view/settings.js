@@ -1,8 +1,16 @@
 // @ts-check
 import { esc } from '../shared/utils.js';
 import { t, getLang, tri } from '../locale.store.js';
+import { labT } from '../locale.lab.js';
 import { on } from '../events.js';
-import { flag, isOverridden, LAB_FLAGS } from '../flags.js';
+import {
+  flag,
+  isOverridden,
+  LAB_FLAGS,
+  VARIANT_DEFAULTS,
+  variant,
+  isVariantOverridden,
+} from '../flags.js';
 import { K_LAST_EXPORT } from '../db/backup.js';
 import { getThemePref } from '../shared/theme.js';
 import { EQUIPMENT_KINDS, equipLabelKey } from '../shared/gym-equipment.js';
@@ -54,6 +62,8 @@ on('settings:togglePanda', () => P().togglePanda());
 on('settings:toggleFabVideo', () => P().toggleFabVideo());
 on('settings:togglePandaMoods', () => P().togglePandaMoods());
 on('settings:toggleLab', (el) => P().toggleLabFlag(el.dataset.flag));
+on('settings:setLabVariant', (el) => P().setLabVariant(el.dataset.variant, el.dataset.value));
+on('settings:resetFlags', () => P().resetLabFlags());
 on('settings:toggleEquip', (el) => P().toggleEquip(el.dataset.kind));
 on('settings:reinstallSw', () => P().reinstallSw());
 on('settings:syncToggle', async (el) => {
@@ -383,8 +393,8 @@ export function renderLab(equipmentOff = []) {
     (name) => `
       <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2); padding: var(--sp-0-5) 0;">
         <div class="pref-info">
-          <div class="pref-title"><span data-lab-title="${esc(name)}">${t(`lab.${name}`)}</span> <span data-lab-changed="${esc(name)}" style="color:var(--c-accent); font-size:var(--fs-1); font-weight:var(--fw-bold);"${isOverridden(name) ? '' : ' hidden'}>${t('lab.changed')}</span></div>
-          <div class="pref-sub" data-lab-sub="${esc(name)}">${t(`lab.${name}_sub`)}</div>
+          <div class="pref-title"><span data-lab-title="${esc(name)}">${esc(labT(`lab.${name}`))}</span> <span data-lab-changed="${esc(name)}" style="color:var(--c-accent); font-size:var(--fs-1); font-weight:var(--fw-bold);"${isOverridden(name) ? '' : ' hidden'}>${esc(t('lab.changed'))}</span></div>
+          <div class="pref-sub" data-lab-sub="${esc(name)}">${esc(labT(`lab.${name}_sub`))}</div>
         </div>
         <div class="switch-wrap" data-action="settings:toggleLab" data-flag="${esc(name)}">
           <div class="switch ${flag(name) ? 'on' : ''}" id="sw-lab-${esc(name)}">
@@ -393,6 +403,31 @@ export function renderLab(equipmentOff = []) {
         </div>
       </div>`,
   ).join('<div class="pref-divider"></div>');
+
+  const variantRows = Object.entries(VARIANT_DEFAULTS)
+    .map(([name, spec]) => {
+      const keyBase = name.replace(/-/g, '_');
+      const current = variant(name);
+      const btns = spec.options
+        .map((opt) => {
+          const key = `lab.${keyBase}_${opt.replace(/-/g, '_')}`;
+          const active = current === opt;
+          return `<button type="button" class="toggle-btn seg-sm ${active ? 'active' : ''}" data-action="settings:setLabVariant" data-variant="${esc(name)}" data-value="${esc(opt)}" data-lab-var-label="${esc(key)}" aria-pressed="${active ? 'true' : 'false'}">${esc(labT(key))}</button>`;
+        })
+        .join('');
+      return `
+        <div class="pref-col" style="display:flex; padding: var(--sp-0-5) 0;">
+          <div class="pref-info">
+            <div class="pref-title"><span id="lab-var-${esc(name)}-title" data-lab-var-title="${esc(name)}">${esc(labT(`lab.${keyBase}`))}</span> <span data-lab-var-changed="${esc(name)}" style="color:var(--c-accent); font-size:var(--fs-1); font-weight:var(--fw-bold);"${isVariantOverridden(name) ? '' : ' hidden'}>${esc(t('lab.changed'))}</span></div>
+            <div class="pref-sub" id="lab-var-${esc(name)}-sub" data-lab-var-sub="${esc(name)}">${esc(labT(`lab.${keyBase}_sub`))}</div>
+          </div>
+          <div class="toggle-group seg-full" id="lab-var-${esc(name)}" role="group" aria-labelledby="lab-var-${esc(name)}-title">
+            ${btns}
+          </div>
+        </div>`;
+    })
+    .join('<div class="pref-divider"></div>');
+
   return `
     <details class="lab-block" id="profile-lab">
       <summary class="lab-summary">
@@ -401,8 +436,16 @@ export function renderLab(equipmentOff = []) {
       </summary>
       <div class="profile-card" style="padding:var(--sp-2); display: flex; flex-direction: column; gap: var(--sp-1);">
         <div class="pref-sub" id="profile-lab-hint">${t('settings.lab_hint')}</div>
+        ${variantRows}
+        ${variantRows ? '<div class="pref-divider"></div>' : ''}
         ${rows}
         ${_renderEquipment(equipmentOff)}
+        <div class="pref-divider"></div>
+        <div class="pref-info">
+          <div class="pref-title" id="lab-reset-title">${esc(labT('lab.reset_title'))}</div>
+          <div class="pref-sub" id="lab-reset-sub">${esc(labT('lab.reset_sub'))}</div>
+        </div>
+        <button type="button" class="btn-soft" id="lab-flags-reset" data-action="settings:resetFlags">${esc(labT('lab.reset_btn'))}</button>
         <div class="pref-divider"></div>
         <div class="pref-info">
           <div class="pref-title" id="lab-sw-title">${tri('Service Worker', 'Service Worker', 'Service Worker')}</div>

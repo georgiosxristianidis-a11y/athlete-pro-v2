@@ -49,4 +49,50 @@ test.describe('UX-2j — жест Лаборатории', () => {
     for (let i = 0; i < 5; i++) await page.locator('#app-build-stamp').click();
     await expect(page.locator('#lab-equipment')).toBeHidden();
   });
+
+  test('селектор рендера панды, три Core-флага и кнопка Safe Mode работают вживую', async ({ page }) => {
+    await openProfile(page);
+    for (let i = 0; i < 5; i++) await page.locator('#app-build-stamp').click();
+
+    await expect(page.locator('#lab-var-panda-renderer')).toBeVisible();
+    await expect(page.locator('#sw-lab-core-ready-strip')).toBeVisible();
+    await expect(page.locator('#sw-lab-core-composer-dock')).toBeVisible();
+    await expect(page.locator('#sw-lab-core-on-device')).toBeVisible();
+    await expect(page.locator('#lab-flags-reset')).toBeVisible();
+
+    // Переключаем рендер панды на SVG — FAB пересобирается без <video>.
+    await page.locator('[data-variant="panda-renderer"][data-value="svg"]').click();
+    await expect(page.locator('[data-variant="panda-renderer"][data-value="svg"]')).toHaveClass(/active/);
+    await expect(page.locator('[data-lab-var-changed="panda-renderer"]')).toBeVisible();
+    await expect(page.locator('#claude-fab-video')).toHaveCount(0);
+    await expect(page.locator('#claude-fab .fab-content svg')).toHaveCount(1);
+
+    // Включаем один из Core-флагов и проверяем Safe Mode сброс.
+    await page.locator('[data-action="settings:toggleLab"][data-flag="core-ready-strip"]').click();
+    await expect(page.locator('#sw-lab-core-ready-strip')).toHaveClass(/on/);
+
+    await page.locator('#lab-flags-reset').click();
+    await expect(page.locator('#sw-lab-core-ready-strip')).not.toHaveClass(/on/);
+    await expect(page.locator('[data-variant="panda-renderer"][data-value="auto"]')).toHaveClass(/active/);
+    await expect(page.locator('[data-lab-var-changed="panda-renderer"]')).toBeHidden();
+    await expect(page.locator('#claude-fab-video')).toHaveCount(1);
+  });
+
+  test('URL Safe Mode (?flags=reset) сбрасывает флаги и чистит адресную строку', async ({ page }) => {
+    await openProfile(page);
+    await page.evaluate(() => {
+      localStorage.setItem('ap-flag-core-ready-strip', '1');
+      localStorage.setItem('ap-var-panda-renderer', 'svg');
+    });
+    await page.goto(`${BASE}/?flags=reset`);
+    await page.waitForFunction(() => !!document.getElementById('nav')?.offsetHeight, { timeout: 12000 });
+    const state = await page.evaluate(() => ({
+      search: location.search,
+      flagVal: localStorage.getItem('ap-flag-core-ready-strip'),
+      varVal: localStorage.getItem('ap-var-panda-renderer'),
+    }));
+    expect(state.search).toBe('');
+    expect(state.flagVal).toBeNull();
+    expect(state.varVal).toBeNull();
+  });
 });

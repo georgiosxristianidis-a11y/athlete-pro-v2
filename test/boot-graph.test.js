@@ -167,6 +167,16 @@ describe('BOOT-TRIM: static imports off the critical path', () => {
       );
     }
   });
+
+  test('mascot-host.js has no static import of panda-*', () => {
+    const specs = staticSpecs(readText('js/shared/mascot-host.js'));
+    for (const needle of OFF_BOOT.pandaHosts) {
+      assert.ok(
+        !specs.some((s) => s.includes(needle)),
+        `mascot-host.js still statically imports a module matching '${needle}'`
+      );
+    }
+  });
 });
 
 describe('BOOT-TRIM: modulepreload is the boot closure only', () => {
@@ -270,16 +280,22 @@ describe('BOOT-TRIM: empty Home paints before the panda chunk', () => {
 });
 
 describe('BOOT-TRIM: empty Home video does not preload=auto', () => {
-  test('dashboard.js and claude.view.js use preload=metadata, not auto', () => {
+  test('dashboard.js, claude.view.js and mascot-host.js use preload=metadata, not auto', () => {
     const dash = stripComments(readText('js/dashboard.js'));
     const claude = stripComments(readText('js/claude.view.js'));
+    const host = stripComments(readText('js/shared/mascot-host.js'));
     assert.equal(dash.includes('preload="auto"'), false, 'dashboard.js still has preload="auto"');
     assert.equal(
       claude.includes('preload="auto"'),
       false,
       'claude.view.js still has preload="auto"'
     );
+    assert.equal(
+      /preload\s*=\s*['"]auto['"]|setAttribute\(['"]preload['"],\s*['"]auto['"]\)/.test(host),
+      false,
+      'mascot-host.js still uses preload=auto'
+    );
     assert.match(dash, /preload="metadata"/);
-    assert.match(claude, /preload="metadata"/);
+    assert.match(host, /setAttribute\(['"]preload['"],\s*['"]metadata['"]\)/);
   });
 });

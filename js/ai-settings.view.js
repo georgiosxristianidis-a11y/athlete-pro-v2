@@ -359,16 +359,8 @@ async function _onSetEngine(engine) {
   }
   const fab = document.getElementById('claude-fab');
   if (fab) {
-    const { Claude } = await import('./claude.view.js');
-    if (result.engine === 'gemini') {
-      fab.classList.add('gemini-mode');
-      const content = fab.querySelector('.fab-content');
-      if (content) content.innerHTML = Claude._geminiIcon();
-    } else {
-      fab.classList.remove('gemini-mode');
-      const content = fab.querySelector('.fab-content');
-      if (content) content.innerHTML = Claude._claudeIcon();
-    }
+    const { syncFabEngineVisual } = await import('./shared/mascot-host.js');
+    syncFabEngineVisual(fab, result.engine);
   }
   haptic(20);
   const settings = await getAllSettings();

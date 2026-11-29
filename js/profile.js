@@ -29,6 +29,7 @@ import {
   toggleEquipmentKind,
 } from './profile.store.js';
 import { t, getLang, tri } from './locale.store.js';
+import { labT } from './locale.lab.js';
 import { renderProfile } from './profile.view.js';
 import { renderSettings, renderLab, backupSubLabel, backupMetaLabel } from './profile.view/settings.js';
 import { VERSION } from './version.js';
@@ -184,18 +185,45 @@ export const Profile = (() => {
     if (badge) badge.hidden = !isOverridden(name);
   }
 
+  async function _syncLabVariant(name) {
+    const { variant, isVariantOverridden } = await import('./flags.js');
+    const cur = variant(name);
+    document.querySelectorAll(`[data-variant="${CSS.escape(name)}"]`).forEach((btn) => {
+      const active = /** @type {HTMLElement} */ (btn).dataset.value === cur;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    const badge = document.querySelector(`[data-lab-var-changed="${CSS.escape(name)}"]`);
+    if (badge) badge.hidden = !isVariantOverridden(name);
+  }
+
   function _relabelLab() {
     const set = (el, text) => {
       if (el) el.textContent = text;
     };
     set(document.getElementById('profile-lab-label'), t('settings.lab'));
     set(document.getElementById('profile-lab-hint'), t('settings.lab_hint'));
-    document.querySelectorAll('[data-lab-title]').forEach((el) => set(el, t(`lab.${el.dataset.labTitle}`)));
-    document.querySelectorAll('[data-lab-sub]').forEach((el) => set(el, t(`lab.${el.dataset.labSub}_sub`)));
+    document.querySelectorAll('[data-lab-var-title]').forEach((el) => {
+      const name = /** @type {HTMLElement} */ (el).dataset.labVarTitle || '';
+      set(el, labT(`lab.${name.replace(/-/g, '_')}`));
+    });
+    document.querySelectorAll('[data-lab-var-sub]').forEach((el) => {
+      const name = /** @type {HTMLElement} */ (el).dataset.labVarSub || '';
+      set(el, labT(`lab.${name.replace(/-/g, '_')}_sub`));
+    });
+    document.querySelectorAll('[data-lab-var-changed]').forEach((el) => set(el, t('lab.changed')));
+    document
+      .querySelectorAll('[data-lab-var-label]')
+      .forEach((el) => set(el, labT(/** @type {HTMLElement} */ (el).dataset.labVarLabel || '')));
+    document.querySelectorAll('[data-lab-title]').forEach((el) => set(el, labT(`lab.${el.dataset.labTitle}`)));
+    document.querySelectorAll('[data-lab-sub]').forEach((el) => set(el, labT(`lab.${el.dataset.labSub}_sub`)));
     document.querySelectorAll('[data-lab-changed]').forEach((el) => set(el, t('lab.changed')));
     set(document.getElementById('lab-equip-title'), t('equip.title'));
     set(document.getElementById('lab-equip-sub'), t('equip.sub'));
     document.querySelectorAll('[data-equip-kind-label]').forEach((el) => set(el, t(equipLabelKey(el.dataset.equipKindLabel))));
+    set(document.getElementById('lab-reset-title'), labT('lab.reset_title'));
+    set(document.getElementById('lab-reset-sub'), labT('lab.reset_sub'));
+    set(document.getElementById('lab-flags-reset'), labT('lab.reset_btn'));
     set(document.getElementById('lab-sw-sub'), tri('Сбросить кеш и поставить SW заново. Тренировки не трогает.', 'Clear the cache and reinstall the SW. Workouts are kept.', 'Καθαρισμός cache και επανεγκατάσταση SW. Οι προπονήσεις μένουν.'));
     set(document.getElementById('lab-sw-reinstall'), tri('Переустановить SW', 'Reinstall SW', 'Επανεγκατάσταση SW'));
   }
@@ -336,26 +364,40 @@ export const Profile = (() => {
     const { Claude } = await import('./claude.view.js');
     if (next) {
       const fabContainer = document.getElementById('claude-fab-container');
-      if (fabContainer) fabContainer.remove();
+      if (fabContainer) {
+        const { destroyFabMascot } = await import('./shared/mascot-host.js');
+        destroyFabMascot(fabContainer);
+        fabContainer.remove();
+      }
     } else {
       Claude.renderFAB();
     }
     _refreshSettings();
   }
 
+  /** Безопасно снимает текущий FAB (включая teardown контроллера маскота) и собирает заново. */
+  async function _rebuildFab() {
+    const existing = document.getElementById('claude-fab-container');
+    if (existing) {
+      const { destroyFabMascot } = await import('./shared/mascot-host.js');
+      destroyFabMascot(existing);
+      existing.remove();
+    }
+    const { Claude } = await import('./claude.view.js');
+    await Claude.renderFAB();
+  }
+
   /** Тумблер живой панды (флаг 'fab-video' на устройстве) — полевой чек без консоли. */
   async function toggleFabVideo() {
-    const { flag, setFlag } = await import('./flags.js');
+    const { flag, setLabFlag } = await import('./flags.js');
     const next = !flag('fab-video');
-    setFlag('fab-video', next);
+    setLabFlag('fab-video', next);
     if (next) {
       // маскот/FAB должны быть видимы, иначе включение «в пустоту»
       await revealMascot();
     }
     // применить вживую: пересобрать FAB под новый флаг
-    const { Claude } = await import('./claude.view.js');
-    document.getElementById('claude-fab-container')?.remove();
-    await Claude.renderFAB();
+    await _rebuildFab();
     Toast.show(next ? t('profile.mascot_live_on') : t('profile.mascot_live_off'), 'success');
     _refreshSettings();
   }
@@ -366,16 +408,14 @@ export const Profile = (() => {
    * иначе тумблер включал бы невидимое.
    */
   async function togglePandaMoods() {
-    const { flag, setFlag } = await import('./flags.js');
+    const { flag, setLabFlag } = await import('./flags.js');
     const next = !flag('panda-moods');
-    setFlag('panda-moods', next);
+    setLabFlag('panda-moods', next);
     if (next) {
-      setFlag('fab-video', true);
+      setLabFlag('fab-video', true);
       await revealMascot();
     }
-    const { Claude } = await import('./claude.view.js');
-    document.getElementById('claude-fab-container')?.remove();
-    await Claude.renderFAB();
+    await _rebuildFab();
     Toast.show(next ? t('profile.panda_mood_on') : t('profile.panda_mood_off'), 'success');
     _refreshSettings();
   }
@@ -401,6 +441,43 @@ export const Profile = (() => {
     // Настройки тоже: часть карточек там рисуется за лаб-флагом (gym-equipment).
     _refreshSettings();
     _syncLabRow(name);
+  }
+
+  /**
+   * Многовариантный переключатель Лаборатории (например, `panda-renderer`).
+   * Значение фильтруется по белому списку `VARIANT_DEFAULTS`.
+   * @param {string} name
+   * @param {string} val
+   */
+  async function setLabVariant(name, val) {
+    const { setLabVariant: saveVariant, VARIANT_DEFAULTS } = await import('./flags.js');
+    if (!name || !VARIANT_DEFAULTS[name]) return;
+    if (!saveVariant(name, val)) return;
+    haptic(10);
+    if (name === 'panda-renderer') {
+      await _rebuildFab();
+    }
+    await _syncLabVariant(name);
+  }
+
+  /**
+   * Safe Mode из Лаборатории: снимает все локальные флаги и варианты обратно к
+   * дефолтам релиза, синхронизирует sw-cache-first с SW, обновляет UI и FAB.
+   */
+  async function resetLabFlags() {
+    const { flag, resetAllFlags, LAB_FLAGS, VARIANT_DEFAULTS } = await import('./flags.js');
+    resetAllFlags();
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.ready
+        .then((r) => r.active?.postMessage({ type: 'sw-cache-first', on: flag('sw-cache-first') }))
+        .catch(() => {});
+    }
+    haptic(15);
+    for (const name of LAB_FLAGS) await _syncLabRow(name);
+    for (const name of Object.keys(VARIANT_DEFAULTS)) await _syncLabVariant(name);
+    await _rebuildFab();
+    Toast.show(labT('lab.reset_done'), 'success');
+    _refreshSettings();
   }
 
   async function exportData() {
@@ -652,6 +729,8 @@ export const Profile = (() => {
     toggleFabVideo,
     togglePandaMoods,
     toggleLabFlag,
+    setLabVariant,
+    resetLabFlags,
     toggleEquip,
     reinstallSw,
     setLang,
