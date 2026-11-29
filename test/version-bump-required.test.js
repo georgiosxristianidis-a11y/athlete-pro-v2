@@ -30,33 +30,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { branchScope, fileAtRef } from '../scripts/branch-scope.mjs';
+import {
+  VERSION_FILE,
+  compareVersions,
+  isProduct,
+  judgeVersion,
+  parseVersion,
+} from '../scripts/version-bump-core.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const VERSION_FILE = 'js/version.js';
-
-/** Код, который видит пользователь. Тесты, скрипты и доки бампа не требуют. */
-function isProduct(p) {
-  if (p === VERSION_FILE) return false;
-  return p.startsWith('js/') || p.startsWith('css/');
-}
-
-/** BOM у файла есть — якорим по export, как в version-sync.test.js. */
-function parseVersion(text) {
-  return text?.match(/export const VERSION\s*=\s*'([^']+)'/)?.[1] ?? null;
-}
-
-/** -1 / 0 / 1; null — формат не x.y.z, судить о порядке нечем. */
-function compareVersions(a, b) {
-  const norm = (v) => v.split('.').map((n) => Number(n));
-  const av = norm(a);
-  const bv = norm(b);
-  if (av.length !== 3 || bv.length !== 3) return null;
-  if (av.some(Number.isNaN) || bv.some(Number.isNaN)) return null;
-  for (let i = 0; i < 3; i++) {
-    if (av[i] !== bv[i]) return av[i] > bv[i] ? 1 : -1;
-  }
-  return 0;
-}
 
 test('версия: разбор номера и порядок версий', () => {
   assert.equal(parseVersion("export const VERSION = '1.27.78';"), '1.27.78');
@@ -106,22 +88,20 @@ test('версия: продуктовая правка несёт бамп от
     return;
   }
 
-  const shown = product.slice(0, 5).join(', ') + (product.length > 5 ? `, … (+${product.length - 5})` : '');
-  const how =
-    `Лечение: поднять VERSION в ${VERSION_FILE}, следом package.json и package-lock.json ` +
-    `(npm install), затем npm run build:sw. Обход, если правка не едет в прод: VERSION_BUMP_OK=1.`;
+  // Вердикт выносит общее ядро: тот же код гоняют pre-push и premerge-check.
+  const verdict = judgeVersion({ mine, base, product, baseRef: scope.ref });
+  assert.equal(verdict.status, 'pass', verdict.message);
+});
 
-  assert.notEqual(
-    mine,
-    base,
-    `Ветка правит продуктовый код (${shown}), но версия та же, что в ${scope.ref}: ${mine}. ` +
-      `Прод и smoke:prod различают релизы по этому номеру. ${how}`,
-  );
-
-  const order = compareVersions(mine, base);
-  assert.ok(
-    order === null || order === 1,
-    `Версия ветки ${mine} НИЖЕ, чем в ${scope.ref} (${base}) — мёрж откатит номер назад. ` +
-      `Обычно это след ребейза поверх чужого релиза. ${how}`,
-  );
+test('версия: вердикт ядра — равна и ниже базы красные, выше зелёная, без продукта пропуск', () => {
+  const product = ['js/app.js'];
+  const j = (mine, base, p = product) => judgeVersion({ mine, base, product: p, baseRef: 'origin/main' });
+  assert.equal(j('1.27.251', '1.27.250').status, 'pass');
+  assert.equal(j('1.27.250', '1.27.250').status, 'fail', 'равна базе');
+  assert.match(j('1.27.250', '1.27.250').message, /та же/);
+  assert.equal(j('1.27.249', '1.27.250').status, 'fail', 'ниже базы');
+  assert.match(j('1.27.249', '1.27.250').message, /НИЖЕ/);
+  assert.equal(j(null, '1.27.250').status, 'fail', 'версия ветки не читается');
+  assert.equal(j('1.27.250', '1.27.250', []).status, 'skip', 'без продуктового кода бамп не нужен');
+  assert.equal(j('1.27.250', null).status, 'skip', 'нет базы — сравнивать не с чем');
 });

@@ -17,6 +17,7 @@
     "lhci": "node scripts/lighthouse.js",
     "preflight": "node scripts/preflight.mjs",
     "inventory": "node scripts/branch-inventory.mjs",
+    "premerge": "node scripts/premerge-check.mjs",
     "scorecard": "node scripts/agent-scorecard.mjs",
     "brief:gate": "node scripts/check-brief-gate.mjs",
     "prefix:check": "node scripts/check-branch-prefix.mjs",
