@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `npm run premerge -- <PR>` (`scripts/premerge-check.mjs`, только чтение): отставание от `origin/main`, версия ветки против `origin/main:js/version.js` (равна или ниже = FAIL, судится при правке `js/`/`css/`), корзины чеков (не-pass и не-skipping, в т.ч. cancel и pending, = FAIL), SHA последнего прогона CI против `headRefOid`, состояние PR. В конце полный SHA для `--match-head-commit`.
 - `.githooks/pre-push`: шаг 0c `scripts/check-version-bump.mjs` ловит коллизию версий (#674) до пуша, а не после ребейза в CI. Обход `VERSION_BUMP_OK=1`, как у VER-1.
 - Общий код вердикта — `scripts/version-bump-core.mjs`; гард VER-1 (`test/version-bump-required.test.js`) переведён на него, его проверки не ослаблены.
+### PERF-9c: остров и FAB панды после LCP онбординга, флаг onboarding-defer-chrome (1.27.251)
+
+- Флаг `onboarding-defer-chrome` (OFF): на первом визите остров (`dynamic-island.js/.css`) и FAB (`claude.view.js` + `panda-mood.js`, `claude.css`) стартуют после LCP-записи внутри оверлея онбординга, а не из idle параллельно ему. Возвращающийся — гейт снят сразу после `needsOnboarding`. Страховка 3 с, без LCP API — второй кадр. FAB, родившийся под оверлеем, получает inert (F-11).
+- Первая версия гейта на rAF+setTimeout не работала: срабатывает до presentation кадра, а LCP штампуется по presentation (запросы уходили за 3 мс до LCP).
+- Замер локально (Lighthouse 13.6 simulate, h1.1, 3+3, только дельта): запросов до LCP 86 -> 73 (hi 81 -> 69-70), ушли 13 модулей ≈60 KiB + `panda-voice.mp4` 321 KiB; simLCP медиана 4.50 -> 4.37 с. Возвращающийся (`--seed`): тот же набор запросов, FAB на месте, LCP в шуме. Гард `test/perf-9c-defer-chrome.test.js`.
 
 ### PERF-9: LCP онбординга без водопада (1.27.250)
 
