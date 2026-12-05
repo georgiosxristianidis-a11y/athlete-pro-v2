@@ -68,7 +68,7 @@ test('CORE-5: «Спросить коуча» из сводки открывае
   await page.reload();
   await waitForBoot(page);
 
-  await page.locator('[data-action="dash:weeklySummary"]').first().click();
+  await page.locator('[data-action="dash:weeklySummary"]:visible').first().click();
   await page.locator('[data-action="dash:askAI"]').click();
 
   await expect(page.locator('#s-intel')).toHaveClass(/active/, { timeout: 10000 });
