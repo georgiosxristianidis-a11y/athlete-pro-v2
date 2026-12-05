@@ -51,7 +51,7 @@
     "node": ">=20"
   },
   "overrides": {
-    "qs": "6.16.0"
+    "qs": "6.16.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

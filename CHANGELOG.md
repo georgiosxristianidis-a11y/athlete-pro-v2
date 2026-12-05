@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security — ws 8.23.1, qs 6.16.2 (без бампа: js/ и css/ не тронуты)
+
+- `ws` 8.21.0 -> 8.23.1 (транзитив `@google/genai`, диапазон `^8.18.0`): high GHSA-37g9-w4hg-h9qr — исчерпание памяти неограниченными авто-pong. Блокировал pre-push SCA у всех веток.
+- `overrides.qs` 6.16.0 -> 6.16.2: moderate GHSA-6pq8-jhm2-2vcw (DoS в `stringify` с `arrayFormat: 'comma'`), закрыт с 6.16.1. Патч в диапазоне Express 4.22.3 (`qs ~6.16.0`), Express не двигается.
+- Dev-транзитивы тем же `npm audit fix`, в своих диапазонах: `cross-spawn` 7.0.6 -> 7.1.2 (critical), `minimatch` 11.0.9 -> 11.0.10 (low). `npm audit` — 0 уязвимостей с dev и без.
+
 ### PERF-9d: Athlete Room и usage.js после LCP онбординга, флаг onboarding-defer-room (1.27.253)
 
 - Флаг `onboarding-defer-room` (OFF): на первом визите `athlete-room.js` (+ транзитивы, `integrity.js`) и `usage.js` стартуют из defer после LCP онбординга тем же гейтом, что PERF-9c (`_releaseChrome` оборачивается — точки снятия общие). Возвращающийся — без изменений.
