@@ -96,3 +96,47 @@ test.describe('FIELD-1 — пропуск упражнения', () => {
     await expect(page.locator('.ex-skipped')).toHaveCount(rare + 1, { timeout: 10000 });
   });
 });
+
+/* UX-1f — системная «назад» закрывает меню упражнения, а не уводит экран под
+   ним. На 1.27.254 красный в обоих движках: back() уходил на s-home. */
+const menu = (page) => page.locator('.modal-overlay', { has: page.locator('.menu-item') });
+
+async function openMenu(page) {
+  await page.locator('#ex-card-0 [data-action="wo:exMenu"]').click();
+  await expect(menu(page)).toBeVisible();
+}
+
+test.describe('UX-1f — «назад» закрывает лист', () => {
+  test.use({ locale: 'en-US' });
+
+  test.beforeEach(async ({ page }) => {
+    await openApp(page);
+    await startWorkout(page);
+  });
+
+  test('Back закрывает меню упражнения, экран тренировки остаётся', async ({ page }) => {
+    await openMenu(page);
+    await page.goBack();
+    await expect(menu(page)).toHaveCount(0);
+    await expect(page.locator('#s-train')).toHaveClass(/active/);
+    await expect(page.locator('#s-home')).not.toHaveClass(/active/);
+  });
+
+  test('Escape закрывает меню так же', async ({ page }) => {
+    await openMenu(page);
+    await page.keyboard.press('Escape');
+    await expect(menu(page)).toHaveCount(0);
+    await expect(page.locator('#s-train')).toHaveClass(/active/);
+  });
+
+  test('«Отмена» снимает запись: следующий Back листает экран, а не стоит на месте', async ({ page }) => {
+    const before = await page.evaluate(() => history.length);
+    await openMenu(page);
+    await page.locator('.modal-overlay [data-action="wo:closeModal"]').click();
+    await expect(menu(page)).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => history.state?.overlay ?? null)).toBeNull();
+    expect(await page.evaluate(() => history.length)).toBeGreaterThanOrEqual(before);
+    await page.goBack();
+    await expect(page.locator('#s-home')).toHaveClass(/active/);
+  });
+});

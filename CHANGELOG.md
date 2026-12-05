@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### UX-1f: системная «назад» закрывает нижний лист, начиная с меню упражнения (1.27.260)
+
+- `js/shell.js`: одна запись history на всю стопку оверлеев (sentinel) вместо записи на каждый. Свой `history.back()` при закрытии кнопкой помечен и по popstate ничего не закрывает: цепочка «меню -> замена» больше не теряет второй лист. Переход экрана, пока свой pop в полёте, кладёт запись после него; стопка листов закрывается «назад» по одному.
+- Новый `js/shared/sheet.js`: `attachSheet` (реестр + снятие чужим `remove()` через MutationObserver) и `closeSheet`. Подключено меню упражнения (`showExerciseMenu`, `wo:closeModal`, `wo:menuAction`); остальные листы — по одному следующими PR. Без флага: это починка P1, жест свайпа (UX-2f) пойдёт за `sheet-gestures`.
+- Гарды: `test/overlay-back.test.js` (асинхронный back, цепочка листов, переход во время pop), e2e в `skip-exercise.spec.js` (chromium+webkit; на 1.27.259 «назад» красный в обоих).
+
 ### Удалён свайп строки подхода вниз (1.27.259)
 
 - `js/ui/gravity-submit.js` удалён вместе с импортом и вызовом `initGravitySubmit()` в `js/workout.view/render.js`; `sw.js` пересобран. Жест жил с 15.05 (d4065615) и на телефоне был мёртв: у `.set-row` `touch-action: auto`, браузер забирал вертикальный жест под прокрутку и слал `pointercancel` после трёх `pointermove`. Работал только мышью. С `touch-action: none` засчитывался бы, но ломал прокрутку логгера. Решение Gio 05.12 — вариант A: убрать, подход закрывает галочка `.set-check` одним тапом.

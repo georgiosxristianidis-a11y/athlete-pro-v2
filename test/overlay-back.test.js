@@ -53,6 +53,8 @@ let hit = home;
 
 /** @type {{ screen?: string, overlay?: string }[]} */
 let stack = [{ screen: 's-home' }];
+/** UX-1f: настоящий history.back() асинхронный — pop приходит задачей позже. */
+let asyncBack = false;
 
 const win = new EventTarget();
 Object.defineProperty(globalThis, 'window', {
@@ -72,11 +74,15 @@ Object.defineProperty(globalThis, 'history', {
       stack.push({ ...s });
     },
     back() {
-      if (stack.length <= 1) return;
-      stack.pop();
-      const ev = new Event('popstate');
-      Object.defineProperty(ev, 'state', { value: this.state });
-      win.dispatchEvent(ev);
+      const run = () => {
+        if (stack.length <= 1) return;
+        stack.pop();
+        const ev = new Event('popstate');
+        Object.defineProperty(ev, 'state', { value: this.state });
+        win.dispatchEvent(ev);
+      };
+      if (asyncBack) setTimeout(run, 0);
+      else run();
     },
   },
   writable: true,
@@ -143,6 +149,8 @@ before(async () => {
 });
 
 afterEach(async () => {
+  asyncBack = false;
+  await new Promise((r) => setTimeout(r, 5));
   overlay.classList.remove('open');
   overlay.style.zIndex = '';
   hit = home;
@@ -234,5 +242,80 @@ describe('F-10 overlay back — wiring', () => {
   test('Nav exposes the overlay registry', () => {
     assert.equal(typeof Nav.registerOverlay, 'function');
     assert.equal(typeof Nav.unregisterOverlay, 'function');
+  });
+});
+
+describe('UX-1f sheet chain — async back() of the closed sheet', () => {
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+
+  function openSheet(id) {
+    const el = makeEl(id);
+    hit = el;
+    const st = { closed: false };
+    Nav.registerOverlay({
+      id,
+      el,
+      close() {
+        st.closed = true;
+        el.isConnected = false;
+        Nav.unregisterOverlay(id);
+      },
+    });
+    return { el, st, closeByButton: () => { el.isConnected = false; Nav.unregisterOverlay(id); } };
+  }
+
+  test('menu -> replace: own back() of the menu does not close the replace sheet', async () => {
+    asyncBack = true;
+    await Nav.go('s-train');
+    const menu = openSheet('exercise-menu');
+    menu.closeByButton();
+    const repl = openSheet('replace');
+    await tick();
+    assert.equal(repl.st.closed, false, 'свой pop меню не закрывает второй лист');
+    assert.equal(history.state?.overlay, 'replace', 'у второго листа есть своя запись');
+
+    history.back();
+    await tick();
+    assert.equal(repl.st.closed, true, 'первый Back закрывает замену');
+    assert.equal(Nav.current(), 's-train');
+
+    history.back();
+    await tick();
+    assert.equal(Nav.current(), 's-home', 'второй Back листает экран — мёртвой записи нет');
+  });
+
+  test('stacked sheets: Back closes only the top one, then the next one', async () => {
+    asyncBack = true;
+    await Nav.go('s-train');
+    const a = openSheet('a');
+    const b = openSheet('b');
+    history.back();
+    await tick();
+    assert.equal(b.st.closed, true);
+    assert.equal(a.st.closed, false, 'нижний лист жив');
+    hit = a.el;
+    history.back();
+    await tick();
+    assert.equal(a.st.closed, true, 'второй Back закрывает нижний');
+    assert.equal(Nav.current(), 's-train');
+  });
+
+  test('close by button then tab change: the screen push survives the in-flight back()', async () => {
+    asyncBack = true;
+    await Nav.go('s-train');
+    const m = openSheet('exercise-menu');
+    m.closeByButton();
+    await Nav.go('s-stats');
+    await tick();
+    assert.equal(Nav.current(), 's-stats');
+    assert.equal(history.state?.screen, 's-stats', 'запись экрана не снята своим back()');
+  });
+});
+
+describe('UX-1f wiring', () => {
+  test('exercise menu attaches to the shared sheet helper', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'js', 'workout.view', 'handlers.js'), 'utf8');
+    assert.match(src, /attachSheet\(overlay, \{ id: 'exercise-menu' \}\)/);
+    assert.doesNotMatch(src, /on\('wo:closeModal', \(el\) => el\.closest\('\.modal-overlay'\)\?\.remove\(\)\)/);
   });
 });
