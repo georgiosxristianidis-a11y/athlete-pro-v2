@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### SHEET-W: нижний лист на десктопе в колонке 412, «Отмена» меню упражнения в пределах экрана (1.27.256)
+
+- `css/base.css`, медиа десктопной колонки (`min-width: 481px` + `hover: hover`): `.modal-sheet { max-width: 412px; margin-inline: auto }`. Лист монтируется в `<body>` и с `width: 100%` растягивался на весь монитор (1990 px на 1990×970). Свои потолки (confirm 480, `.jr-sheet` 560, инлайн 440/520 у сводок) не задеты; планшет и телефон без изменений.
+- `showExerciseMenu`: снят инлайн `padding: 16px` и радиусы — он затирал нижний отступ, компенсирующий хвост `--sheet-tail` (MO-1), и «Отмена» уходила за край на 16 px. Замер: десктоп 938..986 -> 898..946 при высоте 970, телефон 412×915 — 843..891.
+- e2e `test/e2e/sheet-geometry.spec.js`: ширина и центр листа на десктопе, кнопка во вьюпорте на телефоне (Chromium + WebKit). Красный на 1.27.254.
+
 ### PERF-9d ON: флаг onboarding-defer-room включён по умолчанию (1.27.255)
 
 - `js/flags.js`: `onboarding-defer-room` дефолт `true` — на первом визите Athlete Room и `usage.js` стартуют после LCP онбординга. Код гейта не менялся (1.27.253). Откат — дефолт `false` через PR; на телефоне — `Flags.setFlag('onboarding-defer-room', false)` (комментарий флага раньше ошибочно советовал `true`).

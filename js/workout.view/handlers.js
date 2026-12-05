@@ -500,7 +500,7 @@ export async function showExerciseMenu(ei) {
   overlay.className = 'modal-overlay animate-in';
   overlay.style.zIndex = '7000';
   overlay.innerHTML = `
-    <div class="modal-sheet" style="padding: 16px; border-top-left-radius:24px; border-top-right-radius:24px">
+    <div class="modal-sheet">
       <div class="modal-handle"></div>
       <div style="font-size: var(--fs-2); font-weight: var(--fw-black); color: var(--c-text-2); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.1em; text-align:center">${esc(ex.name)}</div>
       <div style="display:flex; flex-direction:column; gap:8px">

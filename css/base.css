@@ -1498,6 +1498,15 @@ button:focus-visible {
     flex-shrink: 0;
   }
 
+  /* SHEET-W: лист монтируется в <body>, а не в #app, и с `width: 100%`
+     растягивался на весь монитор. Потолок = ширина колонки, по её центру.
+     Свои потолки (confirm 480, .jr-sheet 560, инлайн у сводок) весомее или
+     позже по каскаду — их не задевает. */
+  .modal-sheet {
+    max-width: 412px;
+    margin-inline: auto;
+  }
+
   #status-bar {
     padding-top: env(safe-area-inset-top, 0px);
     width: 100%;
