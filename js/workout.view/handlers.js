@@ -55,12 +55,13 @@ import { startWakeLockSession, releaseWakeLock } from '../features/wake-lock.js'
 import { on } from '../events.js';
 import { hintMenuItems } from './exercise-hint.js';
 import { fillWeightDown } from './weight-fill.js';
+import { attachSheet, closeSheet } from '../shared/sheet.js';
 
 on('wo:menuAction', (el) => {
-  el.closest('.modal-overlay')?.remove();
+  closeSheet(el);
   window.Workout._handleMenuAction(+el.dataset.ei, +el.dataset.i);
 });
-on('wo:closeModal', (el) => el.closest('.modal-overlay')?.remove());
+on('wo:closeModal', (el) => closeSheet(el));
 import { syncDrumUI, initDrumPickers, flushDrum } from '../ui/drum-picker.js';
 
 let _restDuration = 90;
@@ -518,8 +519,7 @@ export async function showExerciseMenu(ei) {
       <button class="btn btn-ghost" data-action="wo:closeModal" style="width:100%; margin-top:16px; border:none; color:var(--c-text-3); font-weight:var(--fw-black)">${esc(t('train.menu_cancel'))}</button>
     </div>
   `;
-  document.body.appendChild(overlay);
-
+  attachSheet(overlay, { id: 'exercise-menu' }); // UX-1f: в DOM + «назад» закрывает меню
   // @ts-ignore
   window.Workout._handleMenuAction = (ei, actionIdx) => {
     actions[actionIdx].action();

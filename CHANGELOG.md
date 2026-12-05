@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### UX-1f: системная «назад» закрывает нижний лист, начиная с меню упражнения (1.27.255)
+
+- `js/shell.js`: одна запись history на всю стопку оверлеев (sentinel) вместо записи на каждый. Свой `history.back()` при закрытии кнопкой помечен и по popstate ничего не закрывает: цепочка «меню -> замена» больше не теряет второй лист. Переход экрана, пока свой pop в полёте, кладёт запись после него; стопка листов закрывается «назад» по одному.
+- Новый `js/shared/sheet.js`: `attachSheet` (реестр + снятие чужим `remove()` через MutationObserver) и `closeSheet`. Подключено меню упражнения (`showExerciseMenu`, `wo:closeModal`, `wo:menuAction`); остальные листы — по одному следующими PR. Без флага: это починка P1, жест свайпа (UX-2f) пойдёт за `sheet-gestures`.
+- Гарды: `test/overlay-back.test.js` (асинхронный back, цепочка листов, переход во время pop), e2e в `skip-exercise.spec.js` (chromium+webkit; на 1.27.254 «назад» красный в обоих).
 ### Security — ws 8.23.1, qs 6.16.2 (без бампа: js/ и css/ не тронуты)
 
 - `ws` 8.21.0 -> 8.23.1 (транзитив `@google/genai`, диапазон `^8.18.0`): high GHSA-37g9-w4hg-h9qr — исчерпание памяти неограниченными авто-pong. Блокировал pre-push SCA у всех веток.

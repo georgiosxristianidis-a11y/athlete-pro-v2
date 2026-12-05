@@ -38,7 +38,10 @@ async function go(id, opts = {}) {
   if (id === _lastRequested && !opts.force) return;
   _lastRequested = id;
   haptic(10);
-  if (!opts.fromPop && history.state?.screen !== id) {
+  if (!opts.fromPop && _selfPops > 0) {
+    // UX-1f: свой back() оверлея в полёте — push сейчас он бы и снял.
+    _deferredPush = { screen: id };
+  } else if (!opts.fromPop && (history.state?.screen !== id || history.state?.overlay)) {
     history.pushState({ screen: id }, '');
   }
 
@@ -136,6 +139,33 @@ function _dismissCoveringOverlay() {
 }
 
 /**
+ * UX-1f: одна запись history на ВСЮ стопку оверлеев (sentinel), а не по записи
+ * на каждый. Закрытие кнопкой снимает её своим history.back(), и этот pop —
+ * «свой»: popstate от него ничего не закрывает и экран не листает. Иначе
+ * цепочка «меню -> замена» теряла второй лист: асинхронный back() меню
+ * прилетал, когда замена уже открыта, и закрывал её как верхнюю.
+ */
+let _selfPops = 0;
+/** Экран, на который просили перейти, пока свой back() ещё в полёте. */
+let _deferredPush = null;
+
+function _anyOverlayAlive() {
+  return _overlays.some((o) => o.el?.isConnected !== false);
+}
+
+/** После своего pop или закрытия верхнего: стопка жива — вернуть запись. */
+function _syncOverlayEntry() {
+  if (_deferredPush) {
+    const st = _deferredPush;
+    _deferredPush = null;
+    history.pushState(st, '');
+  }
+  if (_anyOverlayAlive() && !history.state?.overlay) {
+    history.pushState({ screen: _current, overlay: _overlays[_overlays.length - 1].id }, '');
+  }
+}
+
+/**
  * Зарегистрировать открытый оверлей: кладёт запись в history, чтобы Back на
  * корневом экране закрыл слой, а не приложение.
  * @param {OverlayEntry} entry
@@ -144,21 +174,26 @@ function registerOverlay(entry) {
   if (!entry?.id || !entry.el || typeof entry.close !== 'function') return;
   if (_overlays.some((o) => o.id === entry.id)) return;
   _overlays.push(entry);
-  if (history.state?.overlay !== entry.id) {
+  // Свой back() в полёте — запись вернёт _syncOverlayEntry по его popstate.
+  if (_selfPops > 0) return;
+  if (!history.state?.overlay) {
     history.pushState({ screen: _current, overlay: entry.id }, '');
   }
 }
 
 /**
- * Снять оверлей из реестра. Если закрыли не через popstate (кнопка внутри) —
- * pop-аем лишнюю запись, чтобы следующий Back ушёл на предыдущий экран.
+ * Снять оверлей из реестра. Закрыли не через popstate (кнопка внутри) и стопка
+ * опустела — pop-аем запись, чтобы следующий Back ушёл на предыдущий экран.
  * @param {string} id
  */
 function unregisterOverlay(id) {
   const i = _overlays.findLastIndex((o) => o.id === id);
   if (i < 0) return;
   _overlays.splice(i, 1);
-  if (!_popClosing && history.state?.overlay === id) history.back();
+  if (_popClosing || _selfPops > 0 || _anyOverlayAlive()) return;
+  if (!history.state?.overlay) return;
+  _selfPops++;
+  history.back();
 }
 
 export const Nav = { on, go, current: () => _current, registerOverlay, unregisterOverlay };
@@ -168,11 +203,20 @@ export const Nav = { on, go, current: () => _current, registerOverlay, unregiste
    из PWA. Корневая запись — replaceState, поэтому «назад» на s-home
    закрывает приложение (ожидаемое поведение). Оверлей в history — отдельная
    запись: первый Back закрывает его, экран под ним не трогает. */
-if (!history.state?.screen) {
-  history.replaceState({ screen: _current }, '');
+if (!history.state?.screen || history.state?.overlay) {
+  // Перезагрузка с открытым листом: метка оверлея пережила бы его самого.
+  history.replaceState({ screen: history.state?.screen || _current }, '');
 }
 window.addEventListener('popstate', (e) => {
-  if (_dismissCoveringOverlay()) return;
+  if (_selfPops > 0) {
+    _selfPops--;
+    _syncOverlayEntry();
+    return;
+  }
+  if (_dismissCoveringOverlay()) {
+    _syncOverlayEntry();
+    return;
+  }
   const screen = e.state?.screen;
   if (screen && document.getElementById(screen)) {
     go(screen, { fromPop: true });
