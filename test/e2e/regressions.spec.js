@@ -824,6 +824,8 @@ test.describe('Home recommendations (getNextSessionRecs)', () => {
         duration: 3_600_000,
         exercises: [{ name: 'Bench Press', sets: sets(80, 8) }],
       });
+      // Рекомендации живут в легаси-Главной; home-feed-a (ON с HOME-2) их прячет.
+      localStorage.setItem('ap-flag-home-feed-a', '0');
     });
     await page.reload();
     await waitForBoot(page);

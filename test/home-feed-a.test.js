@@ -30,8 +30,8 @@ beforeEach(() => {
 const DAY = 86400000;
 const sets = (weight, reps) => [1, 2, 3].map(() => ({ weight, reps, done: true }));
 
-test('флаг OFF по умолчанию и выведен в Лабораторию', () => {
-  assert.equal(allFlags()['home-feed-a'], false);
+test('флаг ON по умолчанию (вердикт Gio 05.12) и выведен в Лабораторию', () => {
+  assert.equal(allFlags()['home-feed-a'], true);
   assert.ok(LAB_FLAGS.includes('home-feed-a'));
 });
 
