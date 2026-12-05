@@ -54,6 +54,8 @@ async function openHome(page, { cascade }) {
   await seedWeek(page);
   await page.evaluate((on) => {
     if (on) localStorage.setItem('ap-flag-boot-cascade', '1');
+    // Каскад и барабан чипов — легаси-Главная; home-feed-a (ON с HOME-2) её прячет.
+    localStorage.setItem('ap-flag-home-feed-a', '0');
     localStorage.removeItem('ap-dash-seen');
   }, cascade);
   await page.reload();

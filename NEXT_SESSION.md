@@ -1,7 +1,7 @@
 # NEXT SESSION — Athlete Pro
 
 > Читать первым. **Роутер, а не состояние:** указатель на карточку, контекст — в хендоффе.
-> Обновлено 2026-11-22: HINT закрыта.
+> Обновлено 2026-12-05: HOME-2 закрыта — `home-feed-a` ON (вердикт Gio).
 > Осталось поле: Gio
 
 ## Куда идти за работой
@@ -9,27 +9,26 @@
 **Трек запуска — `docs/handoff/HANDOFF_launch_track.md`.** Приоритет — стабильность, не косметика: сперва
 числа и сбои, потом вид. Маскот (PANDA-*/SKIN-1), TTS, HUD ждут.
 
-**За Gio (решения и поле), блокируют запуск.** Тумблеры — Профиль → Лаборатория; новые флаги OFF (`dedupe-content` ON с LAB-2):
+**За Gio (решения и поле), блокируют запуск.** Тумблеры — Профиль → Лаборатория; новые флаги OFF (`dedupe-content` ON с LAB-2, `home-feed-a` ON с HOME-2):
 
-1. HOME-2 — `home-feed-a`: поле Главной
-2. `LAUNCH-10` п.1 на Android и `SERVER_KEY_MONTHLY_CAP_USD=1` на Vercel prod (BUDGET-1, Gio 12.10) — выставлен ли?
-3. **Поле флагов:** `sw-cache-first`, затем `boot-cascade`; `working-sets` на живых данных
-4. **CORE-9:** живой прогон `scripts/coach-eval.mjs` (`HANDOFF_core.md`)
-5. HOME-1 — `streak-weeks`: поле на живых данных
-6. WSET-2b — значки E (`badge-ladders` уже ON): поле на живых данных
-7. FIELD-7 — `rest-next-set`: вес × повторы в паузе, зал
-8. HOME-3 — `home-matter` (нужна `home-feed-a`): материя 12 с
-9. FIELD-6 — `gym-equipment`: чек-лист снарядов, зал
-10. REST-COUNT — `rest-island-count`: отсчёт паузы в острове, зал
-11. DATA-1 — `exercise-registry`: гантели не жим штанги
-12. DATA-2 — `history-records`: «Мой максимум», стаж, сверка на экспорте
-13. DATA-3 — `stats-families`: жим ногами и штанга на Stats
-14. PLATE-2 — `plate-toy`: тап по грифу, отскок 7 px, вибро 8 мс
-15. Развилки и мокапы, флаг `muscles-ui` — `HANDOFF_data_logic.md` § Развилки Gio
-16. SWAP-1b — `swap-quick`: полоса замены на карточке, зал, узкий экран
-17. ANL-A1/A2 — календарь Stats на телефоне: тап по дню, «Вернуть», скролл на месте
-18. CORE-02/03 — `core-ready-strip`, `core-composer-dock`: Core
-19. HINT-1 — `exercise-hint`: подсказка техники, зал; вычитать el
+1. `LAUNCH-10` п.1 на Android и `SERVER_KEY_MONTHLY_CAP_USD=1` на Vercel prod (BUDGET-1, Gio 12.10) — выставлен ли?
+2. **Поле флагов:** `sw-cache-first`, затем `boot-cascade`; `working-sets` на живых данных
+3. **CORE-9:** живой прогон `scripts/coach-eval.mjs` (`HANDOFF_core.md`)
+4. HOME-1 — `streak-weeks`: поле на живых данных
+5. WSET-2b — значки E (`badge-ladders` уже ON): поле на живых данных
+6. FIELD-7 — `rest-next-set`: вес × повторы в паузе, зал
+7. HOME-3 — `home-matter` (`home-feed-a` ON с 1.27.256): материя 12 с
+8. FIELD-6 — `gym-equipment`: чек-лист снарядов, зал
+9. REST-COUNT — `rest-island-count`: отсчёт паузы в острове, зал
+10. DATA-1 — `exercise-registry`: гантели не жим штанги
+11. DATA-2 — `history-records`: «Мой максимум», стаж, сверка на экспорте
+12. DATA-3 — `stats-families`: жим ногами и штанга на Stats
+13. PLATE-2 — `plate-toy`: тап по грифу, отскок 7 px, вибро 8 мс
+14. Развилки и мокапы, флаг `muscles-ui` — `HANDOFF_data_logic.md` § Развилки Gio
+15. SWAP-1b — `swap-quick`: полоса замены на карточке, зал, узкий экран
+16. ANL-A1/A2 — календарь Stats на телефоне: тап по дню, «Вернуть», скролл на месте
+17. CORE-02/03 — `core-ready-strip`, `core-composer-dock`: Core
+18. HINT-1 — `exercise-hint`: подсказка техники, зал; вычитать el
 
 **Агенту, по порядку (карточка = PR = бамп версии; параллелить нельзя):**
 
