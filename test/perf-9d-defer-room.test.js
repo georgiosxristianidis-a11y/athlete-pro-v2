@@ -7,7 +7,7 @@
  * workout.store.js — статические импорты app.js, их вынос ломает бут: не здесь.
  *
  * Гард держит:
- *  1. флаг объявлен и по умолчанию OFF (Strangler-Fig);
+ *  1. флаг объявлен, дефолт ON с 1.27.255 (был OFF в 1.27.253);
  *  2. Athlete Room и usage.js стартуют через гейт, без флага — напрямую;
  *  3. гейт снимается теми же точками, что PERF-9c (_releaseChrome оборачивается);
  *  4. оба вне статического бут-графа (modulepreload) и не импортируются
@@ -26,11 +26,11 @@ const stripComments = (src) =>
 
 const app = stripComments(read('js/app.js'));
 
-test('PERF-9d: флаг onboarding-defer-room объявлен, дефолт OFF', async () => {
+test('PERF-9d: флаг onboarding-defer-room объявлен, дефолт ON (1.27.255)', async () => {
   const { DEFAULTS } = await import('../js/flags.js').catch(() => ({ DEFAULTS: null }));
   const src = stripComments(read('js/flags.js'));
-  if (DEFAULTS) assert.equal(DEFAULTS['onboarding-defer-room'], false);
-  assert.match(src, /'onboarding-defer-room':\s*false/);
+  if (DEFAULTS) assert.equal(DEFAULTS['onboarding-defer-room'], true);
+  assert.match(src, /'onboarding-defer-room':\s*true/);
 });
 
 test('PERF-9d: гейт снимается тем же _releaseChrome, что и PERF-9c', () => {

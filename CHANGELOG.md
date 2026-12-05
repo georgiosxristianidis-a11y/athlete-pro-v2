@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### PERF-9d ON: флаг onboarding-defer-room включён по умолчанию (1.27.255)
+
+- `js/flags.js`: `onboarding-defer-room` дефолт `true` — на первом визите Athlete Room и `usage.js` стартуют после LCP онбординга. Код гейта не менялся (1.27.253). Откат — дефолт `false` через PR; на телефоне — `Flags.setFlag('onboarding-defer-room', false)` (комментарий флага раньше ошибочно советовал `true`).
+- Гард `test/perf-9d-defer-room.test.js` пинит дефолт ON. Замер прода — `docs/handoff/HANDOFF_perf_lhci.md`.
+
 ### Security — ws 8.23.1, qs 6.16.2 (без бампа: js/ и css/ не тронуты)
 
 - `ws` 8.21.0 -> 8.23.1 (транзитив `@google/genai`, диапазон `^8.18.0`): high GHSA-37g9-w4hg-h9qr — исчерпание памяти неограниченными авто-pong. Блокировал pre-push SCA у всех веток.

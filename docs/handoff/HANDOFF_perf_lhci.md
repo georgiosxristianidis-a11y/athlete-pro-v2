@@ -213,7 +213,7 @@ LCP 3.14 / 2.99 / 2.99 с (было 3.21–3.77), ожидание отрисо�
 Откат — дефолт `false` через PR. Кандидаты следующей карточки (до LCP, онбордингу не нужны): `athlete-room.js`
 18 KiB (+css 10), `usage.js` 7, `dashboard.js` 17 + `dashboard.css` 8, `workout.store.js` 26, `manrope-greek` 10 — граф проверить.
 
-## PERF-9d — код влит, флаг OFF (1.27.253) — следующая: PERF-9d ON и перемер прода
+## PERF-9d — закрыта, флаг ON (1.27.253 код, 1.27.255 дефолт ON) — перемер прода ниже
 
 Флаг `onboarding-defer-room`: `athlete-room.js` (+транзитивы, `integrity.js`) и `usage.js` — за гейтом PERF-9c.
 Локально (`npm run lhci`, OFF/ON чередованием 2×5, стенд тихий): hi до LCP 62/406 -> 60/381 KiB (−25, не −37:
