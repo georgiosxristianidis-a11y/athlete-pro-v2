@@ -503,7 +503,7 @@ export async function showExerciseMenu(ei) {
   overlay.innerHTML = `
     <div class="modal-sheet">
       <div class="modal-handle"></div>
-      <div style="font-size: var(--fs-2); font-weight: var(--fw-black); color: var(--c-text-2); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.1em; text-align:center">${esc(ex.name)}</div>
+      <div data-sheet-drag style="font-size: var(--fs-2); font-weight: var(--fw-black); color: var(--c-text-2); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.1em; text-align:center">${esc(ex.name)}</div>
       <div style="display:flex; flex-direction:column; gap:8px">
         ${actions
           .map(
