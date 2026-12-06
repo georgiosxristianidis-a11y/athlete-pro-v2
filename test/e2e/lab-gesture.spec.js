@@ -67,6 +67,13 @@ test.describe('UX-2j — жест Лаборатории', () => {
     await expect(page.locator('#claude-fab-video')).toHaveCount(0);
     await expect(page.locator('#claude-fab .fab-content svg')).toHaveCount(1);
 
+    // Переключаем рендер панды на video-atlas — монтируется .panda-atlas-stage, сохраняя .fab-close-btn!
+    await page.locator('[data-variant="panda-renderer"][data-value="video-atlas"]').click();
+    await expect(page.locator('[data-variant="panda-renderer"][data-value="video-atlas"]')).toHaveClass(/active/);
+    await expect(page.locator('#claude-fab .panda-atlas-stage')).toHaveCount(1);
+    await expect(page.locator('#claude-fab-container .fab-close-btn')).toHaveCount(1);
+    await expect(page.locator('#claude-fab-video')).toHaveCount(1);
+
     // Включаем один из Core-флагов и проверяем Safe Mode сброс.
     await page.locator('[data-action="settings:toggleLab"][data-flag="core-ready-strip"]').click();
     await expect(page.locator('#sw-lab-core-ready-strip')).toHaveClass(/on/);

@@ -349,7 +349,7 @@ export const VARIANT_DEFAULTS = Object.freeze({
   // 'auto' сохраняет прежнее поведение булевых флагов fab-video + panda-moods.
   'panda-renderer': Object.freeze({
     default: 'auto',
-    options: Object.freeze(['auto', 'svg', 'video-linear', 'video-moods']),
+    options: Object.freeze(['auto', 'svg', 'video-linear', 'video-moods', 'video-atlas']),
   }),
 });
 

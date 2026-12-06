@@ -5,7 +5,7 @@
    by short-circuiting all /api/* requests with 503.
 ════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'athlete-pro-v121-96c4fc2f';
+const CACHE_NAME = 'athlete-pro-v121-47ac3001';
 
 /* ── Two-phase precache (card PRECACHE-1) ──
    ASSETS — бут-замыкание: то, что index.html просит сам на холодном старте
@@ -159,6 +159,7 @@ const ASSETS_WARM = [
   '/js/shared/mascot-host.js',
   '/js/shared/muscle-lumen.js',
   '/js/shared/orm-list.js',
+  '/js/shared/panda-atlas.js',
   '/js/shared/panda-mood.js',
   '/js/shared/panda-video.js',
   '/js/shared/plate-math.js',

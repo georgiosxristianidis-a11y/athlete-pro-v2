@@ -143,6 +143,35 @@
   transform-origin: 50% 32%;
   will-change: transform;
 }
+/* ── PANDA Hybrid Video Atlas stage (variant 'panda-renderer' = 'video-atlas') ── */
+.panda-atlas-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--c-bg-3);
+}
+.panda-atlas-still,
+.panda-atlas-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.panda-atlas-video {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.panda-atlas-video.is-ready {
+  opacity: 1;
+}
+.panda-atlas-video.is-seeking {
+  opacity: 0;
+  transition: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .fab-video {
     transform: none !important;
