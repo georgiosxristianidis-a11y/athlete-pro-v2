@@ -1,8 +1,7 @@
 # NEXT SESSION — Athlete Pro
 
 > Читать первым. **Роутер, а не состояние:** указатель на карточку, контекст — в хендоффе.
-> Обновлено 2026-12-05: HOME-2 закрыта — `home-feed-a` ON (вердикт Gio).
-> Осталось поле: Gio
+> Обновлено 2026-12-06: ANL-M (цель 4) в очереди агента.
 
 ## Куда идти за работой
 
@@ -17,7 +16,7 @@
 4. HOME-1 — `streak-weeks`: поле на живых данных
 5. WSET-2b — значки E (`badge-ladders` уже ON): поле на живых данных
 6. FIELD-7 — `rest-next-set`: вес × повторы в паузе, зал
-7. HOME-3 — `home-matter` (`home-feed-a` ON с 1.27.257): материя 12 с
+7. HOME-3 — `home-matter`: материя 12 с
 8. FIELD-6 — `gym-equipment`: чек-лист снарядов, зал
 9. REST-COUNT — `rest-island-count`: отсчёт паузы в острове, зал
 10. DATA-1 — `exercise-registry`: гантели не жим штанги
@@ -29,16 +28,16 @@
 16. ANL-A1/A2 — календарь Stats на телефоне: тап по дню, «Вернуть», скролл на месте
 17. CORE-02/03 — `core-ready-strip`, `core-composer-dock`: Core
 18. HINT-1 — `exercise-hint`: подсказка техники, зал; вычитать el
+19. `muscle-lumen` — S23, до вердикта не включать (LUMEN-3: `registerOverlay`, `lose_context`)
 
 **Агенту, по порядку (карточка = PR = бамп версии; параллелить нельзя):**
 
-0. UX — `HANDOFF_ux_irritants.md` § Порядок (дальше UX-2d; 2b, 2j — поле), затем UX-1d…l
-1. `ANL-ALT` — закрыть после поля п.13 (поглощена DATA-3)
+0. UX — `HANDOFF_ux_irritants.md` § Порядок (дальше UX-2d; 2b, 2j — поле), затем UX-1d…l (`HANDOFF_ux_mechanics_audit`)
+1. `ANL-ALT` — закрыть после поля п.12 (поглощена DATA-3)
 2. Фон, по одной за PR: A10 и `AUD-*` (хендофф Cursor, § Аудит 09.11); **`SUPA-1`**: keep-alive зелёный неделю — закрыть
 3. Хвост HOME-1: `insights.engine._computeStreak` в днях — решение Gio
 4. **`GEAR-1`** к коду; **`HOME-4` (флаг `burst-events`) и волна MOTION — косметика, `HANDOFF_motion_pro.md`
-
-5. Аудиты (`docs/handoff/`): `ANL-A3…A11` — `HANDOFF_analytics_audit`; `UX-1c…l` — `HANDOFF_ux_mechanics_audit`; `UX-2b…p` — `HANDOFF_ux_irritants`
+5. `HANDOFF_analytics_audit`: `ANL-A3…A11`; § ANL-M — Neon за `muscle-sets`, ревью LEAD; M0 ждёт решения по цели 0
 
 **После `LAUNCH-10`:** `USAGE-4`, `BOOT-2`/`BOOT-3`, `PROG-0`.
 
@@ -62,10 +61,9 @@ npm run preflight && npm run inventory && npm run smoke:prod && npm run docs:bud
 ## Барьеры репозитория
 
 - **PROT-1:** чеки `test`+`e2e`+`drift` (strict), PR, linear history, `enforce_admins`; хук `pre-push`; состояние — preflight, сторож — `main-watchdog.yml`.
-- **Галочка ≠ чеки:** Vercel `combined status` врёт при нуле check-runs → `gh api repos/:owner/:repo/commits/<sha>/check-runs`. Мёрж — по `CLAUDE.md`.
+- **Галочка ≠ чеки:** Vercel `combined status` врёт при нуле check-runs → `gh api repos/:owner/:repo/commits/<sha>/check-runs`.
 
 ## Технические заметки
 
 - **Запуск:** `npm run dev` → :3000 (Gio), 3001 = preview. **Тесты:** `npx playwright test` поднимает свой :3000 (занят — громкий отказ), против тёплого — `E2E_BASE`.
 - **SW:** только `npm run build:sw`. **lhci** — только из worktree. **Git worktree:** `GIT_PAGER=cat` и `</dev/null`.
-- **Корневой чекаут делится с живой сессией** — работать из своего worktree.
