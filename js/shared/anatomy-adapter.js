@@ -308,3 +308,39 @@ export function lumenMuscleLabel(id, lang = 'en') {
   if (!m) return id;
   return m[lang] || m.en;
 }
+
+/**
+ * Single authoritative ru/en/el dictionary for all legacy Heatmap.compute() / MUSCLE_MAP keys.
+ * @type {Readonly<Record<string, readonly [string, string, string]>>}
+ */
+export const HEATMAP_LABELS = Object.freeze({
+  chest: ['Грудь', 'Chest', 'Στήθος'],
+  'upper-chest': ['Верх груди', 'Upper chest', 'Άνω στήθος'],
+  'front-delt': ['Передняя дельта', 'Front delt', 'Πρόσθιος δελτοειδής'],
+  'mid-delt': ['Средняя дельта', 'Side delt', 'Μέσος δελτοειδής'],
+  'rear-delt': ['Задняя дельта', 'Rear delt', 'Οπίσθιος δελτοειδής'],
+  rotator: ['Ротаторы', 'Rotator cuff', 'Στροφικό πέταλο'],
+  tricep: ['Трицепс', 'Triceps', 'Τρικέφαλος'],
+  bicep: ['Бицепс', 'Biceps', 'Δικέφαλος'],
+  brachialis: ['Брахиалис', 'Brachialis', 'Βραχιόνιος'],
+  lat: ['Широчайшие', 'Lats', 'Πλατύς ραχιαίος'],
+  trap: ['Трапеция', 'Traps', 'Τραπεζοειδής'],
+  'upper-trap': ['Верх трапеции', 'Upper traps', 'Άνω τραπεζοειδής'],
+  'mid-trap': ['Середина трапеции', 'Mid traps', 'Μέσος τραπεζοειδής'],
+  'lower-back': ['Поясница', 'Lower back', 'Οσφύς'],
+  quad: ['Квадрицепс', 'Quads', 'Τετρακέφαλος'],
+  hamstring: ['Бицепс бедра', 'Hamstrings', 'Οπίσθιοι μηριαίοι'],
+  glute: ['Ягодицы', 'Glutes', 'Γλουτοί'],
+  calf: ['Икры', 'Calves', 'Γάμπες'],
+});
+
+/**
+ * Localized label for a Heatmap.compute() key (or 21-zone Lumen ID fallback).
+ * @param {string} id
+ * @param {'ru'|'en'|'el'} [lang]
+ */
+export function heatmapMuscleLabel(id, lang = 'en') {
+  const row = HEATMAP_LABELS[id];
+  if (row) return lang === 'ru' ? row[0] : lang === 'el' ? row[2] : row[1];
+  return LUMEN_BY_ID[id] ? lumenMuscleLabel(id, lang) : id;
+}

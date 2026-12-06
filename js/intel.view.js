@@ -26,7 +26,7 @@ import { on, onChange, onKeydown } from './events.js';
 import { openAiSettings, closeAiSettings } from './ai-settings.view.js';
 import { startVoiceWave, stopVoiceWave } from './intel.voice-wave.js';
 import { requestAiConsent, aiConsentDoor, aiLocalBannerHtml } from './ai-consent.view.js';
-import { onDeviceMode, keyBadge, onDeviceCardHtml, renderOnDevice } from './intel.on-device.js';
+import { onDeviceMode, keyBadge, onDeviceCardHtml, renderOnDevice, localizedMuscleName, mountBiometricLumenHud, teardownBiometricOverlay } from './intel.on-device.js';
 
 // A7: was a hard Nav.go('s-home') — broke "where I came from" whenever Intel
 // was opened from anywhere but Home. Intel is only ever entered via
@@ -60,7 +60,7 @@ on('intel:saveSettings', () => closeAiSettings());
 on('intel:saveActionCard', (el) => window.IntelView.saveActionCard(el));
 on('intel:closeOverlay', (el) => {
   const o = document.getElementById(el.dataset.overlay);
-  if (o) o.remove();
+  if (o) { teardownBiometricOverlay(o); o.remove(); }
 });
 onChange('intel:fileSelected', (el, e) => window.IntelView.onFileSelected(e));
 onKeydown('intel:submitEnter', (el, e) => {
@@ -866,7 +866,9 @@ export const IntelView = (() => {
       const heatmap = fatiguePercent(fatigueScores);
       clearInterval(logInterval);
 
-      overlay.innerHTML = _buildBiometricReport(readinessData, heatmap, text, L);
+      const renderLegacy = () => { overlay.innerHTML = _buildBiometricReport(readinessData, heatmap, text, L); };
+      if (flag('muscle-lumen')) mountBiometricLumenHud(overlay, { readinessData, rawScores: fatigueScores, heatmap, text, L, onFallback: renderLegacy });
+      else renderLegacy();
       haptic(50);
     } catch (err) {
       clearInterval(logInterval);
@@ -906,14 +908,14 @@ export const IntelView = (() => {
       ? `
         <div class="intel-radar-metrics-title">${esc(L.muscleLoad)}</div>
         <div class="intel-radar-metrics">
-          ${groups.map(([group, val]) => bar(group.toUpperCase(), val)).join('')}
+          ${groups.map(([group, val]) => bar(localizedMuscleName(group), val)).join('')}
         </div>`
       : '';
 
     return `
       <div class="intel-radar-report">
         <button class="intel-btn-close intel-radar-report-close" data-action="intel:closeOverlay" data-overlay="intel-radar-overlay" aria-label="${L.close}">&times;</button>
-        <h2 class="intel-radar-report-title">BIOMETRIC HUD</h2>
+        <h2 class="intel-radar-report-title">${esc(L.biometrics)}</h2>
         <div class="intel-radar-metrics">
           ${bar(L.cnsFatigue, cns)}
           ${readinessBar}
