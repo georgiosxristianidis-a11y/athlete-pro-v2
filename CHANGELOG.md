@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### LUMEN-3: 2.5D карта мышц по умолчанию, флаг muscle-lumen ON (1.27.262)
+
+- `js/flags.js`: `muscle-lumen` включён по умолчанию (поле Gio S23 Ultra 06.12 пройдено); тумблер в Лаборатории остаётся kill switch на легаси (`Flags.setFlag('muscle-lumen', false)`).
+- `test/muscle-lumen.test.js`, `test/e2e/regressions.spec.js`: юнит-гард дефолта ON и kill switch, 2 детерминированных e2e-сценария (по наличию `webgl2` и с `ap-flag-muscle-lumen=0`).
+
 ### UX-2f: меню упражнения закрывается свайпом вниз и тапом по фону, флаг sheet-gestures (1.27.261)
 
 - `js/shared/sheet.js`: `attachSheet` под флагом `sheet-gestures` (default OFF; тумблера в Лаборатории пока нет — `locale.store.js` на потолке, включать `Flags.setFlag`) вешает жест — pointer-события с захватом на `.modal-handle` и `[data-sheet-drag]` (шапка меню), порог 80 px или бросок (≥24 px, ≥0.5 px/мс); тап по фону — `click` с `target === overlay`. Закрытие тем же `close()`, что «назад»: одна запись history, один `history.back()`. `touch-action:none` только на зонах — сам лист скроллер, `none` на нём в WebKit убил бы прокрутку.

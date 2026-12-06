@@ -5,7 +5,7 @@
  *  1. Legacy Heatmap / MUSCLE_MAP / body-map.muscleZones remain intact (characterization).
  *  2. All 51 unique muscle strings in exercises-library.json map to valid 1..21 indices.
  *  3. 4-zone chest refinement (Incline / Decline / Fly) + Adductors / Abductors + Heatmap bridge.
- *  4. Feature flag 'muscle-lumen' defaults OFF, listed in LAB_FLAGS, localized in en/ru/el.
+ *  4. Feature flag 'muscle-lumen' defaults ON (with kill switch), listed in LAB_FLAGS, localized in en/ru/el.
  *  5. Pre-baked anatomy assets exist and are excluded from SW precache (Variant A).
  *  6. mountMuscleLumen degrades cleanly via onFallback without throwing when DOM/WebGL2 is absent.
  */
@@ -13,16 +13,17 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 
+const lsStore = new Map();
 globalThis.localStorage = /** @type {any} */ ({
-  getItem: () => null,
-  setItem() {},
-  removeItem() {},
+  getItem: (/** @type {string} */ k) => (lsStore.has(k) ? lsStore.get(k) : null),
+  setItem: (/** @type {string} */ k, /** @type {string} */ v) => { lsStore.set(k, String(v)); },
+  removeItem: (/** @type {string} */ k) => { lsStore.delete(k); },
 });
 
 const read = (/** @type {string} */ p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const { MUSCLE_MAP, COMPUTE_REST_HOURS } = await import('../js/claude.store.js');
 const { muscleZones } = await import('../js/shared/body-map.js');
-const { flag, LAB_FLAGS } = await import('../js/flags.js');
+const { flag, setFlag, LAB_FLAGS } = await import('../js/flags.js');
 const {
   LUMEN_MUSCLES,
   LUMEN_BY_ID,
@@ -120,8 +121,16 @@ describe('LUMEN-1: 21-zone adapter & 51-muscle library contract', () => {
 });
 
 describe('LUMEN-1: flag, locales, SW exclusion, and WebGL fallback', () => {
-  test('flag muscle-lumen defaults OFF and is registered in LAB_FLAGS + ru/en/el', () => {
-    assert.equal(flag('muscle-lumen'), false);
+  test('flag muscle-lumen defaults ON with kill switch and is registered in LAB_FLAGS + ru/en/el', () => {
+    assert.equal(flag('muscle-lumen'), true);
+    try {
+      setFlag('muscle-lumen', false);
+      assert.equal(flag('muscle-lumen'), false);
+      localStorage.removeItem('ap-flag-muscle-lumen');
+      assert.equal(flag('muscle-lumen'), true);
+    } finally {
+      localStorage.removeItem('ap-flag-muscle-lumen');
+    }
     assert.ok(LAB_FLAGS.includes('muscle-lumen'));
     const store = read('js/locale.store.js');
     const el = read('js/locale.el.js');
