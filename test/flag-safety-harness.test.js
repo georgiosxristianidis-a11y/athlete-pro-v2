@@ -128,6 +128,7 @@ describe('VARIANT_DEFAULTS и многовариантные флаги', () => 
       'svg',
       'video-linear',
       'video-moods',
+      'video-atlas',
     ]);
     assert.equal(variant('panda-renderer'), 'auto');
     assert.equal(isVariantOverridden('panda-renderer'), false);
@@ -225,6 +226,87 @@ describe('MascotHost: роутинг, Error Boundary и syncFabEngineVisual', ()
     assert.equal(resolvePandaRenderer({ renderer: 'svg', fabVideo: true, pandaMoods: true }), 'svg');
     assert.equal(resolvePandaRenderer({ renderer: 'video-linear', fabVideo: false }), 'video-linear');
     assert.equal(resolvePandaRenderer({ renderer: 'video-moods', fabVideo: false }), 'video-moods');
+    assert.equal(resolvePandaRenderer({ renderer: 'video-atlas', fabVideo: false }), 'video-atlas');
+  });
+
+  test('mountFabMascot: video-atlas монтируется неразрушающе и откатывается на SVG при сбое манифеста', async () => {
+    _ls.clear();
+    const manifest = JSON.parse(read('assets/panda-v2/atlas/panda-atlas.manifest.json'));
+    const { validateManifest, resolveMoodId, createMoodFSM, talkDurationMs } = await import(
+      '../js/shared/panda-atlas.js'
+    );
+    assert.equal(validateManifest(manifest).ok, true);
+    assert.equal(manifest.atlas.mp4.singlePass, true);
+    assert.ok(manifest.atlas.mp4.ssimAll >= 0.94, `SSIM too low: ${manifest.atlas.mp4.ssimAll}`);
+    assert.equal(resolveMoodId(manifest, 'squint'), 'squint_watch');
+    assert.equal(talkDurationMs(manifest, 'judge', 'Бамбук остыл.'), 0);
+
+    let clock = 1000;
+    const fsm = createMoodFSM(manifest, { minDwellMs: 700, now: () => clock });
+    assert.equal(fsm.request('cheer', { hold: 3000 }).accepted, true);
+    clock += 200;
+    assert.equal(fsm.request('chew').reason, 'hold_active');
+
+    const container = makeElement('div');
+    const closeBtn = makeElement('div');
+    closeBtn.classList.add('fab-close-btn');
+    const sndBtn = makeElement('button');
+    sndBtn.classList.add('fab-sound-btn');
+    const fab = makeElement('button');
+    fab.id = 'claude-fab';
+    const content = makeElement('div');
+    content.classList.add('fab-content');
+    fab.appendChild(content);
+    container.appendChild(closeBtn);
+    container.appendChild(sndBtn);
+    container.appendChild(fab);
+
+    let destroyed = false;
+    const ok = await mountFabMascot(container, fab, content, {
+      mode: 'video-atlas',
+      engine: 'anthropic',
+      loadManifest: async () => manifest,
+      loadAtlas: async () => ({
+        loadPandaAtlasManifest: async () => manifest,
+        attachPandaAtlas: (_host, _m, opts) => {
+          assert.equal(opts.stageContainer, content);
+          assert.equal(opts.videoId, 'claude-fab-video');
+          assert.equal(opts.preload, 'metadata');
+          const stage = makeElement('div');
+          stage.classList.add('panda-atlas-stage');
+          opts.stageContainer.appendChild(stage);
+          return {
+            destroy: () => {
+              destroyed = true;
+            },
+          };
+        },
+      }),
+    });
+    assert.equal(ok.mode, 'video-atlas');
+    assert.equal(ok.fallback, false);
+    assert.equal(container.querySelector('.fab-close-btn'), closeBtn, 'соседняя кнопка закрытия FAB сохранена');
+
+    // Error Boundary: падение загрузки манифеста -> вызывает destroy прошлого ctrl и откатывает FAB на SVG.
+    const fb = await mountFabMascot(container, fab, content, {
+      mode: 'video-atlas',
+      engine: 'gemini',
+      loadManifest: async () => {
+        throw new Error('simulated manifest 404');
+      },
+      loadAtlas: async () => ({
+        loadPandaAtlasManifest: async () => {
+          throw new Error('simulated manifest 404');
+        },
+        attachPandaAtlas: () => ({}),
+      }),
+    });
+    assert.equal(destroyed, true);
+    assert.equal(fb.mode, 'svg');
+    assert.equal(fb.fallback, true);
+    assert.equal(fab.classList.contains('video-mode'), false);
+    assert.equal(sndBtn.hidden, true);
+    assert.equal(content.children[0].tagName, 'SVG');
   });
 
   test('mountFabMascot: video-moods монтирует video с preload=metadata, а при сбое откатывается на SVG', async () => {

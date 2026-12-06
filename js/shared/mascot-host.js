@@ -3,11 +3,10 @@
  * mascot-host.js — единый хост рендера FAB-маскота P.A.N.D.A.
  *
  * Архитектурные контракты:
- *  1) Строго ленивый `import()` для `./panda-video.js` и `./panda-mood.js` —
- *     нулевое влияние на boot-граф (`test/boot-graph.test.js`).
- *  2) Error Boundary (`try / catch`): любая ошибка инициализации видео/мимики
- *     (или будущего экспериментального рендера) откатывает FAB на безопасный SVG
- *     и прячет кнопку звука, не ломая экран.
+ *  1) Строго ленивый `import()` для `./panda-video.js`, `./panda-mood.js` и
+ *     `./panda-atlas.js` — нулевое влияние на boot-граф (`test/boot-graph.test.js`).
+ *  2) Error Boundary (`try / catch`): любая ошибка инициализации видео/мимики/атласа
+ *     откатывает FAB на безопасный SVG и прячет кнопку звука, не ломая экран.
  *  3) Ни одного `innerHTML`: все SVG и `<video>` строятся через DOM API
  *     (`createElementNS` / `createElement` / `replaceChildren`), `preload`
  *     строго `'metadata'`.
@@ -22,11 +21,13 @@ let _errorLogged = false;
  * Единая точка вычисления активного рендера FAB-маскота.
  * При `'auto'` побитно повторяет прежнюю матрицу `fab-video` + `panda-moods`.
  * @param {{ renderer?: string, fabVideo?: boolean, pandaMoods?: boolean }} [opts]
- * @returns {'svg'|'video-linear'|'video-moods'}
+ * @returns {'svg'|'video-linear'|'video-moods'|'video-atlas'}
  */
 export function resolvePandaRenderer(opts = {}) {
   const raw = opts.renderer ?? variant('panda-renderer');
-  if (raw === 'svg' || raw === 'video-linear' || raw === 'video-moods') return raw;
+  if (raw === 'svg' || raw === 'video-linear' || raw === 'video-moods' || raw === 'video-atlas') {
+    return raw;
+  }
   const videoOn = opts.fabVideo ?? flag('fab-video');
   if (!videoOn) return 'svg';
   const moodsOn = opts.pandaMoods ?? flag('panda-moods');
@@ -105,19 +106,29 @@ export function buildFabVideoNode(src, poster) {
 }
 
 /**
- * Корректно освобождает активный контроллер маскота (например, `attachMood`
- * при `prefers-reduced-motion` или будущие рендеры) перед удалением/пересборкой FAB.
+ * Корректно освобождает активный контроллер маскота (`attachMood` при
+ * `prefers-reduced-motion`, `panda-atlas` rVFC/AudioContext и др.)
+ * перед удалением или пересборкой контейнера FAB.
  * @param {Element|null} container
  */
 export function destroyFabMascot(container) {
   const slot = /** @type {any} */ (container);
-  if (slot && typeof slot._mascotDestroy === 'function') {
+  if (!slot) return;
+  if (typeof slot._mascotDestroy === 'function') {
     try {
       slot._mascotDestroy();
     } catch {
       /* ignore teardown errors */
     }
     slot._mascotDestroy = null;
+  }
+  if (slot._pandaAtlasCtrl) {
+    try {
+      slot._pandaAtlasCtrl.destroy?.();
+    } catch {
+      /* ignore teardown errors */
+    }
+    slot._pandaAtlasCtrl = null;
   }
 }
 
@@ -142,12 +153,14 @@ function _fallbackToSvg(container, fab, contentEl, engine) {
  * @param {Element|null} fab
  * @param {Element|null} contentEl
  * @param {{
- *   mode?: 'svg'|'video-linear'|'video-moods',
+ *   mode?: 'svg'|'video-linear'|'video-moods'|'video-atlas',
  *   engine?: string,
  *   loadVideo?: () => Promise<{ PANDA_VIDEO_SRC: string, PANDA_POSTER_SRC: string, initPandaVideo: Function }>,
  *   loadMood?: () => Promise<{ attachMood: Function }>,
+ *   loadAtlas?: () => Promise<{ attachPandaAtlas: Function, loadPandaAtlasManifest: Function }>,
+ *   loadManifest?: () => Promise<any>,
  * }} [opts]
- * @returns {Promise<{ mode: 'svg'|'video-linear'|'video-moods', fallback: boolean, error?: unknown }>}
+ * @returns {Promise<{ mode: 'svg'|'video-linear'|'video-moods'|'video-atlas', fallback: boolean, error?: unknown }>}
  */
 export async function mountFabMascot(container, fab, contentEl, opts = {}) {
   const mode = opts.mode ?? resolvePandaRenderer();
@@ -161,6 +174,29 @@ export async function mountFabMascot(container, fab, contentEl, opts = {}) {
   }
 
   try {
+    if (mode === 'video-atlas') {
+      const loadAtlas = opts.loadAtlas ?? (() => import('./panda-atlas.js'));
+      const atlasMod = await loadAtlas();
+      const manifest = opts.loadManifest
+        ? await opts.loadManifest()
+        : await atlasMod.loadPandaAtlasManifest();
+      if (container && container.isConnected === false) {
+        return { mode: 'svg', fallback: false };
+      }
+      if (contentEl) contentEl.replaceChildren();
+      fab?.classList?.add('video-mode');
+      const sndBtn = /** @type {HTMLElement|null} */ (container?.querySelector?.('.fab-sound-btn') ?? null);
+      if (sndBtn) sndBtn.hidden = false;
+
+      const ctrl = atlasMod.attachPandaAtlas(/** @type {HTMLElement} */ (container), manifest, {
+        stageContainer: /** @type {HTMLElement} */ (contentEl || container),
+        videoId: 'claude-fab-video',
+        preload: 'metadata',
+      });
+      if (container) /** @type {any} */ (container)._pandaAtlasCtrl = ctrl;
+      return { mode: 'video-atlas', fallback: false };
+    }
+
     const loadVideo = opts.loadVideo ?? (() => import('./panda-video.js'));
     const videoMod = await loadVideo();
     if (container && container.isConnected === false) {

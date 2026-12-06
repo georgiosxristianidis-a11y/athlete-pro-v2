@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "flagName": "panda-atlas-v2",
+  "generatedAt": "2026-12-06T10:55:52.046Z",
+  "grid": {
+    "segmentSec": 2,
+    "fps": 24,
+    "framesPerSegment": 48,
+    "totalSec": 12,
+    "skinContractCompatible": true
+  },
+  "baseMood": "chew",
+  "aliases": {
+    "squint": "squint_watch"
+  },
+  "atlas": {
+    "mp4": {
+      "path": "atlas/panda-atlas.mp4",
+      "bytes": 184103,
+      "sha256": "6f3c30de16c7",
+      "width": 384,
+      "height": 384,
+      "durationSec": 12,
+      "streams": 1,
+      "hasBFrames": 0,
+      "faststart": true,
+      "singlePass": true,
+      "ssimAll": 0.9656,
+      "keyframes": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10
+      ]
+    }
+  },
+  "sfx": {
+    "crunch": {
+      "path": "audio/panda-crunch.m4a",
+      "bytes": 12594,
+      "sha256": "942fa0d2b23a",
+      "durationSec": 1.86
+    }
+  },
+  "budgets": {
+    "atlasMp4Bytes": 184103,
+    "stillsTotalBytes": 59336,
+    "clipsTotalBytes": 188263,
+    "sfxBytes": 12594,
+    "hybridBundleBytes": 256033
+  },
+  "baseline": {
+    "path": "baseline/panda-voice.mp4",
+    "bytes": 327830,
+    "keyframes": [
+      0
+    ],
+    "streams": 2,
+    "hasBFrames": 2
+  },
+  "moods": {
+    "chew": {
+      "id": "chew",
+      "index": 0,
+      "label": "Жуёт бамбук",
+      "trigger": "База (ты работаешь — он ест) · Ночная смена (23:00–04:59)",
+      "sampleLine": "Поздно. Я ужинаю.",
+      "loopMode": "forward_xfade",
+      "in": 0,
+      "out": 1.96,
+      "durationSec": 2,
+      "keyframePts": 0,
+      "priority": 10,
+      "silent": false,
+      "still": "stills/panda-chew.webp",
+      "stillHd": "stills-hd/panda-chew.png",
+      "stillBytes": 9578,
+      "clip": "clips/panda-chew.mp4",
+      "clipBytes": 43102,
+      "sfx": "audio/panda-crunch.m4a",
+      "sourceWindow": {
+        "start": 0.25,
+        "end": 1.5,
+        "stillTime": 0.5
+      }
+    },
+    "cheer": {
+      "id": "cheer",
+      "index": 1,
+      "label": "Вау / PR",
+      "trigger": "Новый PR · Завершение тренировки",
+      "sampleLine": "Ты уронил мой бамбук.",
+      "loopMode": "double_boomerang",
+      "in": 2,
+      "out": 3.96,
+      "durationSec": 2,
+      "keyframePts": 2,
+      "priority": 50,
+      "silent": false,
+      "still": "stills/panda-cheer.webp",
+      "stillHd": "stills-hd/panda-cheer.png",
+      "stillBytes": 9168,
+      "clip": "clips/panda-cheer.mp4",
+      "clipBytes": 36345,
+      "sfx": null,
+      "sourceWindow": {
+        "start": 2.125,
+        "end": 2.625,
+        "stillTime": 2.167
+      }
+    },
+    "check_watch": {
+      "id": "check_watch",
+      "index": 2,
+      "label": "Смотрит на часы",
+      "trigger": "Таймер отдыха идёт · Проверка пульса / темпа",
+      "sampleLine": "Твои цифры. Мой бамбук.",
+      "loopMode": "boomerang",
+      "in": 4,
+      "out": 5.96,
+      "durationSec": 2,
+      "keyframePts": 4,
+      "priority": 20,
+      "silent": false,
+      "still": "stills/panda-check_watch.webp",
+      "stillHd": "stills-hd/panda-check_watch.png",
+      "stillBytes": 9846,
+      "clip": "clips/panda-check_watch.mp4",
+      "clipBytes": 36986,
+      "sfx": null,
+      "sourceWindow": {
+        "start": 3.5,
+        "end": 4.333,
+        "stillTime": 4
+      }
+    },
+    "squint_watch": {
+      "id": "squint_watch",
+      "index": 3,
+      "label": "Прищур на часы",
+      "trigger": "Сброс веса / чит-детектор · Инсайт отставания (PANDA-B)",
+      "sampleLine": "Я видел этот вес.",
+      "loopMode": "boomerang",
+      "in": 6,
+      "out": 7.96,
+      "durationSec": 2,
+      "keyframePts": 6,
+      "priority": 35,
+      "silent": false,
+      "still": "stills/panda-squint_watch.webp",
+      "stillHd": "stills-hd/panda-squint_watch.png",
+      "stillBytes": 9812,
+      "clip": "clips/panda-squint_watch.mp4",
+      "clipBytes": 25884,
+      "sfx": null,
+      "sourceWindow": {
+        "start": 4.625,
+        "end": 5.417,
+        "stillTime": 5.417
+      }
+    },
+    "watch": {
+      "id": "watch",
+      "index": 4,
+      "label": "Взгляд в камеру",
+      "trigger": "Отдых истёк (+0с) · Ранний вход (05:00–06:59) · Готов к чату",
+      "sampleLine": "Рано. Я не вставал.",
+      "loopMode": "boomerang",
+      "in": 8,
+      "out": 9.96,
+      "durationSec": 2,
+      "keyframePts": 8,
+      "priority": 30,
+      "silent": false,
+      "still": "stills/panda-watch.webp",
+      "stillHd": "stills-hd/panda-watch.png",
+      "stillBytes": 10408,
+      "clip": "clips/panda-watch.mp4",
+      "clipBytes": 25105,
+      "sfx": null,
+      "sourceWindow": {
+        "start": 6.5,
+        "end": 7.458,
+        "stillTime": 7
+      }
+    },
+    "judge": {
+      "id": "judge",
+      "index": 5,
+      "label": "Осуждение",
+      "trigger": "Перебор отдыха (+30с) · Простой ≥ 3 дней (молчаливый деадпан)",
+      "sampleLine": "Бамбук остыл.",
+      "loopMode": "boomerang",
+      "in": 10,
+      "out": 11.92,
+      "durationSec": 2,
+      "keyframePts": 10,
+      "priority": 40,
+      "silent": true,
+      "still": "stills/panda-judge.webp",
+      "stillHd": "stills-hd/panda-judge.png",
+      "stillBytes": 10524,
+      "clip": "clips/panda-judge.mp4",
+      "clipBytes": 20841,
+      "sfx": null,
+      "sourceWindow": {
+        "start": 8.5,
+        "end": 9.5,
+        "stillTime": 9.25
+      }
+    }
+  }
+}

@@ -170,10 +170,20 @@ describe('BOOT-TRIM: static imports off the critical path', () => {
 
   test('mascot-host.js has no static import of panda-*', () => {
     const specs = staticSpecs(readText('js/shared/mascot-host.js'));
-    for (const needle of OFF_BOOT.pandaHosts) {
+    for (const needle of [...OFF_BOOT.pandaHosts, 'panda-atlas']) {
       assert.ok(
         !specs.some((s) => s.includes(needle)),
         `mascot-host.js still statically imports a module matching '${needle}'`
+      );
+    }
+  });
+
+  test('app.js and dashboard.js have no static import of panda-atlas', () => {
+    for (const file of ['js/app.js', 'js/dashboard.js']) {
+      const specs = staticSpecs(readText(file));
+      assert.ok(
+        !specs.some((s) => s.includes('panda-atlas')),
+        `${file} statically imports panda-atlas (must stay lazy import())`
       );
     }
   });

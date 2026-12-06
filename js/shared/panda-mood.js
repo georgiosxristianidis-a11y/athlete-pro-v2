@@ -152,6 +152,12 @@ export function talkDurationMs(mood, text) {
  * @param {{hold?: number, say?: string}} [opts] hold в мс — временная мимика
  *        с авто-возвратом; say — реплика, под которую идёт волна
  */
+/** Расширенные мимики атласа v2 и их мягкий откат для легаси-ролика panda-voice.mp4. */
+const LEGACY_MOOD_FALLBACK = Object.freeze({
+  check_watch: 'watch',
+  squint_watch: 'squint',
+});
+
 export function emitMood(mood, opts = {}) {
   // Проверять надо возможность, а не существование: `window` бывает урезанным
   // стабом без шины событий, и тогда `typeof window === 'undefined'` пропускает
@@ -160,7 +166,7 @@ export function emitMood(mood, opts = {}) {
   // выбивавшаяся из конвенции. Всплыло на SKIN-0: пока флаг стоял OFF,
   // до этой ветки просто не доходили.
   if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
-  if (!MOODS[mood]) return;
+  if (!MOODS[mood] && !LEGACY_MOOD_FALLBACK[mood]) return;
   window.dispatchEvent(new CustomEvent(MOOD_EVENT, {
     detail: { mood, hold: opts.hold || 0, say: opts.say || '' }
   }));
@@ -225,12 +231,13 @@ export function attachMood(host, videoEl) {
 
   function set(mood, opts = {}) {
     if (dead) return;
-    const seg = MOODS[mood];
+    const resolved = MOODS[mood] ? mood : LEGACY_MOOD_FALLBACK[mood];
+    const seg = resolved ? MOODS[resolved] : null;
     if (!seg) return;
     clearTimeout(holdTimer);
     holdTimer = 0;
-    current = mood;
-    talk(talkDurationMs(mood, opts.say));
+    current = resolved;
+    talk(talkDurationMs(resolved, opts.say));
     seek(seg.in);
     if (reduced) {
       // Мимика остаётся, движения нет: замираем на середине сегмента.

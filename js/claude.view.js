@@ -19,11 +19,22 @@ const ICON_SND_OFF = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none
 
 on('claude:toggleSound', async (el, e) => {
   e.stopPropagation();
-  const v = document.getElementById('claude-fab-video');
-  if (!(v instanceof HTMLVideoElement)) return;
-  haptic(10);
-  const { togglePandaSound } = await import('./shared/panda-video.js');
-  const muted = togglePandaSound(v);
+  const container = /** @type {any} */ (document.getElementById('claude-fab-container'));
+  const atlasCtrl = container?._pandaAtlasCtrl;
+  let muted;
+  if (atlasCtrl) {
+    haptic(10);
+    const nextOn = !atlasCtrl.isSoundEnabled();
+    atlasCtrl.setSoundEnabled(nextOn);
+    if (nextOn) atlasCtrl.set('chew', { force: true, playSfx: true });
+    muted = !nextOn;
+  } else {
+    const v = document.getElementById('claude-fab-video');
+    if (!(v instanceof HTMLVideoElement)) return;
+    haptic(10);
+    const { togglePandaSound } = await import('./shared/panda-video.js');
+    muted = togglePandaSound(v);
+  }
   el.innerHTML = muted ? ICON_SND_OFF : ICON_SND_ON;
   el.classList.toggle('on', !muted);
   el.setAttribute('aria-pressed', muted ? 'false' : 'true');
