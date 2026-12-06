@@ -28,12 +28,16 @@ const {
   LUMEN_BY_ID,
   LIBRARY_TO_LUMEN,
   HEATMAP_TO_LUMEN,
+  HEATMAP_LABELS,
   ANATOMY_POLYGONS,
   heatmapToLumenWeights,
   exerciseToLumenWeights,
   lumenMuscleLabel,
+  heatmapMuscleLabel,
 } = await import('../js/shared/anatomy-adapter.js');
 const { mountMuscleLumen, parseCssRgb01 } = await import('../js/shared/muscle-lumen.js');
+const { filterLumenWeights, recoveryStatus, readinessState } = await import('../js/intel.on-device.js');
+const { buildLocalInsights } = await import('../js/shared/local-insights.js');
 const { collectAssets } = await import('../scripts/build-sw.mjs');
 
 const library = JSON.parse(read('exercises-library.json')).exercises;
@@ -154,5 +158,70 @@ describe('LUMEN-1: flag, locales, SW exclusion, and WebGL fallback', () => {
     assert.equal(rgb[0], 1);
     assert.ok(Math.abs(rgb[1] - 128 / 255) < 0.001);
     assert.equal(rgb[2], 0);
+  });
+});
+
+describe('LUMEN-2: Biometrics Studio AIR x2, filters, null readiness, and ru/en/el i18n parity', () => {
+  test('every MUSCLE_MAP key has localized ru/en/el labels (zero raw hyphenated IDs)', () => {
+    const legacyKeys = new Set(Object.values(MUSCLE_MAP).flat());
+    for (const k of legacyKeys) {
+      assert.ok(HEATMAP_LABELS[k], `missing HEATMAP_LABELS entry for "${k}"`);
+      for (const lang of /** @type {const} */ (['ru', 'en', 'el'])) {
+        const lbl = heatmapMuscleLabel(k, lang);
+        assert.ok(lbl && !lbl.includes('-'), `raw key leaked for "${k}" (${lang}): "${lbl}"`);
+      }
+    }
+    assert.equal(heatmapMuscleLabel('upper-chest', 'ru'), 'Верх груди');
+    assert.equal(heatmapMuscleLabel('upper-chest', 'en'), 'Upper chest');
+    assert.equal(heatmapMuscleLabel('upper-chest', 'el'), 'Άνω στήθος');
+  });
+
+  test('buildLocalInsights localizes muscle name in ru/en/el when snapshot.lang is present', () => {
+    const echo = (/** @type {string} */ k, /** @type {any} */ p) => `${k}:${JSON.stringify(p)}`;
+    const make = (/** @type {'ru'|'en'|'el'} */ lang) =>
+      buildLocalInsights(
+        /** @type {any} */ ({ lang, readiness: { index: 68 }, cns: 40, fatigue: { 'upper-chest': 72 }, sessions: [{ hoursAgo: 12 }] }),
+        echo
+      ).find((i) => i.kind === 'fatigue')?.text || '';
+    assert.match(make('ru'), /"muscle":"Верх груди"/);
+    assert.match(make('en'), /"muscle":"Upper chest"/);
+    assert.match(make('el'), /"muscle":"Άνω στήθος"/);
+  });
+
+  test('filterLumenWeights supports all / high (>=60%) / fresh (0%) without mutating source', () => {
+    const raw = { chest_mid: 0.84, front_delts: 0.64, quads: 0.38 };
+    assert.deepEqual(filterLumenWeights(raw, 'all'), raw);
+    assert.deepEqual(filterLumenWeights(raw, 'high'), { chest_mid: 0.84, front_delts: 0.64 });
+    const fresh = filterLumenWeights(raw, 'fresh');
+    assert.equal(fresh.chest_mid, undefined);
+    assert.equal(fresh.quads, undefined);
+    assert.equal(fresh.lats, 0.22);
+    assert.equal(Object.keys(fresh).length, LUMEN_MUSCLES.length - 3);
+  });
+
+  test('readinessState handles index===null cleanly and recoveryStatus localizes ru/en/el', () => {
+    const noneRu = readinessState({ index: null, confidence: 'none', cns: 12 }, 'ru');
+    assert.equal(noneRu.numText, '—');
+    assert.equal(noneRu.tone, 'is-none');
+    assert.equal(noneRu.word, 'Мало данных');
+    assert.equal(readinessState({ index: null, confidence: 'none', cns: 0 }, 'en').word, 'Not enough data');
+    assert.equal(readinessState({ index: 94, cns: 10 }, 'en').tone, 'is-fresh');
+    assert.equal(readinessState({ index: 68, cns: 74 }, 'ru').cnsTone, 'is-high');
+
+    assert.equal(recoveryStatus(0, 'en').tone, 'is-fresh');
+    assert.equal(recoveryStatus(84, 'ru').tone, 'is-high');
+    assert.ok(recoveryStatus(84, 'en').label.includes('Peak'));
+    assert.ok(recoveryStatus(84, 'el').label.includes('Αιχμή'));
+  });
+
+  test('intel.view.js wires Biometrics Studio under flag muscle-lumen with teardown & localized legacy HUD', () => {
+    const view = read('js/intel.view.js');
+    assert.match(view, /if\s*\(flag\('muscle-lumen'\)\)\s*mountBiometricLumenHud\(/);
+    assert.match(view, /teardownBiometricOverlay\(o\)/);
+    assert.doesNotMatch(view, />BIOMETRIC HUD</, 'hardcoded English HUD title leaked back');
+    assert.match(view, /localizedMuscleName\(group\)/);
+    const lumen = read('js/shared/muscle-lumen.js');
+    assert.match(lumen, /ap-muscle-lumen-rec-sil/, 'recovery prefKey must stay isolated from technique sheet');
+    assert.match(lumen, /uniform float uNeutral;/, 'neutral tone shader must stay isolated from PPL technique sheet');
   });
 });

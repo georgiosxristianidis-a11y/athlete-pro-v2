@@ -54,6 +54,7 @@ uniform vec3 uRecHigh;
 uniform float uLightMode;
 uniform float uSilhouette;
 uniform float uMode;       // 0.0 activation, 1.0 recovery heatmap
+uniform float uNeutral;    // 0.0 PPL tone (technique), 1.0 cool-steel studio sculpt (recovery AIR)
 uniform float uViewMix;    // 0.0 front, 1.0 back
 uniform float uHoveredId;
 uniform float uSelectedId;
@@ -105,7 +106,7 @@ vec4 shadeView(float halfOff, sampler2D idTex, vec2 uv) {
   float fw = max(fwidth(sdf), 0.0028);
 
   float bodyMask = smoothstep(0.5 - fw * 0.72, 0.5 + fw * 0.72, sdf);
-  float strokeHalf = fw * mix(0.90, 1.48, uSilhouette);
+  float strokeHalf = fw * mix(mix(0.90, 1.48, uSilhouette), mix(0.70, 1.05, uSilhouette), uNeutral);
   float outerRing = 1.0 - smoothstep(strokeHalf - fw * 0.65, strokeHalf + fw * 0.65, abs(sdf - (0.5 - fw * 0.22)));
   float inBounds = step(0.004, uv.x) * step(uv.x, 0.996) * step(0.004, uv.y) * step(uv.y, 0.996);
   bodyMask *= inBounds;
@@ -128,38 +129,36 @@ vec4 shadeView(float halfOff, sampler2D idTex, vec2 uv) {
   float ndotl = max(dot(normal, lDir), 0.0);
   float spec = pow(max(dot(reflect(-lDir, normal), vec3(0.0, 0.0, 1.0)), 0.0), 18.0);
 
-  vec3 sculptDark = mix(vec3(0.045, 0.050, 0.060), uBgColor + uToneColor * 0.06, 0.45)
-                  + raw * mix(vec3(0.24, 0.26, 0.29), vec3(0.22) + uToneColor * 0.14, 0.45);
-  sculptDark += uToneColor * ndotl * 0.10 + mix(vec3(0.22), uToneColor, 0.55) * spec * 0.34;
-  sculptDark += uToneColor * smoothstep(0.24, 0.78, ridge) * bodyMask * (0.28 + 0.16 * ndotl);
+  vec3 sculptDarkPpl = mix(vec3(0.045, 0.050, 0.060), uBgColor + uToneColor * 0.06, 0.45) + raw * mix(vec3(0.24, 0.26, 0.29), vec3(0.22) + uToneColor * 0.14, 0.45) + uToneColor * ndotl * 0.10 + mix(vec3(0.22), uToneColor, 0.55) * spec * 0.34 + uToneColor * smoothstep(0.24, 0.78, ridge) * bodyMask * (0.28 + 0.16 * ndotl);
+  vec3 sculptDarkNeu = vec3(0.052, 0.055, 0.066) + raw * vec3(0.24, 0.255, 0.285) + vec3(0.16, 0.175, 0.21) * ndotl * 0.26 + vec3(0.45, 0.48, 0.56) * spec * 0.28 + uToneColor * smoothstep(0.28, 0.80, ridge) * bodyMask * (0.14 + 0.10 * ndotl);
+  vec3 sculptDark = mix(sculptDarkPpl, sculptDarkNeu, uNeutral);
 
   vec3 sculptLight = mix(vec3(0.38, 0.40, 0.46), vec3(0.88, 0.90, 0.94), pow(lum, 0.72)) * (0.88 + 0.18 * ndotl);
   sculptLight += vec3(0.07) * spec;
   sculptLight = mix(sculptLight, sculptLight * 0.82, smoothstep(0.26, 0.78, ridge) * bodyMask * 0.38);
 
   float groove = smoothstep(0.30, 0.82, ridge) * bodyMask;
-  vec3 silDark = uSilFill + vec3(0.025, 0.028, 0.036) * lum + uToneColor * groove * 0.13;
+  vec3 silDark = uSilFill + vec3(0.025, 0.028, 0.036) * lum + uToneColor * groove * mix(0.13, 0.08, uNeutral);
   vec3 silLight = uSilFill + vec3(0.055, 0.060, 0.072) * lum - vec3(0.04) * groove;
 
   vec3 base = mix(mix(sculptDark, sculptLight, uLightMode), mix(silDark, silLight, uLightMode), uSilhouette);
 
-  float activeAmt = max(intensity, isHov * 0.32);
+  float activeAmt = max(intensity, max(isHov * 0.32, isSel * 0.24 * uNeutral));
   if (activeAmt > 0.005 && mid > 0 && bodyMask > 0.05) {
-    vec3 hl = highlightColor(max(intensity, 0.35));
+    vec3 hl = highlightColor(max(intensity, mix(0.35, 0.22, uNeutral)));
     float sRelief = mix(0.36 + 1.14 * pow(lum, 0.80), 0.58 + 0.62 * pow(lum, 0.72), uLightMode);
     float shade = mix(sRelief, 0.82 + 0.28 * lum, uSilhouette);
     base = mix(base, hl * shade, clamp(mix(0.78, 0.92, uSilhouette) * activeAmt * softZone, 0.0, 0.96));
     float rBoost = mix(0.62, mix(0.14, 0.38, uSilhouette), uLightMode);
     base += hl * smoothstep(0.18, 0.74, ridge) * activeAmt * (1.0 + 0.30 * isSel) * rBoost * mix(1.0, 0.50, uSilhouette);
-    float bStr = zoneBorder * (activeAmt * mix(0.60, 0.34, uLightMode * (1.0 - uSilhouette)) + isHov * 0.50 + isSel * 0.42);
+    float bStr = zoneBorder * (activeAmt * mix(0.60, 0.34, uLightMode * (1.0 - uSilhouette)) + isHov * 0.50 + isSel * 0.52);
     vec3 bCol = mix(hl, vec3(0.96, 1.0, 0.98), mix(0.35, 0.22, uLightMode * (1.0 - uSilhouette)));
     base = mix(base, bCol, clamp(bStr, 0.0, 0.88));
     base += hl * spec * activeAmt * 0.24 * (1.0 - uSilhouette) * (1.0 - uLightMode * 0.6);
   }
 
-  float ringVis = mix(mix(0.22, 0.16, uLightMode), mix(0.90, 0.82, uLightMode), uSilhouette);
-  float ringAlpha = outerRing * ringVis;
-  vec3 ringCol = mix(uToneColor * 1.08, mix(uToneColor * 0.88, mix(uSilFill * 0.65, uToneColor, 0.68), uSilhouette), uLightMode);
+  float ringAlpha = outerRing * mix(mix(mix(0.22, 0.16, uLightMode), mix(0.90, 0.82, uLightMode), uSilhouette), mix(mix(0.20, 0.14, uLightMode), mix(0.42, 0.34, uLightMode), uSilhouette), uNeutral);
+  vec3 ringCol = mix(mix(uToneColor * 1.08, mix(uToneColor * 0.88, mix(uSilFill * 0.65, uToneColor, 0.68), uSilhouette), uLightMode), mix(uToneColor * 0.92, uToneColor * 0.72, uLightMode), uNeutral);
   float alpha = clamp(max(bodyMask, ringAlpha), 0.0, 1.0);
   return vec4(mix(base, ringCol, clamp(ringAlpha / max(alpha, 0.001), 0.0, 1.0)), alpha);
 }
@@ -217,16 +216,18 @@ export function parseCssRgb01(cssVal, fb = [0.5, 0.5, 0.5]) {
 
 /**
  * Reads live Athlete Pro tokens from :root & ppl-color.js (zero duplicate PPL hexes).
- * @param {string} tone — 'push'|'pull'|'legs'|'core'|'accent'
+ * @param {string} tone — 'push'|'pull'|'legs'|'neutral'|'accent'
+ * @param {string} [bgToken] — '--c-bg-2' (card) or '--c-bg' (frameless full-bleed)
  */
-function resolveThemeUniforms(tone) {
+function resolveThemeUniforms(tone, bgToken = '--c-bg-2') {
   const cs = getComputedStyle(document.documentElement);
   const read = (/** @type {string} */ v) => cs.getPropertyValue(v).trim();
   const isLight = document.documentElement.getAttribute('data-theme') === 'light';
 
-  const bgHex = read('--c-bg-2') || read('--c-bg');
+  const bgHex = read(bgToken) || read('--c-bg-2') || read('--c-bg');
   const silHex = isLight ? (read('--c-chrome-h') || read('--c-text-1')) : (read('--c-bg-3') || read('--c-bg'));
-  const toneHex = isPplType(tone) ? pplColor(tone) : (read('--c-accent') || pplColor('push'));
+  const toneHex = tone === 'neutral' ? (read('--c-chrome') || read('--c-text-2'))
+    : isPplType(tone) ? pplColor(tone) : (read('--c-accent') || pplColor('push'));
 
   return {
     isLight: isLight ? 1 : 0,
@@ -355,9 +356,9 @@ function stepVec3(cur, tgt, rate) {
   return maxD;
 }
 
-function readSilPref(fallback) {
+function readSilPref(key, fallback) {
   try {
-    const v = localStorage.getItem(SIL_PREF_KEY);
+    const v = localStorage.getItem(key);
     if (v === '1') return true;
     if (v === '0') return false;
   } catch { /* ignore */ }
@@ -373,14 +374,17 @@ function readSilPref(fallback) {
  *   weights?: Record<string, number>,
  *   mode?: 'activation'|'recovery',
  *   tone?: string,
+ *   bgToken?: '--c-bg'|'--c-bg-2',
+ *   prefKey?: string,
+ *   frameless?: boolean,
  *   view?: 'front'|'back',
  *   silhouette?: boolean,
  *   compact?: boolean,
  *   lang?: 'ru'|'en'|'el',
- *   onSelect?: (info: { id: string, label: string, pct: number }) => void,
+ *   onSelect?: (info: { id: string, label: string, pct: number }|null) => void,
  *   onFallback?: (reason: string) => void
  * }} [opts]
- * @returns {Promise<{ ok: boolean, destroy: () => void, setWeights?: (w: Record<string, number>) => void, setView?: (v: 'front'|'back') => void }>}
+ * @returns {Promise<{ ok: boolean, destroy: () => void, setWeights?: (raw: Record<string, number>, display?: Record<string, number>) => void, setSelected?: (id: string|null) => void, setView?: (v: 'front'|'back') => void, wake?: () => void }>}
  */
 export async function mountMuscleLumen(container, opts = {}) {
   const fail = (/** @type {string} */ reason) => {
@@ -402,8 +406,9 @@ export async function mountMuscleLumen(container, opts = {}) {
   if (container.isConnected === false) return { ok: false, destroy() {} };
 
   const lang = opts.lang || 'ru';
+  const frameless = Boolean(opts.frameless);
   const wrap = document.createElement('div');
-  wrap.className = `ml-widget${opts.compact ? ' is-compact' : ''}`;
+  wrap.className = `ml-widget${opts.compact ? ' is-compact' : ''}${frameless ? ' is-frameless' : ''}`;
 
   const stage = document.createElement('div');
   stage.className = 'ml-stage';
@@ -411,7 +416,14 @@ export async function mountMuscleLumen(container, opts = {}) {
   const canvas = document.createElement('canvas');
   canvas.className = 'ml-canvas';
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', lang === 'ru' ? 'Карта мышц — свайп для поворота' : 'Muscle map — swipe to rotate');
+  canvas.setAttribute(
+    'aria-label',
+    lang === 'ru'
+      ? 'Карта мышц — свайп для поворота'
+      : lang === 'el'
+        ? 'Χάρτης μυών — σύρετε για περιστροφή'
+        : 'Muscle map — swipe to rotate'
+  );
   stage.appendChild(canvas);
 
   let gl;
@@ -446,13 +458,20 @@ export async function mountMuscleLumen(container, opts = {}) {
     return fail(String(err));
   }
 
-  // Minimal Athlete Pro controls bar: Front/Back + Silhouette toggle + live selection chip
+  // Athlete Pro controls bar: standard (Front/Back + chip + Silhouette) or AIR frameless (Front|Back + 3D/Silhouette)
   const bar = document.createElement('div');
   bar.className = 'ml-bar';
 
   const flipBtn = document.createElement('button');
   flipBtn.type = 'button';
   flipBtn.className = 'ml-pill';
+
+  const frontBtn = document.createElement('button');
+  frontBtn.type = 'button';
+  frontBtn.className = 'ml-seg-btn';
+  const backBtn = document.createElement('button');
+  backBtn.type = 'button';
+  backBtn.className = 'ml-seg-btn';
 
   const silBtn = document.createElement('button');
   silBtn.type = 'button';
@@ -462,7 +481,15 @@ export async function mountMuscleLumen(container, opts = {}) {
   const chip = document.createElement('span');
   chip.className = 'ml-chip';
 
-  bar.append(flipBtn, chip, silBtn);
+  if (frameless) {
+    const seg = document.createElement('div');
+    seg.className = 'ml-seg';
+    seg.setAttribute('role', 'group');
+    seg.append(frontBtn, backBtn);
+    bar.append(seg, silBtn);
+  } else {
+    bar.append(flipBtn, chip, silBtn);
+  }
   wrap.append(stage, bar);
   container.replaceChildren(wrap);
 
@@ -483,34 +510,39 @@ export async function mountMuscleLumen(container, opts = {}) {
     light: gl.getUniformLocation(program, 'uLightMode'),
     silAmt: gl.getUniformLocation(program, 'uSilhouette'),
     mode: gl.getUniformLocation(program, 'uMode'),
+    neutral: gl.getUniformLocation(program, 'uNeutral'),
     vMix: gl.getUniformLocation(program, 'uViewMix'),
     hov: gl.getUniformLocation(program, 'uHoveredId'),
     sel: gl.getUniformLocation(program, 'uSelectedId'),
     inten: gl.getUniformLocation(program, 'uIntensity'),
   };
 
+  const prefKey = opts.prefKey || (opts.mode === 'recovery' && frameless ? 'ap-muscle-lumen-rec-sil' : SIL_PREF_KEY);
   let view = opts.view === 'back' ? 'back' : 'front';
-  let silhouette = readSilPref(opts.silhouette !== undefined ? Boolean(opts.silhouette) : true);
+  let silhouette = readSilPref(prefKey, opts.silhouette !== undefined ? Boolean(opts.silhouette) : true);
   let weights = { ...(opts.weights || {}) };
+  let displayWeights = { ...weights };
   let hoveredIdx = 0;
   let selectedIdx = 0;
   let swipeOverride = /** @type {number|null} */ (null);
 
   const modeVal = opts.mode === 'recovery' ? 1 : 0;
   const toneKey = opts.tone || 'push';
+  const neutralVal = toneKey === 'neutral' ? 1 : 0;
+  const bgToken = opts.bgToken || (frameless ? '--c-bg' : '--c-bg-2');
 
   const curInt = new Float32Array(24);
   const tgtInt = new Float32Array(24);
   const syncWeightsToTarget = () => {
     tgtInt.fill(0);
     for (const m of LUMEN_MUSCLES) {
-      tgtInt[m.index] = Math.max(0, Math.min(1, Number(weights[m.id]) || 0));
+      tgtInt[m.index] = Math.max(0, Math.min(1, Number(displayWeights[m.id]) || 0));
     }
   };
   syncWeightsToTarget();
   curInt.set(tgtInt);
 
-  let themeU = resolveThemeUniforms(toneKey);
+  let themeU = resolveThemeUniforms(toneKey, bgToken);
   const curBg = [...themeU.bg];
   const curSil = [...themeU.silFill];
   const curTone = [...themeU.tone];
@@ -534,10 +566,22 @@ export async function mountMuscleLumen(container, opts = {}) {
     typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const updateLabels = () => {
-    const fLbl = lang === 'ru' ? 'Спереди' : lang === 'el' ? 'Μπροστά' : 'Front';
-    const bLbl = lang === 'ru' ? 'Сзади' : lang === 'el' ? 'Πίσω' : 'Back';
-    flipBtn.textContent = view === 'back' ? `${bLbl} ⇄` : `${fLbl} ⇄`;
+    const fLbl = lang === 'ru' ? (frameless ? 'Фронт' : 'Спереди') : lang === 'el' ? 'Μπροστά' : 'Front';
+    const bLbl = lang === 'ru' ? (frameless ? 'Спина' : 'Сзади') : lang === 'el' ? 'Πίσω' : 'Back';
     const sLbl = lang === 'ru' ? 'Силуэт' : lang === 'el' ? 'Σιλουέτα' : 'Silhouette';
+    if (frameless) {
+      frontBtn.textContent = fLbl;
+      backBtn.textContent = bLbl;
+      frontBtn.classList.toggle('is-on', view === 'front');
+      backBtn.classList.toggle('is-on', view === 'back');
+      frontBtn.setAttribute('aria-pressed', String(view === 'front'));
+      backBtn.setAttribute('aria-pressed', String(view === 'back'));
+      silBtn.textContent = silhouette ? sLbl : '3D';
+      silBtn.setAttribute('aria-checked', String(silhouette));
+      silBtn.classList.toggle('is-on', !silhouette);
+      return;
+    }
+    flipBtn.textContent = view === 'back' ? `${bLbl} ⇄` : `${fLbl} ⇄`;
     silBtn.textContent = silhouette ? `${sLbl}` : '3D';
     silBtn.setAttribute('aria-checked', String(silhouette));
     silBtn.classList.toggle('is-on', silhouette);
@@ -624,6 +668,7 @@ export async function mountMuscleLumen(container, opts = {}) {
     gl.uniform1f(u.light, curLight);
     gl.uniform1f(u.silAmt, curSilAmt);
     gl.uniform1f(u.mode, modeVal);
+    gl.uniform1f(u.neutral, neutralVal);
     gl.uniform1f(u.vMix, curView);
     gl.uniform1f(u.hov, hoveredIdx);
     gl.uniform1f(u.sel, selectedIdx);
@@ -725,7 +770,11 @@ export async function mountMuscleLumen(container, opts = {}) {
         updateLabels();
         const m = LUMEN_BY_INDEX[hit];
         if (typeof opts.onSelect === 'function') {
-          opts.onSelect({ id: m.id, label: lumenMuscleLabel(m.id, lang), pct: Math.round((weights[m.id] || 0) * 100) });
+          opts.onSelect(
+            selectedIdx
+              ? { id: m.id, label: lumenMuscleLabel(m.id, lang), pct: Math.round((weights[m.id] || 0) * 100) }
+              : null
+          );
         }
         wake();
       }
@@ -752,23 +801,29 @@ export async function mountMuscleLumen(container, opts = {}) {
     if (typeof opts.onFallback === 'function') opts.onFallback('context-lost');
   }, { signal: ac.signal });
 
-  flipBtn.addEventListener('click', () => {
-    view = view === 'back' ? 'front' : 'back';
+  const setSide = (/** @type {'front'|'back'} */ next) => {
+    if (view === next) return;
+    view = next;
     haptic(8);
     updateLabels();
     wake();
-  }, { signal: ac.signal });
+  };
+  flipBtn.addEventListener('click', () => setSide(view === 'back' ? 'front' : 'back'), { signal: ac.signal });
+  frontBtn.addEventListener('click', () => setSide('front'), { signal: ac.signal });
+  backBtn.addEventListener('click', () => setSide('back'), { signal: ac.signal });
 
   silBtn.addEventListener('click', () => {
     silhouette = !silhouette;
-    try { localStorage.setItem(SIL_PREF_KEY, silhouette ? '1' : '0'); } catch { /* ignore */ }
-    haptic(8);
-    updateLabels();
-    wake();
+    try { localStorage.setItem(prefKey, silhouette ? '1' : '0'); } catch { /* ignore */ }
+    haptic(8); updateLabels(); wake();
   }, { signal: ac.signal });
 
   const themeObs = new MutationObserver(() => {
-    themeU = resolveThemeUniforms(toneKey);
+    themeU = resolveThemeUniforms(toneKey, bgToken);
+    if (frameless) {
+      curBg[0] = themeU.bg[0]; curBg[1] = themeU.bg[1]; curBg[2] = themeU.bg[2];
+      curLight = themeU.isLight;
+    }
     wake();
   });
   themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -783,9 +838,17 @@ export async function mountMuscleLumen(container, opts = {}) {
 
   return {
     ok: true,
-    setWeights(next) {
-      weights = { ...(next || {}) };
+    setWeights(nextRaw, nextDisplay = nextRaw) {
+      weights = { ...(nextRaw || {}) };
+      displayWeights = { ...(nextDisplay || {}) };
       syncWeightsToTarget();
+      updateLabels();
+      wake();
+    },
+    setSelected(id) {
+      const m = id ? LUMEN_BY_ID[id] : null;
+      selectedIdx = m ? m.index : 0;
+      if (m && !m.views.includes(view)) view = m.views[0];
       updateLabels();
       wake();
     },
@@ -795,6 +858,7 @@ export async function mountMuscleLumen(container, opts = {}) {
       updateLabels();
       wake();
     },
+    wake,
     destroy() {
       if (destroyed) return;
       destroyed = true;

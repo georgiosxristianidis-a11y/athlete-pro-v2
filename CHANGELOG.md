@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### LUMEN-2: Core → Биометрия 72ч (AIR ×2 Full-Canvas Studio) + i18n parity (1.27.258)
+
+- `js/intel.on-device.js`, `js/intel.view.js`, `css/intel.css`, `css/muscle-lumen.css`: под флагом `muscle-lumen` встроен full-bleed экран Биометрии (вкладки «Карта» | «Сводка» без скролла на `412×915`, фильтр зон `Все / ≥60% / Свежие`, 2px hairline-шкалы, поддержка `index === null`, safe-area AIR №4/№5, MO-1 переходы без сброса WebGL2-буфера и тихий фолбэк + гарантированный `destroy()` при закрытии).
+- `js/shared/muscle-lumen.js`: бесшовный `bgToken: '--c-bg'`, изолированный `uNeutral` (`--c-chrome`) и отдельный `prefKey` (`ap-muscle-lumen-rec-sil`) с дефолтом 3D — шторка техники не затронута.
+- `js/shared/anatomy-adapter.js`, `js/shared/local-insights.js`, `js/intel.view.js`: единый словарь `HEATMAP_LABELS` (`ru/en/el`) для всех 18 ключей `MUSCLE_MAP`, локализованный заголовок и строки мышц в Биометрии и локальных инсайтах. `0` новых файлов (`580 / 580`), `js/intel.view.js` под потолком `1179`.
+
 ### HOME-2: Главная вариант A по умолчанию, флаг home-feed-a ON (1.27.257)
 
 - Вердикт Gio 05.12: `home-feed-a` включён по умолчанию — Главная показывает «Сегодня» (день плана, до 2 упражнений с весом и шагом), «Неделя» (вход в сводку) и «Начать». Тумблер в Лаборатории остаётся kill switch'ем к легаси-Главной; легаси-блоки в разметке не тронуты.

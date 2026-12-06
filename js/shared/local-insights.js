@@ -13,6 +13,7 @@
    ════════════════════════════════════════════════════════ */
 
 import { t as translate } from '../locale.store.js';
+import { heatmapMuscleLabel } from './anatomy-adapter.js';
 
 /** Сколько карточек показывает экран: больше трёх читается как стена. */
 export const LOCAL_INSIGHTS_MAX = 3;
@@ -67,7 +68,9 @@ export function buildLocalInsights(snapshot, t = translate) {
   const [muscle, pct] =
     Object.entries(snapshot?.fatigue || {}).sort((a, b) => b[1] - a[1])[0] || [];
   if (muscle && pct >= LOCAL_THRESHOLDS.musclePct) {
-    out.push({ kind: 'fatigue', text: t('core.local.muscle_tired', { muscle, pct }) });
+    const lang = snapshot?.lang;
+    const label = lang === 'ru' || lang === 'en' || lang === 'el' ? heatmapMuscleLabel(muscle, lang) : muscle;
+    out.push({ kind: 'fatigue', text: t('core.local.muscle_tired', { muscle: label, pct }) });
   }
 
   // Сдвиг null — «не с чем сравнить», не ноль: такие строки молчат.
