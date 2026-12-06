@@ -837,3 +837,54 @@ test.describe('Home recommendations (getNextSessionRecs)', () => {
     await expect(row.locator('.rec-new')).toHaveText('52.5kg');
   });
 });
+
+// ─── LUMEN-3: 2.5D muscle map default ON & kill switch ────────────────────
+test.describe('LUMEN-3 — Core Biometrics 2.5D map default ON & kill switch', () => {
+  async function openCoreBiometrics(page) {
+    await page.locator('button[data-s="s-stats"]').tap();
+    await page.waitForSelector('#claude-fab', { timeout: 8000 });
+    await page.locator('#claude-fab').dispatchEvent('click');
+    await expect(page.locator('#s-intel')).toHaveClass(/active/, { timeout: 10000 });
+    await page.locator('.intel-module-card[data-action="intel:biometrics"]').tap();
+    const overlay = page.locator('.intel-radar-overlay');
+    await expect(overlay).toBeVisible({ timeout: 8000 });
+    return overlay;
+  }
+
+  test('default ON mounts WebGL2 studio when webgl2 is available, or legacy fallback when absent', async ({ page }) => {
+    /** @type {string[]} */
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await openApp(page);
+    const gl2 = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
+    const overlay = await openCoreBiometrics(page);
+
+    if (gl2 === true) {
+      await expect(overlay.locator('.ml-canvas')).toBeVisible({ timeout: 10000 });
+      await expect(overlay).toHaveClass(/is-lumen-air/);
+    } else {
+      await expect(overlay.locator('.intel-radar-report')).toBeVisible({ timeout: 10000 });
+      await expect(overlay).not.toHaveClass(/is-lumen-air/);
+    }
+    expect(errors, `unexpected pageerror: ${errors.join('; ')}`).toEqual([]);
+  });
+
+  test('kill switch ap-flag-muscle-lumen=0 forces legacy biometrics report without .is-lumen-air', async ({ page }) => {
+    /** @type {string[]} */
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await openApp(page);
+    await page.evaluate(() => {
+      localStorage.setItem('ap-flag-muscle-lumen', '0');
+    });
+    await page.reload();
+    await waitForBoot(page);
+
+    const overlay = await openCoreBiometrics(page);
+    await expect(overlay.locator('.intel-radar-report')).toBeVisible({ timeout: 10000 });
+    await expect(overlay).not.toHaveClass(/is-lumen-air/);
+    expect(errors, `unexpected pageerror: ${errors.join('; ')}`).toEqual([]);
+  });
+});

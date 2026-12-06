@@ -276,8 +276,8 @@ const DEFAULTS = {
   // LUMEN-1: ленивый 2.5D WebGL2-движок подсветки мышц (21 зона, pre-baked WebP+SDF,
   // on-demand rAF, свайп Front/Back, 3D/Силуэт, фолбэк на SVG body-map.js) в шторке
   // «Техника» (HINT-1) и в карте восстановления 72 ч Core (CORE-06). OFF — легаси побитно.
-  // Default OFF до поля Gio. Kill switch: Flags.setFlag('muscle-lumen', false)
-  'muscle-lumen': false,
+  // ON с 1.27.262, поле Gio S23 Ultra 06.12 пройдено. Kill switch: Flags.setFlag('muscle-lumen', false)
+  'muscle-lumen': true,
   // UX-2f: нижние листы, подключённые через shared/sheet.js (сейчас меню упражнения),
   // закрываются свайпом вниз за ручку/шапку (80 px или бросок) и тапом по фону — тем же
   // close(), что и «назад». OFF — ручка декоративна, как раньше.
