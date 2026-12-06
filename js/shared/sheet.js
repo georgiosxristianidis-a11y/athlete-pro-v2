@@ -11,7 +11,15 @@
    оставила бы в history лишнюю запись — «мёртвую» «назад».
    Confirm-диалоги (shared/confirm.js) сюда не подключаются: их снимает свой
    resolve, а не overlay.remove().
+
+   UX-2f (флаг `sheet-gestures`, default OFF): свайп вниз за ручку и шапку
+   (`.modal-handle`, `[data-sheet-drag]`) и тап по фону закрывают лист тем же
+   close(), что и «назад», — одна запись history, один history.back().
+   touch-action:none — только на зонах жеста: сам лист скроллер, и `none` на
+   нём (или на предке) в WebKit убил бы прокрутку содержимого.
    ════════════════════════════════════════════════════════ */
+
+import { flag } from '../flags.js';
 
 /** @type {WeakMap<Element, { close: () => void }>} */
 const _sheets = new WeakMap();
@@ -60,6 +68,7 @@ export function attachSheet(overlay, { id, onClose } = { id: 'sheet' }) {
   };
   window.Nav?.registerOverlay({ id, el: overlay, close });
   _watchRemoval(overlay, finish);
+  if (flag('sheet-gestures')) _initGestures(overlay, close);
   const ctl = { close };
   _sheets.set(overlay, ctl);
   return ctl;
@@ -76,4 +85,77 @@ export function closeSheet(el) {
   const ctl = _sheets.get(overlay);
   if (ctl) ctl.close();
   else overlay.remove();
+}
+
+/** Порог свайпа, px: дальше — закрыть, ближе — вернуть на место. */
+export const SWIPE_CLOSE_PX = 80;
+/** Порог броска, px/мс: короткий быстрый свайп тоже закрывает. */
+const FLING_PX_MS = 0.5;
+const FLING_MIN_PX = 24;
+
+/**
+ * Жесты листа: свайп вниз за ручку/шапку и тап по фону.
+ * Pointer-события с захватом: палец, ушедший с зоны, держит жест.
+ * @param {HTMLElement} overlay
+ * @param {() => void} close
+ */
+function _initGestures(overlay, close) {
+  const sheet = overlay.querySelector('.modal-sheet');
+  if (!(sheet instanceof HTMLElement)) return;
+  // Тап по фону: click, а не pointerup — click не долетит из «призрачного»
+  // тапа, открывшего лист, и не придёт после свайпа по листу.
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) close();
+  });
+  const zones = sheet.querySelectorAll('.modal-handle, [data-sheet-drag]');
+  let id = -1;
+  let y0 = 0;
+  let dy = 0;
+  /** @type {{ t: number, y: number }[]} */
+  let trail = [];
+  const onDown = (/** @type {PointerEvent} */ e) => {
+    if (id !== -1 || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    id = e.pointerId;
+    y0 = e.clientY;
+    dy = 0;
+    trail = [{ t: e.timeStamp, y: e.clientY }];
+    try {
+      /** @type {HTMLElement} */ (e.currentTarget).setPointerCapture(id);
+    } catch { /* указатель уже снят — жест доживёт на зоне */ }
+    // Заливка анимации входа (forwards) перебила бы инлайн transform.
+    sheet.style.animation = 'none';
+    sheet.style.transition = 'none';
+  };
+  const onMove = (/** @type {PointerEvent} */ e) => {
+    if (e.pointerId !== id) return;
+    dy = Math.max(0, e.clientY - y0);
+    trail.push({ t: e.timeStamp, y: e.clientY });
+    while (trail.length > 2 && e.timeStamp - trail[0].t > 100) trail.shift();
+    sheet.style.transform = dy ? `translateY(${dy}px)` : '';
+  };
+  const onUp = (/** @type {PointerEvent} */ e) => {
+    if (e.pointerId !== id) return;
+    id = -1;
+    const first = trail[0];
+    const dt = e.timeStamp - first.t;
+    const v = dt > 0 ? (e.clientY - first.y) / dt : 0;
+    const fling = e.type === 'pointerup' && dy >= FLING_MIN_PX && v >= FLING_PX_MS;
+    if (e.type === 'pointerup' && (dy >= SWIPE_CLOSE_PX || fling)) {
+      sheet.style.transition = 'transform var(--t-exit)';
+      sheet.style.transform = 'translateY(100%)';
+      overlay.style.pointerEvents = 'none';
+      setTimeout(close, 140);
+    } else {
+      sheet.style.transition = 'transform var(--t-enter)';
+      sheet.style.transform = '';
+    }
+  };
+  for (const z of zones) {
+    if (!(z instanceof HTMLElement)) continue;
+    z.style.touchAction = 'none';
+    z.addEventListener('pointerdown', onDown);
+    z.addEventListener('pointermove', onMove);
+    z.addEventListener('pointerup', onUp);
+    z.addEventListener('pointercancel', onUp);
+  }
 }

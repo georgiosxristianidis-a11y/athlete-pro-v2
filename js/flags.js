@@ -278,6 +278,11 @@ const DEFAULTS = {
   // «Техника» (HINT-1) и в карте восстановления 72 ч Core (CORE-06). OFF — легаси побитно.
   // Default OFF до поля Gio. Kill switch: Flags.setFlag('muscle-lumen', false)
   'muscle-lumen': false,
+  // UX-2f: нижние листы, подключённые через shared/sheet.js (сейчас меню упражнения),
+  // закрываются свайпом вниз за ручку/шапку (80 px или бросок) и тапом по фону — тем же
+  // close(), что и «назад». OFF — ручка декоративна, как раньше.
+  // Default OFF до поля Gio. Kill switch: Flags.setFlag('sheet-gestures', false)
+  'sheet-gestures': false,
 };
 
 /** @param {string} name @returns {boolean} */

@@ -140,3 +140,122 @@ test.describe('UX-1f — «назад» закрывает лист', () => {
     await expect(page.locator('#s-home')).toHaveClass(/active/);
   });
 });
+
+/* UX-2f — свайп вниз за ручку/шапку и тап по фону закрывают меню (флаг
+   sheet-gestures). Закрытие — тем же close(), что и «назад»: запись history
+   снимается одна, следующий Back листает экран. Chromium — настоящий тач через
+   CDP; у WebKit CDP нет — синтетические PointerEvent (логика) и computed
+   touch-action зон: `none` на самом листе-скроллере убил бы прокрутку в Safari.
+   На main с включённым флагом красный: ручка декоративна. */
+async function touchDrag(page, x, y0, y1, { steps = 8, stepMs = 0 } = {}) {
+  const cdp = await page.context().newCDPSession(page);
+  const pt = (y) => [{ x, y, id: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(y0) });
+  for (let i = 1; i <= steps; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(y0 + ((y1 - y0) * i) / steps) });
+    if (stepMs) await page.waitForTimeout(stepMs);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
+const centerOf = async (loc) => {
+  const b = await loc.boundingBox();
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+};
+
+test.describe('UX-2f — жесты листа', () => {
+  test.use({ locale: 'en-US' });
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ap-flag-sheet-gestures', '1'));
+    await openApp(page);
+    await startWorkout(page);
+    await openMenu(page);
+    // Вход листа (sheet-in, 0.3 с) должен доехать: иначе меряем середину анимации.
+    await page.waitForFunction(() =>
+      document.querySelector('.modal-overlay .modal-sheet')?.getAnimations().every((a) => a.playState !== 'running')
+    );
+  });
+
+  test('зоны жеста: touch-action none только на ручке и шапке, лист скроллится', async ({ page }) => {
+    const ta = await page.evaluate(() => {
+      const s = document.querySelector('.modal-overlay .modal-sheet');
+      const get = (el) => (el ? getComputedStyle(el).touchAction : null);
+      return {
+        handle: get(s.querySelector('.modal-handle')),
+        head: get(s.querySelector('[data-sheet-drag]')),
+        sheet: get(s),
+        overlay: get(s.parentElement),
+        item: get(s.querySelector('.menu-item')),
+      };
+    });
+    expect(ta.handle).toBe('none');
+    expect(ta.head).toBe('none');
+    for (const k of ['sheet', 'overlay', 'item']) expect(ta[k], k).not.toBe('none');
+  });
+
+  test('тап по фону закрывает, следующий Back листает экран', async ({ page }) => {
+    await menu(page).click({ position: { x: 20, y: 20 } });
+    await expect(menu(page)).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => history.state?.overlay ?? null)).toBeNull();
+    await expect(page.locator('#s-train')).toHaveClass(/active/);
+    await page.goBack();
+    await expect(page.locator('#s-home')).toHaveClass(/active/);
+  });
+
+  test('тап по пункту не считается тапом по фону', async ({ page }) => {
+    await page.locator('.modal-overlay [data-sheet-drag]').click();
+    await expect(menu(page)).toBeVisible();
+  });
+
+  test('синтетический свайп за ручку на 120 px закрывает (логика, оба движка)', async ({ page }) => {
+    await page.evaluate(() => {
+      const h = document.querySelector('.modal-overlay .modal-handle');
+      const r = h.getBoundingClientRect();
+      const x = r.x + r.width / 2;
+      const ev = (type, y) =>
+        h.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, bubbles: true }));
+      ev('pointerdown', r.y);
+      for (let i = 1; i <= 6; i++) ev('pointermove', r.y + i * 20);
+      ev('pointerup', r.y + 120);
+    });
+    await expect(menu(page)).toHaveCount(0);
+    await expect(page.locator('#s-train')).toHaveClass(/active/);
+  });
+
+  test.describe('настоящий тач (CDP)', () => {
+    test.skip(({ browserName }) => browserName !== 'chromium', 'CDP есть только у Chromium');
+
+    test('свайп за ручку на 120 px закрывает, Back листает экран', async ({ page }) => {
+      const { x, y } = await centerOf(page.locator('.modal-overlay .modal-handle'));
+      await touchDrag(page, x, y, y + 120);
+      await expect(menu(page)).toHaveCount(0);
+      await expect.poll(() => page.evaluate(() => history.state?.overlay ?? null)).toBeNull();
+      await expect(page.locator('#s-train')).toHaveClass(/active/);
+      await page.goBack();
+      await expect(page.locator('#s-home')).toHaveClass(/active/);
+    });
+
+    test('свайп за шапку тоже закрывает', async ({ page }) => {
+      const { x, y } = await centerOf(page.locator('.modal-overlay [data-sheet-drag]'));
+      await touchDrag(page, x, y, y + 120);
+      await expect(menu(page)).toHaveCount(0);
+    });
+
+    test('короткий медленный свайп возвращает лист на место', async ({ page }) => {
+      const { x, y } = await centerOf(page.locator('.modal-overlay .modal-handle'));
+      await touchDrag(page, x, y, y + 40, { steps: 8, stepMs: 60 });
+      await page.waitForTimeout(400);
+      await expect(menu(page)).toBeVisible();
+      expect(await page.evaluate(() => document.querySelector('.modal-overlay .modal-sheet').style.transform)).toBe('');
+    });
+
+    test('свайп по пунктам меню лист не закрывает', async ({ page }) => {
+      const { x, y } = await centerOf(page.locator('.modal-overlay .menu-item').first());
+      await touchDrag(page, x, y, y + 150);
+      await page.waitForTimeout(400);
+      await expect(menu(page)).toBeVisible();
+    });
+  });
+});
