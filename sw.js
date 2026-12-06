@@ -5,7 +5,7 @@
    by short-circuiting all /api/* requests with 503.
 ════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'athlete-pro-v121-e8dffd4c';
+const CACHE_NAME = 'athlete-pro-v121-bc486de9';
 
 /* ── Two-phase precache (card PRECACHE-1) ──
    ASSETS — бут-замыкание: то, что index.html просит сам на холодном старте
@@ -176,7 +176,6 @@ const ASSETS_WARM = [
   '/js/ui/drag-number.js',
   '/js/ui/drum-picker.js',
   '/js/ui/factory.js',
-  '/js/ui/gravity-submit.js',
   '/js/ui/seg-pill.js',
   '/js/usage.js',
   '/js/vendor/supabase.umd.js',

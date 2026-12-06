@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Удалён свайп строки подхода вниз (1.27.259)
+
+- `js/ui/gravity-submit.js` удалён вместе с импортом и вызовом `initGravitySubmit()` в `js/workout.view/render.js`; `sw.js` пересобран. Жест жил с 15.05 (d4065615) и на телефоне был мёртв: у `.set-row` `touch-action: auto`, браузер забирал вертикальный жест под прокрутку и слал `pointercancel` после трёх `pointermove`. Работал только мышью. С `touch-action: none` засчитывался бы, но ломал прокрутку логгера. Решение Gio 05.12 — вариант A: убрать, подход закрывает галочка `.set-check` одним тапом.
+
 ### LUMEN-2: Core → Биометрия 72ч (AIR ×2 Full-Canvas Studio) + i18n parity (1.27.258)
 
 - `js/intel.on-device.js`, `js/intel.view.js`, `css/intel.css`, `css/muscle-lumen.css`: под флагом `muscle-lumen` встроен full-bleed экран Биометрии (вкладки «Карта» | «Сводка» без скролла на `412×915`, фильтр зон `Все / ≥60% / Свежие`, 2px hairline-шкалы, поддержка `index === null`, safe-area AIR №4/№5, MO-1 переходы без сброса WebGL2-буфера и тихий фолбэк + гарантированный `destroy()` при закрытии).

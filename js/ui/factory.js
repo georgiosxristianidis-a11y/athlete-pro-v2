@@ -9,8 +9,8 @@ import { haptic } from '../shared/utils.js';
  * Text is set via textContent (never innerHTML of data), so there is no
  * XSS surface and no esc() footgun — callers compose with .append().
  *
- * These BUILD DOM; the other js/ui/* modules (drum-picker, drag-number,
- * gravity-submit) ENHANCE already-rendered DOM. Complementary halves.
+ * These BUILD DOM; the other js/ui/* modules (drum-picker, drag-number)
+ * ENHANCE already-rendered DOM. Complementary halves.
  *
  * Styling lives in css/base.css (.btn-*, .ui-field, .ui-stepper, .ui-card),
  * all token-driven — a theme change never touches this file.

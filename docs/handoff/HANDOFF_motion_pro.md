@@ -466,8 +466,8 @@ Gio 17.10 выбрал A: сдвиг 8/16 px, запас слоя 10%, лент�
 
 Опора в коде:
 
-- **Подход.** `toggleSet` (`js/workout.view/handlers.js:201`) — три входа сходятся в нём: тап
-  `wo:toggleSet` (`render.js:91`), свайп `js/ui/gravity-submit.js:91`, фокус-режим (`handlers.js:772`).
+- **Подход.** `toggleSet` (`js/workout.view/handlers.js:201`) — два входа сходятся в нём: тап
+  `wo:toggleSet` (`render.js:91`) и фокус-режим (`handlers.js:772`); свайп строки вниз удалён 05.12.
   Центр искр — кнопка `#chk-${ei}-${si}` (`render.js:633`). У острова уже есть своя «celebration
   (set-pulse)» (`js/shared/dynamic-island.js:449`): всплеск не должен драться с ней.
 - **PR.** Живого PR на подходе в коде нет: рекорд известен только на итоге —

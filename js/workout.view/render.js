@@ -27,7 +27,6 @@ import {
   breakReason,
 } from '../workout.store.js';
 import { initDragNumbers } from '../ui/drag-number.js';
-import { initGravitySubmit } from '../ui/gravity-submit.js';
 import { initDrumPickers } from '../ui/drum-picker.js';
 import { flag } from '../flags.js';
 import { hasAnalogs, swapKind } from '../shared/swap-groups.js';
@@ -438,7 +437,6 @@ export async function renderActive() {
   requestAnimationFrame(() => {
     _initDrag();
     initDragNumbers();
-    initGravitySubmit();
     initDrumPickers();
     if (window.Workout?._initFocusLongPress) window.Workout._initFocusLongPress();
     // Reflect current progress on (re)render — e.g. resuming a session with
