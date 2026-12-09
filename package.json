@@ -61,7 +61,7 @@
     "fake-indexeddb": "^6.2.8",
     "globals": "^17.14.0",
     "playwright": "^1.65.1",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "stylelint": "^17.15.0"
   }
 }
