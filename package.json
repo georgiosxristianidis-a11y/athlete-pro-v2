@@ -60,7 +60,7 @@
     "eslint-plugin-security": "^4.2.1",
     "fake-indexeddb": "^6.2.8",
     "globals": "^17.14.0",
-    "playwright": "^1.65.1",
+    "playwright": "^1.65.2",
     "prettier": "^3.10.1",
     "stylelint": "^17.15.0"
   }
