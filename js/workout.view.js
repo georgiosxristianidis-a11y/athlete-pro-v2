@@ -9,7 +9,7 @@ import { RestTimer } from './rest-timer.js'; // eslint-disable-line no-unused-va
 import { State, persistSession, tryRestoreSession, loadKeepAwakeSetting } from './workout.store.js';
 import { startWakeLockSession } from './features/wake-lock.js';
 import { rescueStaleSession } from './stale-session.store.js';
-import { showRescueToast, rescueOverdueSession } from './workout.view/stale-rescue.js';
+import { showRescueToast, rescueOverdueSession, cleanupAfterRescue } from './workout.view/stale-rescue.js';
 import { listenerGroup } from './shared/utils.js';
 
 import { 
@@ -101,6 +101,9 @@ export async function load() {
     window.Toast?.show('Session restored', 'info');
     return true;
   }
+  // AUD-L01: сессия спасена или жила только в памяти без снимка — мертва;
+  // та же уборка, что у сторожа 12 ч, иначе остров, wake lock и таймер живут.
+  if (rescued || State.phase === 'active') cleanupAfterRescue();
   await renderSelect();
   showRescueToast(rescued);
   return false;

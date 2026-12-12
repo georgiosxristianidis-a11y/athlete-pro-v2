@@ -58,6 +58,24 @@ export function showRescueToast(rescued) {
 }
 
 /**
+ * AUD-L01: уборка после спасения — общая для сторожа 12 ч и загрузки Train
+ * (> 4 ч). Без неё остров показывал мёртвую сессию активной, wake lock держал
+ * экран, а Timer.start() следующей тренировки продолжал накопленное время.
+ * Снимок к этому моменту уже в журнале или вернулся в localStorage — State
+ * в памяти больше ничего не держит.
+ */
+export function cleanupAfterRescue() {
+  State.phase = 'select';
+  State.startedAt = 0;
+  State.plan = [];
+  State.blockTimings = {};
+  Timer.reset();
+  // @ts-ignore
+  window.DynamicIsland?.hide();
+  releaseWakeLock();
+}
+
+/**
  * Сторож 12 ч: сессия уходит в журнал без диалога (раньше cancelSession()
  * открывал «Отменить тренировку?» поверх любого confirm).
  */
@@ -68,10 +86,7 @@ export async function rescueOverdueSession() {
   } catch {
     // Снимок вернулся в localStorage — следующая загрузка Train повторит.
   }
-  Timer.reset();
-  // @ts-ignore
-  if (window.DynamicIsland) window.DynamicIsland.hide();
-  releaseWakeLock();
+  cleanupAfterRescue();
   await renderSelect();
   showRescueToast(rescued);
 }
