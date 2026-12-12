@@ -206,3 +206,82 @@ test('сторож в workout.view.js больше не зовёт cancelSession
   assert.doesNotMatch(fn[0], /cancelSession\s*\(/, 'диалог отмены поверх чужого confirm');
   assert.match(fn[0], /rescueOverdueSession\s*\(/);
 });
+
+/* ── AUD-L01: спасение > 4 ч в load() без уборки ──────────────────────────
+ * load() спасал протухший снимок и сразу звал renderSelect(): State.plan и
+ * startedAt мёртвой сессии жили дальше, остров показывал её активной, wake
+ * lock держал экран, а Timer.start() следующей тренировки продолжал старое
+ * время. Уборка есть только у сторожа 12 ч — теперь она общая для обоих путей.
+ * Вью-модули тянут DOM при импорте, поэтому проводка проверяется по исходнику
+ * (как тест сторожа выше), а нужность Timer.reset() — живым таймером.
+ */
+
+/** @param {string} rel */
+function srcNoComments(rel) {
+  return fs
+    .readFileSync(path.join(ROOT, rel), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1');
+}
+
+/** @param {string} src @param {RegExp} head */
+function fnBody(src, head) {
+  const m = src.match(new RegExp(head.source + String.raw`[^{]*\{[\s\S]*?\n\}`));
+  return m ? m[0] : '';
+}
+
+test('AUD-L01: общая уборка после спасения гасит таймер, остров, wake lock и State', () => {
+  const src = srcNoComments('js/workout.view/stale-rescue.js');
+  const helper = fnBody(src, /export function cleanupAfterRescue\(/);
+  assert.ok(helper, 'нет cleanupAfterRescue() в stale-rescue.js');
+  assert.match(helper, /Timer\.reset\(\)/, 'таймер не сбрасывается');
+  assert.match(helper, /DynamicIsland\??\.hide\(\)/, 'остров не прячется');
+  assert.match(helper, /releaseWakeLock\(\)/, 'wake lock не отпускается');
+  assert.match(helper, /State\.plan\s*=\s*\[\]/, 'State.plan мёртвой сессии живёт');
+  assert.match(helper, /State\.startedAt\s*=\s*0/, 'State.startedAt мёртвой сессии живёт');
+
+  const overdue = fnBody(src, /export async function rescueOverdueSession\(/);
+  assert.match(overdue, /cleanupAfterRescue\(\)/, 'сторож 12 ч не зовёт общую уборку');
+});
+
+test('AUD-L01: load() зовёт уборку на пути спасения, до renderSelect()', () => {
+  const load = fnBody(srcNoComments('js/workout.view.js'), /export async function load\(/);
+  assert.ok(load, 'load() пропал');
+  const tail = load.slice(load.lastIndexOf('return true;'));
+  const cleanup = tail.search(/cleanupAfterRescue\(\)/);
+  assert.ok(cleanup > 0, 'путь без restore не зовёт cleanupAfterRescue()');
+  assert.ok(cleanup < tail.search(/renderSelect\(\)/), 'уборка после renderSelect()');
+});
+
+test('AUD-L01: Timer.start() без reset продолжает время прошлой сессии', async () => {
+  /** @type {Record<string, Function[]>} */
+  const listeners = {};
+  const g = /** @type {any} */ (globalThis);
+  const doc = { hidden: false, addEventListener: (/** @type {string} */ t, /** @type {Function} */ f) => (listeners[t] ||= []).push(f) };
+  g.document ??= doc;
+  g.window ??= globalThis;
+  const { Timer } = await import('../js/timer.js');
+  const fire = (/** @type {boolean} */ hidden) => {
+    doc.hidden = hidden;
+    (listeners.visibilitychange || []).forEach((f) => f());
+  };
+  const realNow = Date.now;
+  let t = realNow();
+  Date.now = () => t;
+  try {
+    Timer.reset();
+    Timer.start(); // старая сессия
+    t += 30 * 60 * 1000;
+    fire(true); // PWA ушло в фон: 30 мин уехали в накопленное время
+    t += 5 * H;
+    fire(false);
+    Timer.start(); // selectType() следующей тренировки без уборки
+    assert.ok(Timer.seconds() >= 30 * 60, 'Timer.start() стал обнулять сам — пересмотреть уборку');
+    Timer.reset(); // то, что делает cleanupAfterRescue()
+    Timer.start();
+    assert.equal(Timer.seconds(), 0, 'после reset() новая тренировка стартует не с нуля');
+  } finally {
+    Date.now = realNow;
+    Timer.reset();
+  }
+});
