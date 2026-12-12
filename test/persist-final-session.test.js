@@ -115,6 +115,13 @@ describe('persistFinalSession — OneRM updates', () => {
     assert.equal(record.value, DB.OneRM.epley(110, 3));
   });
 
+  test('AUD-L07: лучший подход = максимум e1RM, не самый тяжёлый (100x1 + 90x10 → 120)', async () => {
+    const state = { ...baseState(), plan: [ex({ name: 'Bench', sets: [set(100, 1), set(90, 10)] })] };
+    await persist(state);
+    const record = await DB.OneRM.get('Bench');
+    assert.equal(record.value, DB.OneRM.epley(90, 10));
+  });
+
   test('Camera 4 (noDb) exercises never get a 1RM record', async () => {
     const state = { ...baseState(), plan: [
       ex({ name: 'Plank', block: 'core', noDb: true, sets: [set(0, 60)] }),

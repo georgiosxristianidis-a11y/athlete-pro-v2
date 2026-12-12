@@ -1531,13 +1531,9 @@ export async function buildSessionSummary(state, durationMs, opts = {}) {
     });
 
     // Camera 4 never updates 1RM and can't earn PRs.
-    if (!ex.noDb && bestSet) {
-      // Epley inline — kept in lockstep with DB.OneRM.epley to avoid any
-      // estimator drift between PR detection and the eventual store update.
-      const estimate = bestSet.reps === 1
-        ? bestSet.weight
-        : Math.round(bestSet.weight * (1 + bestSet.reps / 30));
-      prCandidates.push({ name: ex.name, weight: bestSet.weight, reps: bestSet.reps, estimate });
+    const top = bestE1RMSet(ex.sets); // AUD-L07: PR тем же критерием, что applyOneRMUpdates
+    if (!ex.noDb && top) {
+      prCandidates.push({ name: ex.name, weight: top.weight, reps: top.reps, estimate: DB.OneRM.epley(top.weight, top.reps) });
     }
   }
 
@@ -1636,13 +1632,15 @@ export async function persistFinalSession(src, summaryData, duration, opts = {})
   return id;
 }
 
+/** AUD-L07: лучший подход = максимум e1RM (DB.OneRM.epley), не самый тяжёлый. @param {any[]} sets */
+const bestE1RMSet = (sets) => sets.filter((s) => s.done && s.weight && s.reps)
+  .sort((a, b) => DB.OneRM.epley(b.weight, b.reps) - DB.OneRM.epley(a.weight, a.reps))[0];
+
 /** OneRM по лучшему подходу; W-1 добавки (isAdded) получают свою запись. @param {any[]} plan */
 export async function applyOneRMUpdates(plan) {
   for (const ex of plan) {
     if (ex.noDb || !isRecorded(ex)) continue;
-    const bestSet = ex.sets
-      .filter((s) => s.done && s.weight && s.reps)
-      .sort((a, b) => b.weight - a.weight)[0];
+    const bestSet = bestE1RMSet(ex.sets);
     if (bestSet) {
       await DB.OneRM.update(ex.name, bestSet.weight, bestSet.reps);
     }

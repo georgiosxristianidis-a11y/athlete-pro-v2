@@ -152,6 +152,14 @@ test('PR uses best completed set (sorted by weight)', async () => {
   assert.equal(s.prs[0].reps, 3);
 });
 
+test('AUD-L07: PR по максимальному e1RM, не по самому тяжёлому подходу', async () => {
+  const state = { ...baseState(), plan: [ex({ name: 'Bench', sets: [set(100, 1), set(90, 10)] })] };
+  const s = await buildSessionSummary(state, 600_000, { oneRMLookup: async () => ({ value: 110 }) });
+  // 90 × 10 → Epley 120 > 110 — рекорд; самый тяжёлый 100 × 1 = 100 его прятал.
+  assert.equal(s.prs.length, 1);
+  assert.deepEqual([s.prs[0].weight, s.prs[0].reps], [90, 10]);
+});
+
 // ── weightStr formatting ────────────────────────────────────────────────────
 
 test('weightStr — kg / BW / BW+plate', async () => {
