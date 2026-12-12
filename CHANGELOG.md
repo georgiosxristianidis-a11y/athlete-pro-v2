@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### AUD-L07: 1RM и рекорды по лучшему e1RM подхода, а не по самому тяжёлому (1.27.264)
+
+- `js/workout.store.js`: новый хелпер `bestE1RMSet` выбирает подход с максимальным Epley (`DB.OneRM.epley`, та же формула, что `OneRM.update` и `strength-engine.estimate1RM`). Им пользуются `applyOneRMUpdates` (стор 1RM) и PR-детекция `buildSessionSummary`. Было: 100×1 + 90×10 → в стор 100 вместо 120, рекорд 90×10 пропадал. При `history-records` OFF профиль/ExRx/радар теперь сходятся с `intel.engine bestE1RM`. `weightStr` в сводке по-прежнему показывает самый тяжёлый вес.
+- Старые записи 1RM не мигрируются — исправление действует с новых тренировок.
+- Гард: по кейсу в `test/persist-final-session.test.js` и `test/session-summary.test.js`, на 1.27.263 оба красные. Store сократился на 2 строки.
+
 ### AUD-L02 (+C07): повторное «Сохранить» после финиша больше не пишет дубль тренировки (1.27.263)
 
 - `js/workout.store.js`: `persistFinalSession` для живого `State` захватывает сессию синхронно, до первого await: phase → `select`, `plan`/`startedAt`/`blockTimings` обнулены, как в `cancelSession`. Повторный вызов (второй оверлей сводки после двойного тапа «Завершить», сторож 12 ч при открытой сводке — C07) возвращает `null` без записи. Если запись в IDB упала, сессия возвращается в `State`. Отдельный объект состояния (спасение снимка) guard не трогает.
