@@ -1572,32 +1572,28 @@ export async function buildSessionSummary(state, durationMs, opts = {}) {
 }
 
 /**
- * Persist a completed session to IDB (A1): the workout row itself, the
- * completion event, and per-exercise 1RM updates. Takes summaryData from
- * buildSessionSummary() so the saved row and the report already shown to
- * the user share one source of truth — same tonnage, same PR list, no
- * chance of UI/DB drift.
+ * Persist a completed session to IDB (A1): row, completion event, per-exercise 1RM.
+ * summaryData comes from buildSessionSummary(), so the saved row and the report already
+ * shown share one source of truth (same tonnage, same PR list).
  *
- * Schema additions (W-2-D-1):
- *   • exercise.block        — chamber id ('power'|'shape'|… or 'custom' for
- *                             W-1 ad-hoc additions); enables future per-block
- *                             analytics on Dashboard / Stats.
- *   • exercise.isAdded      — true for W-1 live additions (vs programmed).
- *   • exercise.custom       — true when the name was not in the library.
- *   • session.prs           — list from buildSessionSummary; lets Recent
- *                             sessions show "★ 1 PR" without re-deriving.
- *   • session.blockTimings  — per-chamber durations; opens trend analytics.
+ * Schema (W-2-D-1): exercise.block/isAdded/custom, session.prs/blockTimings — see the
+ * literal below. Camera 4 (noDb:true) is filtered out at the gate, never enters IDB.
  *
- * Camera 4 (noDb:true) is still filtered out at the gate — it never enters
- * IDB and thus never skews tonnage / aggregate analytics.
+ * AUD-L02 (+C07): живой State захватывается до первого await (как cancelSession), повтор —
+ * второй оверлей сводки, сторож 12 ч при открытой сводке — null без записи. Сбой save
+ * возвращает сессию в State; снимок спасения (отдельный объект) guard не трогает.
  *
- * @param {object} state        current workout State (type, plan, startedAt, blockTimings)
+ * @param {object} src          State или снимок (type, plan, startedAt, blockTimings)
  * @param {object} summaryData  result of buildSessionSummary(state, durationMs)
  * @param {number} duration     wall-clock session length in ms
  * @param {{ oneRM?: boolean }} [opts]  oneRM:false — 1RM пишет спасение после «Вернуть» (UX-1b)
- * @returns {Promise<number>} id новой записи
+ * @returns {Promise<number|null>} id новой записи; null — сессия уже сохранена
  */
-export async function persistFinalSession(state, summaryData, duration, opts = {}) {
+export async function persistFinalSession(src, summaryData, duration, opts = {}) {
+  const live = src === State;
+  if (live && State.phase !== 'active') return null;
+  const state = { ...src };
+  if (live) Object.assign(State, { phase: 'select', startedAt: 0, plan: [], blockTimings: {} });
   const session = {
     type: state.type,
     planId: null,
@@ -1631,7 +1627,10 @@ export async function persistFinalSession(state, summaryData, duration, opts = {
     blockTimings: state.blockTimings || {},
   };
 
-  const id = await DB.Workouts.save(session);
+  const id = await DB.Workouts.save(session).catch((err) => {
+    if (live && !State.plan.length) Object.assign(State, state, { phase: 'active' });
+    throw err;
+  });
   await DB.Events.log('workout_complete', { type: state.type, tonnage: summaryData.totalTonnage });
   if (opts.oneRM !== false) await applyOneRMUpdates(state.plan);
   return id;

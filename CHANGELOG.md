@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### AUD-L02 (+C07): повторное «Сохранить» после финиша больше не пишет дубль тренировки (1.27.263)
+
+- `js/workout.store.js`: `persistFinalSession` для живого `State` захватывает сессию синхронно, до первого await: phase → `select`, `plan`/`startedAt`/`blockTimings` обнулены, как в `cancelSession`. Повторный вызов (второй оверлей сводки после двойного тапа «Завершить», сторож 12 ч при открытой сводке — C07) возвращает `null` без записи. Если запись в IDB упала, сессия возвращается в `State`. Отдельный объект состояния (спасение снимка) guard не трогает.
+- `js/workout.view/handlers.js`: на `null` второй оверлей закрывается без повторного `workout_completed` в статистике использования.
+- Гард: 5 кейсов в `test/persist-final-session.test.js` (новый файл не влезал в потолок числа файлов, store и handlers — на потолке храповика, прирост строк нулевой). На 1.27.262 три красные: дубль записи, `State` не сброшен, два одновременных финиша.
+
 ### LUMEN-3: 2.5D карта мышц по умолчанию, флаг muscle-lumen ON (1.27.262)
 
 - `js/flags.js`: `muscle-lumen` включён по умолчанию (поле Gio S23 Ultra 06.12 пройдено); тумблер в Лаборатории остаётся kill switch на легаси (`Flags.setFlag('muscle-lumen', false)`).

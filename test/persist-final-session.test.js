@@ -2,7 +2,7 @@
 import { describe, test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
-import { persistFinalSession, buildSessionSummary } from '../js/workout.store.js';
+import { persistFinalSession, buildSessionSummary, State } from '../js/workout.store.js';
 import { DB } from '../js/db.js';
 
 beforeEach(async () => {
@@ -131,5 +131,84 @@ describe('persistFinalSession — OneRM updates', () => {
     await persist(state);
     const record = await DB.OneRM.get('Bench');
     assert.equal(record, undefined);
+  });
+});
+
+// ── AUD-L02 (+C07): повторный финиш не пишет дубль ──────────────────────────
+// До: store не смотрел на фазу и не обнулял State (фазу сбрасывал только
+// renderSelect) — второй оверлей сводки после двойного тапа «Завершить» писал
+// вторую запись: задвоены тоннаж, недельный счёт, стрик, 1RM. На 1.27.262 три
+// первых кейса красные.
+
+describe('persistFinalSession — guard повторного финиша (AUD-L02)', () => {
+  const summary = () => ({ totalTonnage: 1280, prs: [], sessionRpe: null });
+  const rows = async () => (await DB.Workouts.getAll()).filter((w) => !w._deleted);
+  const start = () =>
+    Object.assign(State, {
+      type: 'push',
+      phase: 'active',
+      startedAt: Date.now() - 3600000,
+      plan: [ex({ sets: [set(80, 8), set(80, 8)] })],
+      blockTimings: { power: 1200000 },
+    });
+  const finish = () => persistFinalSession(State, summary(), 3600, { oneRM: false });
+
+  beforeEach(() => {
+    Object.assign(State, { phase: 'select', plan: [], startedAt: 0, blockTimings: {} });
+  });
+
+  test('второй вызов после финиша — null, в журнале одна запись', async () => {
+    start();
+    assert.ok(await finish());
+    State.phase = 'select'; // renderSelect() (render.js:232)
+    assert.equal(await finish(), null);
+    const all = await rows();
+    assert.equal(all.length, 1, `ожидалась 1 тренировка, в журнале ${all.length}`);
+    assert.equal(all[0].exercises.length, 1, 'запись несёт план, захваченный до сброса');
+    assert.deepEqual(all[0].blockTimings, { power: 1200000 });
+  });
+
+  test('State обнулён синхронно, до первого await (C07: сторож видит конец)', async () => {
+    start();
+    const p = finish();
+    assert.equal(State.phase, 'select');
+    assert.deepEqual(State.plan, []);
+    assert.equal(State.startedAt, 0);
+    assert.deepEqual(State.blockTimings, {});
+    await p;
+  });
+
+  test('два одновременных финиша — одна запись', async () => {
+    start();
+    const ids = await Promise.all([finish(), finish()]);
+    assert.equal(ids.filter(Boolean).length, 1);
+    assert.equal((await rows()).length, 1);
+  });
+
+  test('сбой save возвращает сессию в State, повтор пишет одну запись', async () => {
+    start();
+    const { plan, startedAt } = State;
+    const orig = DB.Workouts.save;
+    DB.Workouts.save = async () => {
+      throw new Error('quota');
+    };
+    try {
+      await assert.rejects(finish());
+    } finally {
+      DB.Workouts.save = orig;
+    }
+    assert.equal(State.phase, 'active');
+    assert.equal(State.plan, plan);
+    assert.equal(State.startedAt, startedAt);
+    assert.ok(await finish());
+    assert.equal((await rows()).length, 1);
+  });
+
+  test('отдельный объект (снимок спасения) guard не блокирует, State не трогает', async () => {
+    const snap = { ...baseState(), plan: [ex({ sets: [set(60, 10)] })] };
+    assert.ok(await persistFinalSession(snap, summary(), 3600, { oneRM: false }));
+    assert.ok(await persistFinalSession(snap, summary(), 3600, { oneRM: false }));
+    assert.equal(State.phase, 'select');
+    assert.equal((await rows()).length, 2);
   });
 });
