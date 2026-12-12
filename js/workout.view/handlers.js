@@ -637,8 +637,8 @@ export async function completeSession() {
  */
 let _saving = false;
 async function _executeFinalSave(summaryData, duration) {
-  // Idempotency guard: the summary modal's confirm button can be tapped twice
-  // before this async save resolves → duplicate workout rows. One save at a time.
+  // Одновременные тапы «Сохранить» ловит _saving; повтор после финиша (второй оверлей
+  // сводки, AUD-L02) — store: null, и тогда ни счётчика, ни тоста, ни рендера.
   if (_saving) return;
   _saving = true;
   try {
@@ -649,7 +649,7 @@ async function _executeFinalSave(summaryData, duration) {
 }
 
 async function _persistFinalSession(summaryData, duration) {
-  await persistFinalSession(State, summaryData, duration);
+  if ((await persistFinalSession(State, summaryData, duration)) == null) return;
 
   // Счётчик установок (флаг 'usage-stats', ON) — только тип сплита, без
   // тоннажа и упражнений. Не в await: сохранение сессии не ждёт статистику.
