@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### UX-2f: тумблер «Закрытие листов свайпом» в Лаборатории (1.27.268)
+
+- `js/flags.js`: `sheet-gestures` в `LAB_FLAGS` — флаг включается с телефона без DevTools. Дефолт OFF не тронут.
+- `js/locale.lab.js`: подписи `lab.sheet-gestures` / `_sub` на en/ru/el. Основной словарь `locale.store.js` (потолок 1318) не тронут — потолок не поднимался.
+- Гард: кейс в `test/lab-flags.test.js` — флаг в списке, дефолт OFF, подписи на трёх языках.
+
 ### AUD-L01: тренировка, спасённая через 4 ч, больше не висит на острове и не крутит таймер (1.27.267)
 
 - `js/workout.view/stale-rescue.js`: общая `cleanupAfterRescue()` — сброс `State` (phase/startedAt/plan/blockTimings), `Timer.reset()`, `DynamicIsland.hide()`, `releaseWakeLock()`. Сторож 12 ч зовёт её вместо своих трёх строк.

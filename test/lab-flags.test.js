@@ -57,3 +57,14 @@ test('обработчик пропускает только белый спис
   const src = fs.readFileSync(new URL('../js/profile.js', import.meta.url), 'utf8');
   assert.match(src, /if \(!LAB_FLAGS\.includes\(name\)\) return;/);
 });
+
+test('UX-2f: sheet-gestures в Лаборатории, подписи en/ru/el, дефолт OFF', async () => {
+  assert.ok(LAB_FLAGS.includes('sheet-gestures'));
+  assert.equal(allFlags()['sheet-gestures'], false, 'дефолт OFF не трогаем');
+  const { LAB_DICT } = await import('../js/locale.lab.js');
+  for (const lang of ['en', 'ru', 'el']) {
+    for (const key of ['lab.sheet-gestures', 'lab.sheet-gestures_sub']) {
+      assert.ok(LAB_DICT[lang][key]?.length > 0, `${lang}:${key}`);
+    }
+  }
+});
