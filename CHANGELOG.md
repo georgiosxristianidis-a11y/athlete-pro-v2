@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Пост-ревью #746/#747: характеризация MascotHost и перемотка атласа (1.27.272)
+
+- `js/shared/panda-atlas.js`: `seekTo` посреди `video.seeking` больше не пишет `currentTime` (это рвало идущий декод). Цель запоминается и уходит на `seeked`, побеждает последняя. Раньше смена мимики во время перемотки либо рвала её, либо, будь там ранний return, терялась бы молча.
+- `test/flag-safety-harness.test.js`: характеризация #746. Чистый `localStorage`, `resolvePandaRenderer()` без опций на всех 4 сочетаниях `fab-video` × `panda-moods` совпадает с легаси-матрицей. Узлы FAB (`<video>`, SVG, ромбы движков) атрибут в атрибут совпадают с легаси-шаблонами `git show 23f13fb1^`. Две дельты закреплены явно: `aria-hidden` на SVG; в svg-режиме первый рендер сразу рисует ромб движка, а легаси рисовал кружок до первого переключения. Плюс тест отложенной перемотки атласа.
+- `test/boot-graph.test.js`: гард preload распространён на `panda-atlas.js` (нет `preload=auto`, дефолт опции `metadata`, MascotHost передаёт `metadata`), комментарии вырезаются. Проверено мутациями.
+
 ### I18N-DEAD: из словаря убран 31 ключ, который нигде не читается (1.27.271)
 
 - `js/locale.store.js` (en+ru) и `js/locale.el.js`: удалены `profile.wilks/streak/volume30d/hours30d/customMode`, `privacy.desc.cloud/anon`, `privacy.close`, `privacy.tile.*` (7), `sync.last_sync`, `settings.data`, `analytics.ex_detail_title`, `dash.error`, `metrics.*` (12). Проверка: литерала нет нигде в репо, динамика по этим префиксам (`privacy.${mode}` даёт только cloud/anon/airgap, `privacy.usage_*`, `privacy.dev_*`, `sync.status.*`) их не собирает.

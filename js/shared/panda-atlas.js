@@ -479,6 +479,12 @@ export function attachPandaAtlas(host, manifest, options = {}) {
     video.poster = url;
   }
 
+  // Цель перемотки, пришедшая посреди video.seeking: новая запись currentTime
+  // рвёт идущий декод (на слабом Android — рывок), а ранний return молча
+  // терял бы смену мимики. Последняя цель побеждает и уходит на 'seeked'.
+  /** @type {number|null} */
+  let pendingSeekSec = null;
+
   function clearSeekBridge() {
     clearTimeout(seekBridgeTimer);
     seekBridgeTimer = 0;
@@ -502,11 +508,31 @@ export function attachPandaAtlas(host, manifest, options = {}) {
       clearTimeout(seekBridgeTimer);
       seekBridgeTimer = setTimeout(clearSeekBridge, 260);
     }
+    if (video.seeking) {
+      pendingSeekSec = sec;
+      return;
+    }
+    pendingSeekSec = null;
     try {
       video.currentTime = sec;
     } catch {
       clearSeekBridge();
     }
+  }
+
+  function onSeeked() {
+    if (dead) return;
+    const next = pendingSeekSec;
+    pendingSeekSec = null;
+    if (next !== null && Math.abs(video.currentTime - next) > 0.01) {
+      try {
+        video.currentTime = next;
+        return;
+      } catch {
+        /* откат ниже: снять мост */
+      }
+    }
+    clearSeekBridge();
   }
 
   function stopLoop() {
@@ -670,7 +696,7 @@ export function attachPandaAtlas(host, manifest, options = {}) {
   vidOn.add('canplay', () => {
     if (!dead && renderMode === 'video-atlas') video.classList.add('is-ready');
   });
-  vidOn.add('seeked', clearSeekBridge);
+  vidOn.add('seeked', onSeeked);
   vidOn.add('play', () => {
     if (!dead && renderMode === 'video-atlas') {
       video.classList.add('is-ready');
@@ -741,6 +767,7 @@ export function attachPandaAtlas(host, manifest, options = {}) {
   function destroy() {
     if (dead) return;
     dead = true;
+    pendingSeekSec = null;
     cancelIdleHydration();
     clearSeekBridge();
     stopLoop();
