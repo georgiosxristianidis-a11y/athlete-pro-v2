@@ -105,7 +105,8 @@ export async function load() {
   ({ period: _period, customRange: _customRange } = loadPeriodPref());
 
   screen.innerHTML = `
-    <div class="screen-header an-header">
+    <div id="an-premium-hero" hidden></div>
+    <div class="screen-header an-header" id="an-legacy-header">
       <div>
         <div class="screen-title">${t('analytics.title')}</div>
         <div class="screen-sub">${t('analytics.sub')}</div>
@@ -130,7 +131,7 @@ export async function load() {
   container.innerHTML = `
       <div id="strength-hero" class="stagger-item" style="margin-top:var(--sp-2); animation-delay: 0.03s"></div>
 
-      <div class="stat-row stagger-item" style="margin-top:var(--sp-2); animation-delay: 0.05s">
+      <div class="stat-row stagger-item" id="an-legacy-chips" style="margin-top:var(--sp-2); animation-delay: 0.05s">
         <div class="stat-chip">
           <div class="stat-chip-val" id="an-total-sessions">—</div>
           <div class="stat-chip-label">${t('analytics.sessions')}</div>
@@ -215,6 +216,19 @@ export async function load() {
   }
 
   _workoutsCache = workouts;
+  if (flag('stats-premium-header')) {
+    const legacyHdr = document.getElementById('an-legacy-header');
+    const legacyChips = document.getElementById('an-legacy-chips');
+    if (legacyHdr) legacyHdr.hidden = true;
+    if (legacyChips) legacyChips.hidden = true;
+    const { renderAnalyticsHero } = await import('./analytics.hero-header.js');
+    renderAnalyticsHero(document.getElementById('an-premium-hero'), {
+      workouts,
+      period: _period,
+      customRange: _customRange,
+      onStepPeriod: (next) => _applyPeriod(next),
+    });
+  }
   renderStrengthHero(workouts, document.getElementById('strength-hero'));
   _renderQuickStats();
   _renderPPLBalance();
@@ -287,6 +301,9 @@ function _applyPeriod(period, customRange = null) {
   _set('an-period-label', t(PERIOD_LABEL_KEY[period]));
   _renderQuickStats();
   _renderPPLBalance();
+  if (flag('stats-premium-header')) {
+    import('./analytics.hero-header.js').then((m) => m.syncAnalyticsHero(_workoutsCache, _period, _customRange));
+  }
   haptic(10);
 }
 
@@ -480,6 +497,9 @@ export async function refreshCalendar() {
   _renderPPLBalance();
   _renderCalendar(workouts);
   if (flag('weekly-calendar')) renderWeeklyCalendar(workouts);
+  if (flag('stats-premium-header')) {
+    import('./analytics.hero-header.js').then((m) => m.syncAnalyticsHero(_workoutsCache, _period, _customRange));
+  }
 }
 
 function _renderVolumeChart(workouts, buckets) {
