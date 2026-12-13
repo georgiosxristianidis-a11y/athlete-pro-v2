@@ -283,6 +283,13 @@ const DEFAULTS = {
   // close(), что и «назад». OFF — ручка декоративна, как раньше.
   // Default OFF до поля Gio. Kill switch: Flags.setFlag('sheet-gestures', false)
   'sheet-gestures': false,
+  // ANL-HERO (Мокап 1 v2 из mockups-v2.html): премиальная шапка вкладки Stats —
+  // степпер периода + быстрый переход к календарю, скульптурный Hero KPI с дельтой к
+  // прошлому периоду, скользящий сегмент Все/Push/Pull/Legs на пружине, monotoneCubic
+  // график сессий с интерактивным скрабом и топ-3 ключевых движения (js/analytics.hero-header.js).
+  // OFF — шапка и чипы Stats побитно прежние, модуль не грузится. Default OFF до поля Gio.
+  // Kill switch: Flags.setFlag('stats-premium-header', false)
+  'stats-premium-header': false,
 };
 
 /** @param {string} name @returns {boolean} */
@@ -338,6 +345,7 @@ export const LAB_FLAGS = Object.freeze([
   'core-composer-dock',
   'core-on-device',
   'sheet-gestures',
+  'stats-premium-header',
 ]);
 
 /**
