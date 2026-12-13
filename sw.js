@@ -449,9 +449,12 @@ async function networkFirst(request, cleanReq, dest) {
 }
 
 /* ── Media: cache-first, filled on first real playback ──
-   Serving a whole cached 200 to a ranged request is what the precached videos
-   already did before F-7 — the media element treats it as a non-seekable
-   stream and plays it, so nothing about playback changes.
+   A cache hit answers a ranged request with a 206 slice (rangeFromCached).
+   Until 2026-12-14 it got the whole cached 200: a playing element coped (all
+   184 KB sit in its buffer), but a paused `preload="metadata"` element never
+   completed `currentTime = x` — no `seeked`, readyState stuck at 1 (measured
+   14.12 in Chromium against the panda atlas, which seeks on loadedmetadata
+   before play()). The same file over the network (206) seeks at once.
    Storing is the part that needs care: a media element asks with
    `Range: bytes=0-`, the server answers 206, and maybeCache() drops it
    (status !== 200). A 206 spanning the entire file is a complete body, so it
@@ -459,7 +462,7 @@ async function networkFirst(request, cleanReq, dest) {
    response is left alone and the next full request warms the cache instead. */
 async function mediaCacheFirst(request, cleanReq) {
   const cached = await caches.match(cleanReq, { ignoreVary: true });
-  if (cached) return cached;
+  if (cached) return rangeFromCached(request, cached);
   try {
     const response = await fetch(request);
     cacheWholeMedia(response, cleanReq);
@@ -467,6 +470,42 @@ async function mediaCacheFirst(request, cleanReq) {
   } catch {
     return Response.error();
   }
+}
+
+/* Single `bytes=a-b` / `bytes=a-` / `bytes=-n` range → 206 slice of the cached
+   body. No Range header, multi-range or a malformed one → the whole 200, as
+   before. Out of bounds → 416 with `bytes * /size`, per RFC 9110. */
+async function rangeFromCached(request, cached) {
+  const range = request.headers.get('range');
+  const m = range && /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+  if (!m || (m[1] === '' && m[2] === '')) return cached;
+  const body = await cached.blob();
+  const size = body.size;
+  let start;
+  let end;
+  if (m[1] === '') {
+    start = Math.max(0, size - Number(m[2]));
+    end = size - 1;
+  } else {
+    start = Number(m[1]);
+    end = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1);
+  }
+  if (start >= size || start > end) {
+    return new Response(null, {
+      status: 416,
+      statusText: 'Range Not Satisfiable',
+      headers: { 'Content-Range': `bytes */${size}` },
+    });
+  }
+  const headers = new Headers(cached.headers);
+  headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
+  headers.set('Content-Length', String(end - start + 1));
+  headers.set('Accept-Ranges', 'bytes');
+  return new Response(body.slice(start, end + 1), {
+    status: 206,
+    statusText: 'Partial Content',
+    headers,
+  });
 }
 
 function cacheWholeMedia(response, cleanReq) {
