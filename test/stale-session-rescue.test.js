@@ -230,58 +230,102 @@ function fnBody(src, head) {
   return m ? m[0] : '';
 }
 
-test('AUD-L01: общая уборка после спасения гасит таймер, остров, wake lock и State', () => {
-  const src = srcNoComments('js/workout.view/stale-rescue.js');
-  const helper = fnBody(src, /export function cleanupAfterRescue\(/);
-  assert.ok(helper, 'нет cleanupAfterRescue() в stale-rescue.js');
-  assert.match(helper, /Timer\.reset\(\)/, 'таймер не сбрасывается');
-  assert.match(helper, /DynamicIsland\??\.hide\(\)/, 'остров не прячется');
-  assert.match(helper, /releaseWakeLock\(\)/, 'wake lock не отпускается');
-  assert.match(helper, /State\.plan\s*=\s*\[\]/, 'State.plan мёртвой сессии живёт');
-  assert.match(helper, /State\.startedAt\s*=\s*0/, 'State.startedAt мёртвой сессии живёт');
-
-  const overdue = fnBody(src, /export async function rescueOverdueSession\(/);
-  assert.match(overdue, /cleanupAfterRescue\(\)/, 'сторож 12 ч не зовёт общую уборку');
-});
-
-test('AUD-L01: load() зовёт уборку на пути спасения, до renderSelect()', () => {
-  const load = fnBody(srcNoComments('js/workout.view.js'), /export async function load\(/);
-  assert.ok(load, 'load() пропал');
-  const tail = load.slice(load.lastIndexOf('return true;'));
-  const cleanup = tail.search(/cleanupAfterRescue\(\)/);
-  assert.ok(cleanup > 0, 'путь без restore не зовёт cleanupAfterRescue()');
-  assert.ok(cleanup < tail.search(/renderSelect\(\)/), 'уборка после renderSelect()');
-});
-
-test('AUD-L01: Timer.start() без reset продолжает время прошлой сессии', async () => {
-  /** @type {Record<string, Function[]>} */
-  const listeners = {};
+/** Минимальный DOM, чтобы stale-rescue.js (shell, render, utils) импортировался в node. */
+function stubDom() {
   const g = /** @type {any} */ (globalThis);
-  const doc = { hidden: false, addEventListener: (/** @type {string} */ t, /** @type {Function} */ f) => (listeners[t] ||= []).push(f) };
-  g.document ??= doc;
-  g.window ??= globalThis;
-  const { Timer } = await import('../js/timer.js');
-  const fire = (/** @type {boolean} */ hidden) => {
-    doc.hidden = hidden;
-    (listeners.visibilitychange || []).forEach((f) => f());
+  const el = () => ({
+    style: { setProperty() {} },
+    classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+    dataset: {},
+    setAttribute() {},
+    removeAttribute() {},
+    appendChild() {},
+    addEventListener() {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  });
+  g.document ??= {
+    hidden: false,
+    visibilityState: 'visible',
+    addEventListener() {},
+    removeEventListener() {},
+    getElementById: () => null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    documentElement: el(),
+    body: el(),
+    head: el(),
+    createElement: el,
   };
+  g.window ??= globalThis;
+  g.addEventListener ??= () => {};
+  g.removeEventListener ??= () => {};
+  g.matchMedia ??= () => ({ matches: false, addEventListener() {} });
+  g.history ??= { state: null, pushState() {}, replaceState() {}, back() {} };
+  g.location ??= { hash: '', href: 'http://localhost/', pathname: '/', search: '' };
+  g.requestAnimationFrame ??= (/** @type {Function} */ f) => setTimeout(f, 0);
+}
+
+test('AUD-L01: cleanupAfterRescue() гасит State, таймер, остров и wake lock', async () => {
+  stubDom();
+  const { cleanupAfterRescue } = await import('../js/workout.view/stale-rescue.js');
+  const { Timer } = await import('../js/timer.js');
+  const g = /** @type {any} */ (globalThis);
+  let hidden = 0;
+  g.DynamicIsland = { hide: () => hidden++, update() {} };
   const realNow = Date.now;
   let t = realNow();
   Date.now = () => t;
   try {
+    Object.assign(State, {
+      phase: 'active',
+      type: 'push',
+      plan: plan(),
+      startedAt: t - 6 * H,
+      blockTimings: { power: { startedAt: t - 6 * H } },
+    });
     Timer.reset();
-    Timer.start(); // старая сессия
-    t += 30 * 60 * 1000;
-    fire(true); // PWA ушло в фон: 30 мин уехали в накопленное время
-    t += 5 * H;
-    fire(false);
-    Timer.start(); // selectType() следующей тренировки без уборки
-    assert.ok(Timer.seconds() >= 30 * 60, 'Timer.start() стал обнулять сам — пересмотреть уборку');
-    Timer.reset(); // то, что делает cleanupAfterRescue()
     Timer.start();
-    assert.equal(Timer.seconds(), 0, 'после reset() новая тренировка стартует не с нуля');
+    t += 30 * 60 * 1000;
+    Timer.pause(); // фон: 30 мин уехали в накопленное время таймера
+    assert.equal(Timer.seconds(), 30 * 60);
+
+    cleanupAfterRescue();
+
+    assert.equal(State.phase, 'select', 'фаза мёртвой сессии осталась active');
+    assert.equal(State.startedAt, 0, 'State.startedAt мёртвой сессии живёт');
+    assert.deepEqual(State.plan, [], 'State.plan мёртвой сессии живёт');
+    assert.deepEqual(State.blockTimings, {}, 'State.blockTimings мёртвой сессии живут');
+    assert.equal(hidden, 1, 'остров не спрятан');
+    assert.equal(localStorage.getItem('ap-timer-state'), null, 'состояние таймера не стёрто');
+    Timer.start(); // selectType() следующей тренировки
+    assert.equal(Timer.seconds(), 0, `новая тренировка стартует с ${Timer.seconds()} с, а не с 0`);
   } finally {
     Date.now = realNow;
     Timer.reset();
+    delete g.DynamicIsland;
   }
+
+  const src = srcNoComments('js/workout.view/stale-rescue.js');
+  assert.match(fnBody(src, /export function cleanupAfterRescue\(/), /releaseWakeLock\(\)/, 'wake lock не отпускается');
+  assert.match(
+    fnBody(src, /export async function rescueOverdueSession\(/),
+    /cleanupAfterRescue\(\)/,
+    'сторож 12 ч не зовёт общую уборку'
+  );
+});
+
+test('AUD-L01: load() убирает спасённую или безснимочную сессию — и только её', () => {
+  const load = fnBody(srcNoComments('js/workout.view.js'), /export async function load\(/);
+  assert.ok(load, 'load() пропал');
+  const restoreBranch = load.slice(0, load.lastIndexOf('return true;'));
+  assert.doesNotMatch(restoreBranch, /cleanupAfterRescue\(\)/, 'уборка задевает живую восстановленную сессию');
+  const tail = load.slice(load.lastIndexOf('return true;'));
+  const guard = tail.match(/if\s*\(\s*(.+?)\s*\)\s*cleanupAfterRescue\(\)/);
+  assert.ok(guard, 'путь без restore зовёт cleanupAfterRescue() без условия или не зовёт вовсе');
+  const cond = guard[1].replace(/\s+/g, ' ');
+  assert.match(cond, /\brescued\b/, 'спасённая сессия (≥ 1 подход) не убирается');
+  assert.match(cond, /State\.phase === 'active'/, 'мёртвая сессия без снимка (0 подходов) не убирается');
+  assert.match(cond, /\|\|/, 'условие должно быть ИЛИ: любой из двух случаев');
+  assert.ok(tail.indexOf(guard[0]) < tail.search(/renderSelect\(\)/), 'уборка после renderSelect()');
 });
