@@ -308,4 +308,20 @@ describe('BOOT-TRIM: empty Home video does not preload=auto', () => {
     assert.match(dash, /preload="metadata"/);
     assert.match(host, /setAttribute\(['"]preload['"],\s*['"]metadata['"]\)/);
   });
+
+  test('panda-atlas.js: preload=auto нигде, дефолт опции — metadata', () => {
+    // Атлас пишет preload из переменной, поэтому литерального запрета мало:
+    // гард держит и дефолт `options.preload || 'metadata'`.
+    const atlas = stripComments(readText('js/shared/panda-atlas.js'));
+    const host = stripComments(readText('js/shared/mascot-host.js'));
+    assert.equal(
+      /preload\s*[=:]\s*['"]auto['"]|setAttribute\(['"]preload['"],\s*['"]auto['"]\)|\.preload\s*\|\|\s*['"]auto['"]/.test(
+        atlas
+      ),
+      false,
+      'panda-atlas.js still uses preload=auto'
+    );
+    assert.match(atlas, /options\.preload\s*\|\|\s*['"]metadata['"]/);
+    assert.match(host, /preload:\s*['"]metadata['"]/, 'MascotHost передаёт атласу preload: metadata');
+  });
 });

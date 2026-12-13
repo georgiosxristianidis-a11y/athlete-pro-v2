@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Пост-ревью #746/#747: характеризация MascotHost и перемотка атласа (1.27.272)
+
+- `js/shared/panda-atlas.js`: `seekTo` посреди `video.seeking` больше не пишет `currentTime` (это рвало идущий декод). Цель запоминается и уходит на `seeked`, побеждает последняя. Раньше смена мимики во время перемотки либо рвала её, либо, будь там ранний return, терялась бы молча.
+- `test/flag-safety-harness.test.js`: характеризация #746. Чистый `localStorage`, `resolvePandaRenderer()` без опций на всех 4 сочетаниях `fab-video` × `panda-moods` совпадает с легаси-матрицей. Узлы FAB (`<video>`, SVG, ромбы движков) атрибут в атрибут совпадают с легаси-шаблонами `git show 23f13fb1^`. Две дельты закреплены явно: `aria-hidden` на SVG; в svg-режиме первый рендер сразу рисует ромб движка, а легаси рисовал кружок до первого переключения. Плюс тест отложенной перемотки атласа.
+- `test/boot-graph.test.js`: гард preload распространён на `panda-atlas.js` (нет `preload=auto`, дефолт опции `metadata`, MascotHost передаёт `metadata`), комментарии вырезаются. Проверено мутациями.
+
 ### UX-2f: свайп и тап по фону у меню упражнения — по умолчанию ON (1.27.270)
 
 - `js/flags.js`: `sheet-gestures` default ON с 13.12 (решение Gio, до поля). Kill switch — тумблер в Лаборатории или `Flags.setFlag('sheet-gestures', false)`. Жест (`js/shared/sheet.js`) не тронут, подключено только меню упражнения.
