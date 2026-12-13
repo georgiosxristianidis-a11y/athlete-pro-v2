@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### UX-2f: свайп и тап по фону у меню упражнения — по умолчанию ON (1.27.270)
+
+- `js/flags.js`: `sheet-gestures` default ON с 13.12 (решение Gio, до поля). Kill switch — тумблер в Лаборатории или `Flags.setFlag('sheet-gestures', false)`. Жест (`js/shared/sheet.js`) не тронут, подключено только меню упражнения.
+- Тесты: e2e-набор жестов идёт без `localStorage` (проверяет дефолт), новый кейс kill switch `'0'` — ручка декоративна; `lab-flags.test.js` ждёт дефолт ON.
+
 ### HYG-5: SessionStart-гард сам снимает чужой core.hooksPath worktree (без бампа — только scripts/)
 
 - `scripts/session-guard.mjs`: `healWorktreeHooksPath()` до preflight — если `core.hooksPath` уровня worktree (`git config --worktree`) смотрит за пределы своего чекаута, снимает его `--unset-all` и сообщает одной строкой в `systemMessage` и контекст. Абсолютный путь на корень туда пишет десктоп-приложение Claude (`configureHooksPath`) при создании и переиспользовании worktree; выключить его нельзя. Относительный `.githooks`, путь внутри своего чекаута и общий `.git/config` (без `extensions.worktreeConfig`) не трогаются. После лечения кэш preflight не читается.

@@ -58,9 +58,9 @@ test('обработчик пропускает только белый спис
   assert.match(src, /if \(!LAB_FLAGS\.includes\(name\)\) return;/);
 });
 
-test('UX-2f: sheet-gestures в Лаборатории, подписи en/ru/el, дефолт OFF', async () => {
+test('UX-2f: sheet-gestures в Лаборатории, подписи en/ru/el, дефолт ON с 13.12', async () => {
   assert.ok(LAB_FLAGS.includes('sheet-gestures'));
-  assert.equal(allFlags()['sheet-gestures'], false, 'дефолт OFF не трогаем');
+  assert.equal(allFlags()['sheet-gestures'], true, 'дефолт ON с 13.12 (решение Gio), тумблер — kill switch');
   const { LAB_DICT } = await import('../js/locale.lab.js');
   for (const lang of ['en', 'ru', 'el']) {
     for (const key of ['lab.sheet-gestures', 'lab.sheet-gestures_sub']) {
