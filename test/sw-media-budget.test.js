@@ -49,8 +49,13 @@ const INSTALL_BUDGET_BYTES = 0.75 * 1024 * 1024;
  * 2.25 -> 2.50 MB (2026-11-15, Gio): after CORE-02/03 the set sat ~10 KB under
  * the ceiling and CORE-06 (js/intel.on-device.js + its CSS, ~13 KB) went red by
  * 2.7 KB. Same reason as above, own PR again; ~250 KB of headroom.
+ *
+ * 2.50 -> 2.75 MB (2026-12-13, Gio): main sat at ~2.46 MB (~44 KB headroom), so
+ * the next two feature PRs (flag-safety-harness +21 KB, panda-video-atlas +28 KB)
+ * would exceed 2.50 MB by ~5 KB. Raised in its own PR per ceiling-bump-isolated;
+ * ~300 KB of headroom (~250 KB after both PRs), still far below a media drop.
  */
-const OFFLINE_BUDGET_BYTES = 2.5 * 1024 * 1024;
+const OFFLINE_BUDGET_BYTES = 2.75 * 1024 * 1024;
 
 const MEDIA_EXT = /\.(?:mp4|webm|m4a|mp3|ogg|mov)$/i;
 
