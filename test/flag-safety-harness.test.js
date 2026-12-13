@@ -554,3 +554,207 @@ describe('Матричный тест P.A.N.D.A. Core: все 3 новых фл�
     }
   });
 });
+
+/**
+ * Характеризация #746: MascotHost заменил в renderFAB и _onSetEngine прямое
+ * чтение флагов и innerHTML-шаблоны. Эталон — код до 23f13fb1, перенесённый
+ * сюда дословно (`git show 23f13fb1^:js/claude.view.js`). Дельты к легаси
+ * зафиксированы явно — их смена должна краснить тест, а не проходить молча.
+ */
+describe('Характеризация MascotHost: без опций = прежняя матрица fab-video + panda-moods', () => {
+  // js/claude.view.js до 23f13fb1, renderFAB():
+  //   const videoMode = flag('fab-video');
+  //   const moodMode = videoMode && flag('panda-moods');
+  const legacyRenderer = () => {
+    const videoMode = flag('fab-video');
+    const moodMode = videoMode && flag('panda-moods');
+    return moodMode ? 'video-moods' : videoMode ? 'video-linear' : 'svg';
+  };
+  // Дословные шаблоны легаси (renderFAB и Claude._claudeIcon/_geminiIcon).
+  const LEGACY_VIDEO = (src, poster) =>
+    `<video id="claude-fab-video" class="fab-video" autoplay loop muted playsinline preload="metadata" src="${src}" poster="${poster}" aria-hidden="true"></video>`;
+  const LEGACY_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="24" height="24">
+            <path d="M12 2a10 10 0 0 1 10 10c0 5.523-4.477 10-10 10S2 17.523 2 12A10 10 0 0 1 12 2z"/><path d="M12 8v4"/><path d="M12 16h.01"/>
+          </svg>`;
+  const LEGACY_CLAUDE_ICON = `<svg width="32" height="32" viewBox="0 0 32 32" fill="none"><path d="M16 4L22 16L16 28L10 16L16 4Z" fill="var(--c-accent)"/></svg>`;
+  const LEGACY_GEMINI_ICON = `<svg width="32" height="32" viewBox="0 0 32 32" fill="none"><path d="M16 4L28 16L16 28L4 16L16 4Z" fill="var(--c-gemini)"/></svg>`;
+
+  /** Разбор HTML-шаблона в слепок { tag, attrs, children } без DOM. */
+  const snapHtml = (html) => {
+    const tags = [...html.matchAll(/<([a-z]+)([^>]*?)\/?>/g)];
+    const toSnap = ([, tag, rest]) => {
+      /** @type {Record<string, string>} */
+      const attrs = {};
+      for (const m of rest.matchAll(/([\w-]+)="([^"]*)"/g)) attrs[m[1]] = m[2];
+      for (const m of rest.replace(/[\w-]+="[^"]*"/g, '').matchAll(/[\w-]+/g)) attrs[m[0]] = '';
+      return { tag: tag.toUpperCase(), attrs };
+    };
+    const [root, ...kids] = tags.map(toSnap);
+    return { ...root, children: kids };
+  };
+  /** Тот же слепок для узла мок-DOM, собранного MascotHost. */
+  const snapNode = (node) => {
+    const attrs = Object.fromEntries(node.attributes);
+    if (node.id) attrs.id = node.id;
+    if (node.className) attrs.class = node.className;
+    return {
+      tag: node.tagName,
+      attrs,
+      children: node.children.map((c) => ({ tag: c.tagName, attrs: Object.fromEntries(c.attributes) })),
+    };
+  };
+  /** Единственная намеренная дельта узлов: декоративный SVG скрыт от скринридера. */
+  const withoutAriaHidden = (snap) => {
+    assert.equal(snap.attrs['aria-hidden'], 'true');
+    const attrs = { ...snap.attrs };
+    delete attrs['aria-hidden'];
+    return { ...snap, attrs };
+  };
+
+  test('чистый localStorage: resolvePandaRenderer() без опций = легаси на всех 4 сочетаниях флагов', () => {
+    _ls.clear();
+    assert.equal(variant('panda-renderer'), 'auto');
+    assert.equal(resolvePandaRenderer(), 'video-moods', 'дефолты: fab-video ON + panda-moods ON');
+    assert.equal(resolvePandaRenderer(), legacyRenderer());
+    for (const fabVideo of [true, false]) {
+      for (const pandaMoods of [true, false]) {
+        _ls.clear();
+        setFlag('fab-video', fabVideo);
+        setFlag('panda-moods', pandaMoods);
+        assert.equal(
+          resolvePandaRenderer(),
+          legacyRenderer(),
+          `fab-video=${fabVideo} panda-moods=${pandaMoods}`,
+        );
+      }
+    }
+    _ls.clear();
+  });
+
+  test('claude.view.js:126 — видео-узел FAB совпадает с легаси-шаблоном атрибут в атрибут', async () => {
+    const { PANDA_VIDEO_SRC, PANDA_POSTER_SRC } = await import('../js/shared/panda-video.js');
+    const { buildFabVideoNode } = await import('../js/shared/mascot-host.js');
+    assert.deepEqual(
+      snapNode(buildFabVideoNode(PANDA_VIDEO_SRC, PANDA_POSTER_SRC)),
+      snapHtml(LEGACY_VIDEO(PANDA_VIDEO_SRC, PANDA_POSTER_SRC)),
+    );
+  });
+
+  test('claude.view.js:151 — SVG-узел FAB: без движка = легаси-кружок, с движком = ромб (дельта #746)', async () => {
+    const { buildFabSvgNode } = await import('../js/shared/mascot-host.js');
+    assert.deepEqual(withoutAriaHidden(snapNode(buildFabSvgNode())), snapHtml(LEGACY_SVG));
+
+    // Дельта: renderFAB зовёт mountFabMascot(..., { engine }), и в svg-режиме
+    // первый рендер уже рисует ромб движка. Легаси рисовал кружок до первого
+    // переключения движка. Фиксируем текущее поведение, а не легаси.
+    _ls.clear();
+    setFlag('fab-video', false);
+    const container = makeElement('div');
+    const fab = makeElement('button');
+    const content = makeElement('div');
+    const res = await mountFabMascot(container, fab, content, { mode: resolvePandaRenderer(), engine: 'anthropic' });
+    assert.deepEqual(res, { mode: 'svg', fallback: false });
+    assert.deepEqual(withoutAriaHidden(snapNode(content.children[0])), snapHtml(LEGACY_CLAUDE_ICON));
+    _ls.clear();
+  });
+
+  test('ai-settings.view.js:362 — в svg-режиме смена движка даёт тот же ромб, что Claude._*Icon()', () => {
+    _ls.clear();
+    setFlag('fab-video', false);
+    for (const [engine, legacy, gemini] of [
+      ['gemini', LEGACY_GEMINI_ICON, true],
+      ['anthropic', LEGACY_CLAUDE_ICON, false],
+    ]) {
+      const fab = makeElement('button');
+      const content = makeElement('div');
+      content.classList.add('fab-content');
+      fab.appendChild(content);
+      assert.equal(syncFabEngineVisual(fab, engine), 'svg-updated');
+      assert.equal(fab.classList.contains('gemini-mode'), gemini);
+      assert.deepEqual(withoutAriaHidden(snapNode(content.children[0])), snapHtml(legacy));
+    }
+    // Видео-режим легаси затирал <video> ромбом — это и был баг, который
+    // #746 закрыл; его закрепляет тест syncFabEngineVisual выше.
+    _ls.clear();
+  });
+});
+
+describe('panda-atlas seekTo: цель посреди video.seeking не теряется', () => {
+  /** Мок-элемент со слушателями, dataset и no-op медиа-методами. */
+  const richEl = (tag) => {
+    /** @type {Record<string, Function[]>} */
+    const ls = {};
+    return Object.assign(makeElement(tag), {
+      dataset: {},
+      style: {},
+      offsetWidth: 0,
+      addEventListener: (type, fn) => (ls[type] ??= []).push(fn),
+      removeEventListener: (type, fn) => {
+        ls[type] = (ls[type] ?? []).filter((f) => f !== fn);
+      },
+      fire: (type) => (ls[type] ?? []).slice().forEach((fn) => fn({ type })),
+      remove() {},
+      removeAttribute() {},
+      load() {},
+      pause() {},
+      play: () => Promise.resolve(),
+    });
+  };
+
+  test('смена мимики во время seeking откладывается до seeked, последняя цель побеждает', async () => {
+    const manifest = JSON.parse(read('assets/panda-v2/atlas/panda-atlas.manifest.json'));
+    const { attachPandaAtlas } = await import('../js/shared/panda-atlas.js');
+    const origCreate = document.createElement;
+    document.createElement = richEl;
+    let ctrl;
+    try {
+      ctrl = attachPandaAtlas(richEl('div'), manifest, {
+        baseUrl: '/',
+        forceMode: 'video-atlas',
+        listenGlobalBus: false,
+        minDwellMs: 0,
+      });
+    } finally {
+      document.createElement = origCreate;
+    }
+    const video = ctrl.videoEl;
+    /** @type {number[]} */
+    const writes = [];
+    let t = 0;
+    Object.defineProperty(video, 'currentTime', {
+      get: () => t,
+      set: (v) => {
+        writes.push(v);
+        t = v;
+      },
+    });
+    video.readyState = 1;
+
+    // Перемотка идёт: две смены подряд не пишут currentTime и не рвут декод.
+    video.seeking = true;
+    assert.equal(ctrl.set('cheer', { force: true }).accepted, true);
+    assert.equal(ctrl.set('judge', { force: true }).accepted, true);
+    assert.deepEqual(writes, [], 'запись currentTime посреди seeking рвёт идущую перемотку');
+
+    // seeked: уходит последняя цель, промежуточная не воскресает.
+    video.seeking = false;
+    video.fire('seeked');
+    assert.deepEqual(writes, [manifest.moods.judge.in]);
+
+    // Повторный seeked без отложенной цели ничего не пишет.
+    video.fire('seeked');
+    assert.deepEqual(writes, [manifest.moods.judge.in]);
+
+    // Без seeking — прежний немедленный путь.
+    ctrl.set('cheer', { force: true });
+    assert.deepEqual(writes, [manifest.moods.judge.in, manifest.moods.cheer.in]);
+
+    // После destroy отложенная цель не исполняется.
+    video.seeking = true;
+    ctrl.set('watch', { force: true });
+    ctrl.destroy();
+    video.seeking = false;
+    video.fire('seeked');
+    assert.equal(writes.at(-1), manifest.moods.cheer.in);
+  });
+});
