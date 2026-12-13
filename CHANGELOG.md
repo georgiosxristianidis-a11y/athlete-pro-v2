@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### AUD-L01: тренировка, спасённая через 4 ч, больше не висит на острове и не крутит таймер (1.27.265)
+### AUD-L01: тренировка, спасённая через 4 ч, больше не висит на острове и не крутит таймер (1.27.266)
 
 - `js/workout.view/stale-rescue.js`: общая `cleanupAfterRescue()` — сброс `State` (phase/startedAt/plan/blockTimings), `Timer.reset()`, `DynamicIsland.hide()`, `releaseWakeLock()`. Сторож 12 ч зовёт её вместо своих трёх строк.
 - `js/workout.view.js`: `load()` зовёт её до `renderSelect()`, когда сессия спасена или жила в памяти без живого снимка; восстановленную живую сессию не трогает.
