@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### I18N-DEAD: из словаря убран 31 ключ, который нигде не читается (1.27.271)
+
+- `js/locale.store.js` (en+ru) и `js/locale.el.js`: удалены `profile.wilks/streak/volume30d/hours30d/customMode`, `privacy.desc.cloud/anon`, `privacy.close`, `privacy.tile.*` (7), `sync.last_sync`, `settings.data`, `analytics.ex_detail_title`, `dash.error`, `metrics.*` (12). Проверка: литерала нет нигде в репо, динамика по этим префиксам (`privacy.${mode}` даёт только cloud/anon/airgap, `privacy.usage_*`, `privacy.dev_*`, `sync.status.*`) их не собирает.
+- Динамические семейства без литерала не тронуты: `lab.*`, `equip.kind.*`, `journal.filter_*`, `train.meta_*/day_*`, `ob.mon_*`, `sync.status.*`, `privacy.usage_*/dev_*`.
+- `locale.store.js` 1318 → 1256 строк: под потолком `file-size-ratchet` (1318) 62 строки запаса. Потолок не опускался — отдельным PR (ceiling-bump-isolated).
+
 ### UX-2f: свайп и тап по фону у меню упражнения — по умолчанию ON (1.27.270)
 
 - `js/flags.js`: `sheet-gestures` default ON с 13.12 (решение Gio, до поля). Kill switch — тумблер в Лаборатории или `Flags.setFlag('sheet-gestures', false)`. Жест (`js/shared/sheet.js`) не тронут, подключено только меню упражнения.
