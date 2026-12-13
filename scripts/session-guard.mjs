@@ -104,6 +104,38 @@ export function relevantLines(stdout) {
     .map((l) => l.trim());
 }
 
+/* HYG-5: автолечение core.hooksPath уровня worktree.
+   Абсолютный путь на корневой чекаут в `.git/worktrees/<имя>/config.worktree`
+   пишет само десктоп-приложение Claude (`configureHooksPath`): при создании
+   worktree и при переиспользовании его под новую сессию. Выключить это нельзя,
+   а протухший корень молча гасит pre-push у всех worktree. Поэтому лечим на
+   каждом старте: снимаем ТОЛЬКО оверрайд этого worktree и только если он смотрит
+   за пределы своего чекаута. Общий .git/config не трогаем: без
+   extensions.worktreeConfig `--worktree` писал бы именно туда, и тогда молчим.
+   Относительный `.githooks` и путь внутри своего чекаута законны — их не трогаем.
+   Возврат: null — лечить нечего; { was, healed } — что было и снялось ли. */
+export function healWorktreeHooksPath(cwd) {
+  const g = (args) => tryGit(args, { cwd });
+  if (g(['config', '--bool', '--get', 'extensions.worktreeConfig']) !== 'true') return null;
+  const was = g(['config', '--worktree', '--get', 'core.hooksPath']);
+  if (!was) return null;
+  const top = g(['rev-parse', '--show-toplevel']);
+  if (!top) return null;
+  // Та же мерка, что в preflight (блок 2b): вложенность, а не точное совпадение.
+  const rel = path.relative(path.resolve(top), path.resolve(top, was));
+  const outside = rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel);
+  if (!outside) return null;
+  g(['config', '--worktree', '--unset-all', 'core.hooksPath']);
+  return { was, healed: g(['config', '--worktree', '--get', 'core.hooksPath']) === null };
+}
+
+export function healNote(heal) {
+  if (!heal) return null;
+  return heal.healed
+    ? `session-guard: снят чужой core.hooksPath этого worktree (${heal.was}) — его пишет десктоп-приложение Claude; хуки снова из своего чекаута.`
+    : `session-guard: core.hooksPath этого worktree смотрит за пределы чекаута (${heal.was}), снять не удалось — node scripts/fix-hooks-path.mjs.`;
+}
+
 function runPreflight(cwd) {
   const res = spawnSync(process.execPath, [path.join(HERE, 'preflight.mjs')], {
     cwd,
@@ -120,8 +152,12 @@ function onSessionStart(input) {
   const head = tryGit(['rev-parse', 'HEAD'], { cwd });
   const cacheFile = dir ? path.join(dir, 'preflight.json') : null;
 
+  // Лечение — до preflight: тогда отчёт уже судит вылеченное дерево. Если лечили,
+  // кэш не читаем: в нём мог остаться FAIL hooksPath прошлой сессии.
+  const note = healNote(healWorktreeHooksPath(cwd));
+
   let lines = null;
-  if (cacheFile && head) {
+  if (cacheFile && head && !note) {
     const cached = readJson(cacheFile, null);
     if (cached && cached.head === head && Date.now() - cached.ts < CACHE_TTL_MS) {
       lines = cached.lines;
@@ -133,17 +169,25 @@ function onSessionStart(input) {
     if (cacheFile && head) writeJson(cacheFile, { head, ts: Date.now(), lines });
   }
 
-  if (!lines.length) process.exit(0);
+  if (!lines.length && !note) process.exit(0);
 
-  const context =
-    'Preflight этого рабочего дерева не чист — до работы починить:\n' +
-    lines.join('\n') +
-    '\n\nПолный отчёт: npm run preflight';
+  const parts = [];
+  if (note) parts.push(note);
+  if (lines.length) {
+    parts.push(
+      'Preflight этого рабочего дерева не чист — до работы починить:\n' +
+        lines.join('\n') +
+        '\n\nПолный отчёт: npm run preflight',
+    );
+  }
+  const context = parts.join('\n\n');
 
   // Дублируем в двух местах намеренно: `additionalContext` верхнего уровня —
   // документированная форма для SessionStart, вложенная — общая форма прочих
   // событий. Лишнее поле харнесс игнорирует, недостающее стоило бы молчания.
+  // Лечение — действие над конфигом человека, поэтому его видно и в systemMessage.
   emit({
+    ...(note ? { systemMessage: note } : {}),
     additionalContext: context,
     hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: context },
   });

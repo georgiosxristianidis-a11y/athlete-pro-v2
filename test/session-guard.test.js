@@ -33,7 +33,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { fileDrift } from '../scripts/drift-core.mjs';
-import { relevantLines } from '../scripts/session-guard.mjs';
+import { healNote, healWorktreeHooksPath, relevantLines } from '../scripts/session-guard.mjs';
 import { sandboxGit, sandboxGitIn } from './git-sandbox.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -235,4 +235,96 @@ test('в контекст едут только FAIL и WARN про базу в�
 test('чистый preflight даёт пустой инжект — ноль токенов', () => {
   const stdout = ['[OK  ] hooksPath: указывает в свой чекаут', 'Preflight чист.'].join('\n');
   assert.deepEqual(relevantLines(stdout), []);
+});
+
+// --- HYG-5: автолечение core.hooksPath уровня worktree -----------------------
+//
+// Абсолютный путь на корневой чекаут в config.worktree пишет само десктоп-
+// приложение Claude (configureHooksPath) — при создании worktree и при его
+// переиспользовании. Протухший корень молча гасит pre-push. Гард снимает только
+// оверрайд СВОЕГО worktree и только если он смотрит наружу; законные значения
+// (относительный `.githooks`, путь внутри своего чекаута) не трогает.
+
+/** Корневой чекаут + линкованный worktree с extensions.worktreeConfig=true, как в проекте. */
+function repoWithWorktree() {
+  const root = path.join(sandbox, `wt-${++seq}`);
+  const main = path.join(root, 'main');
+  const wt = path.join(root, 'wt');
+  mkdirSync(root);
+  sandboxGit(['init', '-q', '-b', 'main', main]);
+  const g = sandboxGitIn(main);
+  g('config', 'user.email', 'agent@example.com');
+  g('config', 'user.name', 'Agent');
+  mkdirSync(path.join(main, '.githooks'));
+  writeFileSync(path.join(main, '.githooks', 'pre-push'), '#!/bin/sh\nexit 0\n');
+  g('add', '-A');
+  g('commit', '-qm', 'base');
+  g('config', 'extensions.worktreeConfig', 'true');
+  g('config', 'core.hooksPath', '.githooks');
+  g('worktree', 'add', '-q', '-b', 'claude/x', wt);
+  return { main, wt, gw: sandboxGitIn(wt) };
+}
+
+const wtHooksPath = (gw) => {
+  try {
+    return gw('config', '--worktree', '--get', 'core.hooksPath');
+  } catch {
+    return null;
+  }
+};
+
+test('HYG-5: абсолютный hooksPath на корневой чекаут — снят, и сказано что было', () => {
+  const { main, wt, gw } = repoWithWorktree();
+  const foreign = path.join(main, '.githooks');
+  gw('config', '--worktree', 'core.hooksPath', foreign);
+
+  const heal = healWorktreeHooksPath(wt);
+  assert.deepEqual(heal, { was: foreign, healed: true }, 'baseline: до HYG-5 гард только показывал FAIL');
+  assert.equal(wtHooksPath(gw), null, 'оверрайд worktree обязан исчезнуть');
+  assert.equal(gw('config', 'core.hooksPath'), '.githooks', 'общий конфиг не тронут, хуки — из своего чекаута');
+  assert.match(healNote(heal), /снят чужой core\.hooksPath/);
+  assert.ok(healNote(heal).includes(foreign), 'в сообщении — что именно сняли');
+  assert.equal(healNote(heal).split('\n').length, 1, 'одна строка');
+});
+
+test('HYG-5: относительный .githooks уровня worktree — не трогаем', () => {
+  const { wt, gw } = repoWithWorktree();
+  gw('config', '--worktree', 'core.hooksPath', '.githooks');
+  assert.equal(healWorktreeHooksPath(wt), null);
+  assert.equal(wtHooksPath(gw), '.githooks');
+});
+
+test('HYG-5: абсолютный путь внутри своего чекаута — не трогаем', () => {
+  const { wt, gw } = repoWithWorktree();
+  const own = path.join(wt, 'tools', 'hooks');
+  gw('config', '--worktree', 'core.hooksPath', own);
+  assert.equal(healWorktreeHooksPath(wt), null);
+  assert.equal(wtHooksPath(gw), own);
+});
+
+test('HYG-5: без extensions.worktreeConfig общий .git/config не трогаем', () => {
+  const root = path.join(sandbox, `plain-${++seq}`);
+  sandboxGit(['init', '-q', '-b', 'main', root]);
+  const g = sandboxGitIn(root);
+  const foreign = path.join(sandbox, 'elsewhere', '.githooks');
+  g('config', 'core.hooksPath', foreign);
+  assert.equal(healWorktreeHooksPath(root), null, '--worktree без расширения писал бы в общий конфиг');
+  assert.equal(g('config', 'core.hooksPath'), foreign);
+});
+
+test('HYG-5: хук SessionStart лечит и сообщает в systemMessage и контекст', () => {
+  const { main, wt, gw } = repoWithWorktree();
+  const foreign = path.join(main, '.githooks');
+  gw('config', '--worktree', 'core.hooksPath', foreign);
+
+  const { code, json } = runGuard(wt, { hook_event_name: 'SessionStart', cwd: wt });
+  assert.equal(code, 0);
+  assert.equal(wtHooksPath(gw), null);
+  assert.match(json?.systemMessage || '', /снят чужой core\.hooksPath/, 'действие над конфигом видно человеку');
+  assert.match(json?.hookSpecificOutput?.additionalContext || '', /снят чужой core\.hooksPath/);
+  assert.doesNotMatch(
+    json?.hookSpecificOutput?.additionalContext || '',
+    /\[FAIL\] hooksPath/,
+    'preflight гоняется после лечения и судит уже вылеченное дерево',
+  );
 });
