@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### HYG-5: SessionStart-гард сам снимает чужой core.hooksPath worktree (без бампа — только scripts/)
+
+- `scripts/session-guard.mjs`: `healWorktreeHooksPath()` до preflight — если `core.hooksPath` уровня worktree (`git config --worktree`) смотрит за пределы своего чекаута, снимает его `--unset-all` и сообщает одной строкой в `systemMessage` и контекст. Абсолютный путь на корень туда пишет десктоп-приложение Claude (`configureHooksPath`) при создании и переиспользовании worktree; выключить его нельзя. Относительный `.githooks`, путь внутри своего чекаута и общий `.git/config` (без `extensions.worktreeConfig`) не трогаются. После лечения кэш preflight не читается.
+- Второй слой прежний: `[FAIL] hooksPath` в preflight. Если приложение допишет путь уже после хука (гонка на rebind), его снимет следующий старт сессии.
+- Гард: 5 кейсов HYG-5 в `test/session-guard.test.js`. Мутация «лечение выключено» красит 2 из них. Проверка возвратом отказа на живом worktree: `[FAIL] hooksPath` → хук → `[OK] hooksPath (.githooks)`.
+
 ### UX-2f: тумблер «Закрытие листов свайпом» в Лаборатории (1.27.268)
 
 - `js/flags.js`: `sheet-gestures` в `LAB_FLAGS` — флаг включается с телефона без DevTools. Дефолт OFF не тронут.
