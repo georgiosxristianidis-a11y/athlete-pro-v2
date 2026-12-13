@@ -65,8 +65,12 @@ const ROOT_DOCS_ALLOWED = new Set([
  * Raised to 580 in its own PR (13.10), same reason a fourth time: main sat at
  * 529/530, one file of headroom, and ANL-2 (js/shared/orm-list.js + its test)
  * needs two. ~10% headroom, as before.
+ *
+ * Raised to 640 in its own PR (13.12, Gio), same reason a fifth time: main sat
+ * at 580/580, zero headroom, and upcoming PRs (flag-safety-harness +3,
+ * panda-video-atlas +10, ANL-M) add files. ~10% headroom, as before.
  */
-const MAX_TRACKED_FILES = 580;
+const MAX_TRACKED_FILES = 640;
 
 /** Binaries belong in assets/ (and only there). */
 const MAX_FILE_BYTES = 1024 * 1024;
