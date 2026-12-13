@@ -281,8 +281,8 @@ const DEFAULTS = {
   // UX-2f: нижние листы, подключённые через shared/sheet.js (сейчас меню упражнения),
   // закрываются свайпом вниз за ручку/шапку (80 px или бросок) и тапом по фону — тем же
   // close(), что и «назад». OFF — ручка декоративна, как раньше.
-  // Default OFF до поля Gio. Kill switch: Flags.setFlag('sheet-gestures', false)
-  'sheet-gestures': false,
+  // Default ON с 13.12 (решение Gio). Kill switch: Flags.setFlag('sheet-gestures', false)
+  'sheet-gestures': true,
   // ANL-HERO (Мокап 1 v2 из mockups-v2.html): премиальная шапка вкладки Stats —
   // степпер периода + быстрый переход к календарю, скульптурный Hero KPI с дельтой к
   // прошлому периоду, скользящий сегмент Все/Push/Pull/Legs на пружине, monotoneCubic

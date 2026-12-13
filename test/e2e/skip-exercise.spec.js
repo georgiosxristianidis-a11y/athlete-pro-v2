@@ -146,7 +146,8 @@ test.describe('UX-1f — «назад» закрывает лист', () => {
    снимается одна, следующий Back листает экран. Chromium — настоящий тач через
    CDP; у WebKit CDP нет — синтетические PointerEvent (логика) и computed
    touch-action зон: `none` на самом листе-скроллере убил бы прокрутку в Safari.
-   На main с включённым флагом красный: ручка декоративна. */
+   Флаг default ON с 13.12: основной набор идёт БЕЗ localStorage — проверяет
+   дефолт; kill switch ('0') — отдельным блоком ниже. */
 async function touchDrag(page, x, y0, y1, { steps = 8, stepMs = 0 } = {}) {
   const cdp = await page.context().newCDPSession(page);
   const pt = (y) => [{ x, y, id: 1 }];
@@ -168,7 +169,6 @@ test.describe('UX-2f — жесты листа', () => {
   test.use({ locale: 'en-US' });
 
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('ap-flag-sheet-gestures', '1'));
     await openApp(page);
     await startWorkout(page);
     await openMenu(page);
@@ -257,5 +257,32 @@ test.describe('UX-2f — жесты листа', () => {
       await page.waitForTimeout(400);
       await expect(menu(page)).toBeVisible();
     });
+  });
+});
+
+test.describe('UX-2f — kill switch sheet-gestures=0', () => {
+  test.use({ locale: 'en-US' });
+
+  test('флаг 0: ручка декоративна, свайп за ручку лист не закрывает', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ap-flag-sheet-gestures', '0'));
+    await openApp(page);
+    await startWorkout(page);
+    await openMenu(page);
+    await page.waitForFunction(() =>
+      document.querySelector('.modal-overlay .modal-sheet')?.getAnimations().every((a) => a.playState !== 'running')
+    );
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.modal-overlay .modal-handle')).touchAction)).not.toBe('none');
+    await page.evaluate(() => {
+      const h = document.querySelector('.modal-overlay .modal-handle');
+      const r = h.getBoundingClientRect();
+      const x = r.x + r.width / 2;
+      const ev = (type, y) =>
+        h.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, bubbles: true }));
+      ev('pointerdown', r.y);
+      for (let i = 1; i <= 6; i++) ev('pointermove', r.y + i * 20);
+      ev('pointerup', r.y + 120);
+    });
+    await page.waitForTimeout(400);
+    await expect(menu(page)).toBeVisible();
   });
 });
