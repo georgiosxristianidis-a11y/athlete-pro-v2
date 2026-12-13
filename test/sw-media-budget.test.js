@@ -129,7 +129,7 @@ function loadSw() {
     },
   };
   vm.createContext(context);
-  vm.runInContext(`${SW_SRC}\n;globalThis.__sw = { cacheWholeMedia, mediaCacheFirst, MEDIA_RE, precache };`, context);
+  vm.runInContext(`${SW_SRC}\n;globalThis.__sw = { cacheWholeMedia, mediaCacheFirst, rangeFromCached, MEDIA_RE, precache };`, context);
   return { api: context.__sw, puts, context };
 }
 
@@ -289,4 +289,47 @@ test('a genuinely partial 206 is not cached', async () => {
   api.cacheWholeMedia(res, new Request('https://athlete.pro/assets/panda-voice.mp4'));
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(puts.length, 0, 'caching 16 of 64 bytes would break playback offline');
+});
+
+/**
+ * P2 пост-ревью #747 (14.12): кеш-хит на Range-запрос раньше отдавал целый 200.
+ * Живой замер в Chromium: `<video preload="metadata">` на паузе из SW-кеша не
+ * доводил `currentTime = 10` до `seeked` (readyState 1), тот же файл из сети
+ * (206) — сразу. Атлас панды перематывается на loadedmetadata до play().
+ */
+test('a cached media hit answers Range with a 206 slice', async () => {
+  const { api, context } = loadSw();
+  const body = Uint8Array.from({ length: 100 }, (_, i) => i);
+  context.caches.match = async () =>
+    new Response(body, { status: 200, headers: { 'content-type': 'video/mp4' } });
+  const url = 'https://athlete.pro/assets/panda-v2/atlas/panda-atlas.mp4';
+  const clean = new Request(url);
+  const ask = (range) =>
+    api.mediaCacheFirst(new Request(url, range ? { headers: { range } } : {}), clean);
+
+  const mid = await ask('bytes=10-19');
+  assert.equal(mid.status, 206);
+  assert.equal(mid.headers.get('content-range'), 'bytes 10-19/100');
+  assert.equal(mid.headers.get('content-length'), '10');
+  assert.equal(mid.headers.get('accept-ranges'), 'bytes');
+  assert.equal(mid.headers.get('content-type'), 'video/mp4');
+  assert.deepEqual([...new Uint8Array(await mid.arrayBuffer())], [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+
+  const open = await ask('bytes=0-');
+  assert.equal(open.status, 206, 'a media element opens with bytes=0- — it must learn ranges work');
+  assert.equal(open.headers.get('content-range'), 'bytes 0-99/100');
+  assert.equal((await open.arrayBuffer()).byteLength, 100);
+
+  const suffix = await ask('bytes=-5');
+  assert.equal(suffix.headers.get('content-range'), 'bytes 95-99/100');
+
+  const clipped = await ask('bytes=90-500');
+  assert.equal(clipped.headers.get('content-range'), 'bytes 90-99/100');
+
+  const beyond = await ask('bytes=100-');
+  assert.equal(beyond.status, 416);
+  assert.equal(beyond.headers.get('content-range'), 'bytes */100');
+
+  assert.equal((await ask(null)).status, 200, 'no Range — the whole cached 200, as before');
+  assert.equal((await ask('bytes=0-1,5-6')).status, 200, 'multi-range is not served as a slice');
 });
