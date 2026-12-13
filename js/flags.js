@@ -337,6 +337,7 @@ export const LAB_FLAGS = Object.freeze([
   'core-ready-strip',
   'core-composer-dock',
   'core-on-device',
+  'sheet-gestures',
 ]);
 
 /**
