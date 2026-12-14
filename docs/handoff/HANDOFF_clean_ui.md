@@ -33,7 +33,7 @@ safe-area снизу. Blur разрешён только по whitelist `test/ai
 - **ГДЕ СТОП:** флаг OFF влит, e2e зелёный, поле Gio. Включение по умолчанию — отдельный PR.
 - **НЕ ТРОГАТЬ:** `analytics.weekly-chart.js`, данные `calendarDayMarkers`.
 
-**Статус 14.12 — сделано за флагом `cal-sheet` (OFF), 1.27.277:** `js/analytics.calendar.js`, e2e `cal-sheet.spec.js`. Осталось поле Gio (`NEXT_SESSION` п.16); включение по умолчанию — отдельный PR.
+**Статус 14.12 — сделано за флагом `cal-sheet` (OFF), 1.27.278:** Контраст листа на 375px снят пикселями: тёмная text-3 4.76:1, светлая поднята до text-2 (было 3.73, стало 5.97). `js/analytics.calendar.js`, e2e `cal-sheet.spec.js`. Осталось поле Gio (`NEXT_SESSION` п.16); включение по умолчанию — отдельный PR.
 
 ## PROF-S1 — настройки Профиля: вариант A + строки-значения
 
