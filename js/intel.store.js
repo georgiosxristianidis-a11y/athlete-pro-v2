@@ -154,6 +154,15 @@ const COACH_CLIENT_TIMEOUT_MS = 130000;
 let _memory = [];
 
 /**
+ * Read-only snapshot of in-tab coach dialogue memory so re-entering P.A.N.D.A. Core
+ * restores the chronological chat history instead of wiping it on load().
+ * @returns {Array<{ role: 'user'|'assistant', content: string }>}
+ */
+export function getCoachMemory() {
+  return _memory.map((m) => ({ role: m.role, content: m.content }));
+}
+
+/**
  * Обмен ложится в память, самый старый уходит. Ответ длиннее потолка схемы
  * обрезается: иначе следующий вопрос получил бы 400 за чужое сообщение.
  * @param {string} question
@@ -171,93 +180,132 @@ function _remember(question, answer) {
  * Поток ответа коуча. Текст отдаётся наружу кусками: рисует их view, здесь
  * только чтение сокета и разбор кадров SSE.
  *
- * @param {{ text: string, door?: 'intel'|'panel'|'workout', image?: string|null, onText?: (chunk: string, full: string) => void }} params
+ * @param {{ text: string, door?: 'intel'|'panel'|'workout', image?: string|null, onText?: (chunk: string, full: string) => void, signal?: AbortSignal | null }} params
  * @returns {Promise<string>} полный текст ответа
  */
-export async function streamCoachReply({ text, door = 'intel', image = null, onText }) {
+export async function streamCoachReply({ text, door = 'intel', image = null, onText, signal = null }) {
+  if (signal?.aborted) {
+    throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+  }
   // Счётчик установок (флаг 'usage-stats') — факт вопроса, ни байта самого вопроса.
   import('./usage.js').then(({ trackUsage }) => trackUsage('coach_message')).catch(() => {});
 
   const snapshot = await collectCoachSnapshot({ door });
+  if (signal?.aborted) {
+    throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+  }
   const question = text.slice(0, COACH_MAX_CONTENT_LEN);
 
   const ac = new AbortController();
-  const timeoutId = setTimeout(() => ac.abort(), COACH_CLIENT_TIMEOUT_MS);
+  let reader = /** @type {ReadableStreamDefaultReader<Uint8Array> | null} */ (null);
+  const onExternalAbort = () => {
+    ac.abort();
+    reader?.cancel?.().catch(() => {});
+  };
+  if (signal) {
+    if (signal.aborted) {
+      throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+    }
+    signal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    ac.abort();
+  }, COACH_CLIENT_TIMEOUT_MS);
   let response;
   try {
-    response = await safeFetch(
-      '/api/coach',
-      {
-        method: 'POST',
-        signal: ac.signal,
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Request-ID': globalThis.crypto?.randomUUID?.() || `ap-${Date.now()}`,
+    try {
+      response = await safeFetch(
+        '/api/coach',
+        {
+          method: 'POST',
+          signal: ac.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Request-ID': globalThis.crypto?.randomUUID?.() || `ap-${Date.now()}`,
+          },
+          body: JSON.stringify({
+            messages: [..._memory, { role: 'user', content: question }],
+            images: image ? [image] : [],
+            snapshot,
+            ...(await aiAuth()),
+            tone: await getTone(),
+          }),
         },
-        body: JSON.stringify({
-          messages: [..._memory, { role: 'user', content: question }],
-          images: image ? [image] : [],
-          snapshot,
-          ...(await aiAuth()),
-          tone: await getTone(),
-        }),
-      },
-      'ai'
-    );
-  } finally {
-    clearTimeout(timeoutId);
-  }
+        'ai'
+      );
+    } catch (fetchErr) {
+      if (timedOut && !signal?.aborted) {
+        throw new Error('Request timed out', { cause: fetchErr });
+      }
+      throw fetchErr;
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
-  if (!response.ok) {
-    const errJson = await response.json().catch(() => ({}));
-    throw Object.assign(new Error(errJson.error || `HTTP ${response.status}`), { status: response.status });
-  }
+    if (!response.ok) {
+      const errJson = await response.json().catch(() => ({}));
+      throw Object.assign(new Error(errJson.error || `HTTP ${response.status}`), { status: response.status });
+    }
 
-  const reader = response.body?.getReader();
-  const decoder = new TextDecoder();
-  let sseBuf = '';
-  let fullText = '';
+    reader = response.body?.getReader() ?? null;
+    const decoder = new TextDecoder();
+    let sseBuf = '';
+    let fullText = '';
 
-  if (reader) {
-    outer: while (true) {
-      const { done, value } = await reader.read();
-      if (done) {
-        if (sseBuf) {
-          const flushed = appendSseChunk(sseBuf, '\n');
-          sseBuf = '';
-          for (const line of flushed.lines) {
-            const ev = parseSseDataLine(line);
-            if (!ev) continue;
-            if (ev.done) break outer;
-            if (ev.error) throw new Error(ev.error);
-            if (ev.text) {
-              fullText += ev.text;
-              onText?.(ev.text, fullText);
+    if (reader) {
+      outer: while (true) {
+        if (signal?.aborted || ac.signal.aborted) {
+          if (timedOut && !signal?.aborted) throw new Error('Request timed out');
+          throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+        }
+        const { done, value } = await reader.read();
+        if (signal?.aborted || ac.signal.aborted) {
+          if (timedOut && !signal?.aborted) throw new Error('Request timed out');
+          throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+        }
+        if (done) {
+          if (sseBuf) {
+            const flushed = appendSseChunk(sseBuf, '\n');
+            sseBuf = '';
+            for (const line of flushed.lines) {
+              const ev = parseSseDataLine(line);
+              if (!ev) continue;
+              if (ev.done) break outer;
+              if (ev.error) throw new Error(ev.error);
+              if (ev.text) {
+                fullText += ev.text;
+                onText?.(ev.text, fullText);
+              }
             }
           }
+          break;
         }
-        break;
-      }
 
-      const { buffer, lines } = appendSseChunk(sseBuf, decoder.decode(value, { stream: true }));
-      sseBuf = buffer;
+        const { buffer, lines } = appendSseChunk(sseBuf, decoder.decode(value, { stream: true }));
+        sseBuf = buffer;
 
-      for (const line of lines) {
-        const ev = parseSseDataLine(line);
-        if (!ev) continue;
-        if (ev.done) break outer;
-        if (ev.error) throw new Error(ev.error);
-        if (ev.text) {
-          fullText += ev.text;
-          onText?.(ev.text, fullText);
+        for (const line of lines) {
+          const ev = parseSseDataLine(line);
+          if (!ev) continue;
+          if (ev.done) break outer;
+          if (ev.error) throw new Error(ev.error);
+          if (ev.text) {
+            fullText += ev.text;
+            onText?.(ev.text, fullText);
+          }
         }
       }
     }
-  }
 
-  // Пустой ответ в память не идёт: схема требует content ≥ 1 символа.
-  if (fullText) _remember(question, fullText);
-  return fullText;
+    // Пустой ответ в память не идёт: схема требует content ≥ 1 символа.
+    if (fullText) _remember(question, fullText);
+    return fullText;
+  } finally {
+    if (signal) signal.removeEventListener('abort', onExternalAbort);
+  }
 }
 
 /**

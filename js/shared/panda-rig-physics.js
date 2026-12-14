@@ -162,10 +162,12 @@ export function createRigPhysics(initialGaze = 0, initialSquint = 0) {
     whiskerRVel: 0,
     breathTime: 0,
     breath: 0,
+    breathBoost: 0,
     reduceMotion: false,
     autoBlink: true,
     lifeEnabled: true,
     idleGazeEnabled: true,
+    hoverLock: false,
     activeMood: BASE_MOOD,
     moodHoldSec: 0,
     moodQuietSec: 0,
@@ -223,12 +225,50 @@ export function triggerBlinkState(p) {
   p.blinkPhase = 0.001;
 }
 
-export function triggerSniffState(p, isDouble = false, intensity = 1.0) {
+export function triggerSniffState(p, isDouble = false, intensity = 0.26) {
   if (p.reduceMotion) return;
   p.sniffDouble = Boolean(isDouble);
   p.sniffDuration = isDouble ? 0.58 : 0.36;
-  p.sniffIntensity = clamp(Number(intensity) || 1.0, 0.25, 1.15);
+  p.sniffIntensity = clamp(Number(intensity) || 0.26, 0.18, 1.15);
   p.sniffPhase = 0.001;
+}
+
+/**
+ * Lock gaze while mouse hovers the orb so background idle saccades cannot steal it.
+ * @param {ReturnType<typeof createRigPhysics>} p
+ * @param {number} gaze signed [-1..1]
+ * @param {number} [squint] [0..1]
+ */
+export function setRigHoverLook(p, gaze, squint = 0.24) {
+  p.hoverLock = true;
+  p.targetGaze = clamp(Number(gaze) || 0, -1, 1);
+  p.targetSquint = clamp(Number(squint) || 0, 0, 1);
+  p.moodQuietSec = 0;
+  p.idlePauseSec = 0;
+  if (p.reduceMotion) snapToTargets(p);
+}
+
+/**
+ * Release hover lock and return eyes to center cleanly.
+ * @param {ReturnType<typeof createRigPhysics>} p
+ */
+export function clearRigHoverLook(p) {
+  p.hoverLock = false;
+  p.targetGaze = 0;
+  p.targetSquint = 0;
+  p.moodQuietSec = 0;
+  p.idlePauseSec = 0;
+  if (p.reduceMotion) snapToTargets(p);
+}
+
+/**
+ * Gentle breath pulse (used on T4 wake, tap micro-response, and live voice cadence).
+ * @param {ReturnType<typeof createRigPhysics>} p
+ * @param {number} [intensity]
+ */
+export function triggerBreathPulseState(p, intensity = 0.26) {
+  if (p.reduceMotion) return;
+  p.breathBoost = clamp(Number(intensity) || 0.26, 0.08, 1.2);
 }
 
 function snapToTargets(p) {
@@ -251,6 +291,7 @@ function snapToTargets(p) {
   p.whiskerR = 0;
   p.whiskerRVel = 0;
   p.breath = 0;
+  p.breathBoost = 0;
 }
 
 function evalSniffCurve(u, isDouble) {
@@ -283,7 +324,7 @@ function evalBreathCurve(sec) {
 }
 
 function stepIdleGaze(p, dt, rng) {
-  if (!p.idleGazeEnabled) return;
+  if (!p.idleGazeEnabled || p.hoverLock) return;
   if (p.moodHoldSec > 0) {
     p.moodHoldSec = Math.max(0, p.moodHoldSec - dt);
     if (p.moodHoldSec === 0 && p.activeMood !== BASE_MOOD) {
@@ -380,15 +421,21 @@ export function stepRigPhysics(p, dtSec, rng = Math.random) {
     p.sniff = 0;
   }
 
-  const wTargetL = p.sniff * 1.06 + p.smoothPtrX * 0.14;
-  const wTargetR = p.sniff * 0.94 - p.smoothPtrX * 0.14;
+  if (p.breathBoost > 0.005) {
+    p.breathBoost *= Math.exp(-3.4 * dt);
+  } else {
+    p.breathBoost = 0;
+  }
+
+  const wTargetL = p.sniff * 1.06 + p.smoothPtrX * 0.14 + p.breathBoost * 0.28;
+  const wTargetR = p.sniff * 0.94 - p.smoothPtrX * 0.14 + p.breathBoost * 0.24;
   let wLDone, wRDone;
   [p.whiskerL, p.whiskerLVel, wLDone] = stepSpring(p.whiskerL, p.whiskerLVel, wTargetL, 108, 10.6, dt);
   [p.whiskerR, p.whiskerRVel, wRDone] = stepSpring(p.whiskerR, p.whiskerRVel, wTargetR, 98, 10.0, dt);
 
   if (p.lifeEnabled) {
     p.breathTime += dt;
-    p.breath = evalBreathCurve(p.breathTime);
+    p.breath = Math.min(1.25, evalBreathCurve(p.breathTime) + p.breathBoost);
   } else {
     p.breath = 0;
   }

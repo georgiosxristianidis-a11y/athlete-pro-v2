@@ -490,7 +490,8 @@ test.describe('HYG-6 field tail — weekly report without network (intel local b
     });
 
     await page.context().setOffline(true);
-    await page.locator('.intel-module-card[data-action="intel:weekly"]').tap();
+    await page.waitForSelector('.intel-b1-cta', { timeout: 10000 });
+    await page.locator('.intel-b1-cta').tap();
 
     await expect(page.locator('#intel-local-mount .intel-local-insights li').first()).toBeVisible({
       timeout: 5000,
@@ -845,7 +846,9 @@ test.describe('LUMEN-3 — Core Biometrics 2.5D map default ON & kill switch', (
     await page.waitForSelector('#claude-fab', { timeout: 8000 });
     await page.locator('#claude-fab').dispatchEvent('click');
     await expect(page.locator('#s-intel')).toHaveClass(/active/, { timeout: 10000 });
-    await page.locator('.intel-module-card[data-action="intel:biometrics"]').tap();
+    await page.waitForSelector('.intel-seg-item[data-seg-key="biometrics"]', { timeout: 10000 });
+    await page.locator('.intel-seg-item[data-seg-key="biometrics"]').tap();
+    await page.locator('.intel-b1-cta').tap();
     const overlay = page.locator('.intel-radar-overlay');
     await expect(overlay).toBeVisible({ timeout: 8000 });
     return overlay;

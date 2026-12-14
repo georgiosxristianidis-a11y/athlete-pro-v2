@@ -356,6 +356,63 @@
      детей листа (белые карточки, почти чёрный текст) поверх вечно тёмного
      листа, контраст текста к фону около 1:1 на всех оверлеях. */
   --c-sheet: rgba(15, 15, 18, 0.75);
+
+  /* ── P.A.N.D.A. Core AIR ×2 (B1 + T4 · 60/30/10 + высокий контраст) ──
+     60% Obsidian (--c-bg / --c-bg-1) · 30% Cool Glass / White-Gray · 10% --c-accent.
+     Контраст плотного текста ≥ 10:1 (--c-air-text #e6e9f2 на #0c0c12 ≈ 16.1:1),
+     подписей ≥ 6:1 (--c-air-muted ≈ 10.3:1, --c-air-label ≈ 7.9:1). */
+  --c-air-text: #e6e9f2;
+  --c-air-muted: #b8bcc9;
+  --c-air-label: #9fa5b4;
+  --c-air-card: linear-gradient(180deg, #0e0e15 0%, #0a0a10 100%);
+  --c-air-pill: rgba(255, 255, 255, 0.065);
+  --c-air-pill-border: rgba(255, 255, 255, 0.14);
+  --c-air-thumb: rgba(255, 255, 255, 0.12);
+  --c-air-thumb-border: rgba(255, 255, 255, 0.22);
+  --c-air-specular: inset 0 1px 0 rgba(255, 255, 255, 0.085);
+  --c-air-orb-rim: rgba(255, 255, 255, 0.24);
+  --c-air-orb-rim-hi: rgba(255, 255, 255, 0.36);
+  --c-air-orb-halo: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(255, 255, 255, 0.028) 44%,
+    transparent 68%
+  );
+  --c-air-horizon: radial-gradient(
+    ellipse 62% 58% at 50% 42%,
+    rgba(255, 255, 255, 0.055) 0%,
+    rgba(255, 255, 255, 0.018) 42%,
+    transparent 68%
+  );
+  --c-air-aura-conic: conic-gradient(
+    from 0deg,
+    rgba(0, 230, 118, 0.72),
+    rgba(255, 255, 255, 0.52),
+    rgba(0, 230, 118, 0.42),
+    rgba(255, 255, 255, 0.28),
+    rgba(0, 230, 118, 0.72)
+  );
+  --c-air-spin-conic: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 220deg,
+    rgba(255, 255, 255, 0.65) 310deg,
+    #00e676 360deg
+  );
+  --c-air-zone-opt: linear-gradient(90deg, rgba(0, 230, 118, 0.45), rgba(0, 230, 118, 0.85));
+  --c-air-bar-fill: rgba(255, 255, 255, 0.84);
+  --c-air-cta-bg: #00e676;
+  --c-air-cta-text: #050507;
+  --c-air-delta-bg: rgba(0, 230, 118, 0.12);
+  --c-air-delta-border: rgba(0, 230, 118, 0.3);
+  --c-air-delta-text: #00e676;
+  --c-air-err-bg: rgba(255, 77, 136, 0.09);
+  --c-air-err-border: rgba(255, 77, 136, 0.28);
+  --c-air-err-title: #ff85ad;
+  --c-air-shimmer: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+  --fs-air-kpi: 42px;
+  --fs-air-body: 14.5px;
+  --fs-air-caption: 12px;
 }
 
 /* ── Section 1.2: LIGHT THEME ─────────────────────────
@@ -454,6 +511,58 @@
     0 0 0 1px rgba(0, 0, 0, 0.05), 0 1px 1px rgba(0, 0, 0, 0.05),
     0 2px 2px rgba(0, 0, 0, 0.05), 0 4px 4px rgba(0, 0, 0, 0.05),
     0 8px 8px rgba(0, 0, 0, 0.05), 0 16px 16px rgba(0, 0, 0, 0.05);
+
+  /* P.A.N.D.A. Core AIR ×2 Daylight — контраст ≥ 10:1 (текст #11131a ≈ 16.9:1),
+     подписи ≥ 6:1 (--c-air-muted ≈ 10.1:1, --c-air-label ≈ 7.8:1). */
+  --c-air-text: #11131a;
+  --c-air-muted: #383c47;
+  --c-air-label: #484d5b;
+  --c-air-card: linear-gradient(180deg, #ffffff 0%, #f5f6fa 100%);
+  --c-air-pill: rgba(10, 12, 20, 0.055);
+  --c-air-pill-border: rgba(10, 12, 20, 0.15);
+  --c-air-thumb: #ffffff;
+  --c-air-thumb-border: rgba(10, 12, 20, 0.18);
+  --c-air-specular: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --c-air-orb-rim: rgba(10, 12, 20, 0.22);
+  --c-air-orb-rim-hi: rgba(10, 12, 20, 0.36);
+  --c-air-orb-halo: radial-gradient(
+    circle,
+    rgba(10, 12, 20, 0.08) 0%,
+    rgba(10, 12, 20, 0.024) 44%,
+    transparent 68%
+  );
+  --c-air-horizon: radial-gradient(
+    ellipse 62% 58% at 50% 42%,
+    rgba(10, 12, 20, 0.045) 0%,
+    rgba(10, 12, 20, 0.014) 42%,
+    transparent 68%
+  );
+  --c-air-aura-conic: conic-gradient(
+    from 0deg,
+    rgba(0, 135, 74, 0.72),
+    rgba(10, 12, 20, 0.22),
+    rgba(0, 135, 74, 0.45),
+    rgba(10, 12, 20, 0.14),
+    rgba(0, 135, 74, 0.72)
+  );
+  --c-air-spin-conic: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 220deg,
+    rgba(10, 12, 20, 0.45) 310deg,
+    #00874a 360deg
+  );
+  --c-air-zone-opt: linear-gradient(90deg, rgba(0, 135, 74, 0.5), rgba(0, 135, 74, 0.88));
+  --c-air-bar-fill: #272a33;
+  --c-air-cta-bg: #006d3b;
+  --c-air-cta-text: #ffffff;
+  --c-air-delta-bg: rgba(0, 135, 74, 0.11);
+  --c-air-delta-border: rgba(0, 135, 74, 0.28);
+  --c-air-delta-text: #006b3a;
+  --c-air-err-bg: rgba(194, 24, 91, 0.07);
+  --c-air-err-border: rgba(194, 24, 91, 0.28);
+  --c-air-err-title: #9f1239;
+  --c-air-shimmer: linear-gradient(90deg, transparent, rgba(10, 12, 20, 0.09), transparent);
 }
 
 /* Dynamic Island остаётся тёмной в обеих темах — это осознанно: айфоновский
@@ -952,6 +1061,39 @@
 ::view-transition-new(root) {
   animation-duration: 0.3s;
   animation-timing-function: var(--ease-std);
+}
+
+/* T4 Quiet Focus Pull (s-intel): compositor-only recede & calm spring rise */
+.screen.is-t4-recede {
+  transform: scale(0.96);
+  opacity: 0;
+  transition: transform 0.28s var(--ease-out), opacity 0.24s var(--ease-out);
+}
+@keyframes t4-sheet-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes t4-fade-reduced {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.screen.is-t4-enter {
+  animation: t4-sheet-enter 0.34s var(--ease-spring-1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen.is-t4-recede {
+    transform: none;
+    transition: opacity 0.12s linear;
+  }
+  .screen.is-t4-enter {
+    animation: t4-fade-reduced 0.12s linear both;
+  }
 }
 
 /* ── Section 3: Shared Component — Modals ─────────────── */

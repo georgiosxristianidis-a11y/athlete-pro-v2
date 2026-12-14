@@ -121,7 +121,11 @@ export function openJournal(status, renderLogs) {
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) closeJournal();
   });
-  paintStatusPill(document.getElementById('intel-logs-status-pill'), status);
+  paintStatusPill(
+    /** @type {HTMLElement|null} */ (overlay.querySelector('.intel-logs-status')) ||
+      document.getElementById('intel-logs-status-pill'),
+    status
+  );
   renderLogs();
 }
 

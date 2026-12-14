@@ -5,6 +5,7 @@ import {
   IntelStore,
   probeKeyState,
   streamCoachReply,
+  getCoachMemory,
   getAutoSpeech,
   synthesizeSpeech,
   fetchWeeklyReport,
@@ -14,6 +15,7 @@ import {
   isCoachLocal,
   localCoachInsights,
 } from './intel.store.js';
+import { getEngine } from './ai-settings.store.js';
 import { Heatmap } from './claude.store.js';
 import { fatiguePercent } from './shared/coach-snapshot.js';
 import { esc, haptic } from './shared/utils.js';
@@ -22,6 +24,8 @@ import { toUserMessage } from './shared/errors-ui.js';
 import { getLang, isRu, t, tri } from './locale.store.js';
 import { flag } from './flags.js';
 import * as Dock from './intel.dock.js';
+import * as IntelAir from './intel.air.js';
+import { mountB1Hero } from './intel.air-hero.js';
 import { on, onChange, onKeydown } from './events.js';
 import { openAiSettings, closeAiSettings } from './ai-settings.view.js';
 import { startVoiceWave, stopVoiceWave } from './intel.voice-wave.js';
@@ -42,7 +46,7 @@ on('intel:toggleLogs', (el) => {
 on('intel:openJournal', () => window.IntelView.openJournal());
 on('intel:closeJournal', () => window.IntelView.closeJournal());
 on('intel:camera', () => window.IntelView.handleCamera());
-on('intel:submit', () => window.IntelView.submit());
+on('intel:submit', () => (window.IntelView.isBusy?.() ? window.IntelView.stopStream?.() : window.IntelView.submit()));
 on('intel:weekly', () => window.IntelView.generateWeekly());
 on('intel:createWorkout', () => window.IntelView.createWorkout());
 on('intel:analyzeStats', () => window.IntelView.analyzeStats());
@@ -60,11 +64,11 @@ on('intel:saveSettings', () => closeAiSettings());
 on('intel:saveActionCard', (el) => window.IntelView.saveActionCard(el));
 on('intel:closeOverlay', (el) => {
   const o = document.getElementById(el.dataset.overlay);
-  if (o) { teardownBiometricOverlay(o); o.remove(); }
+  if (o) { teardownBiometricOverlay(o); o.remove(); IntelAir.resumeCoreRig(); }
 });
 onChange('intel:fileSelected', (el, e) => window.IntelView.onFileSelected(e));
 onKeydown('intel:submitEnter', (el, e) => {
-  if (e.key === 'Enter') window.IntelView.submit();
+  if (e.key === 'Enter' && !window.IntelView.isBusy?.()) window.IntelView.submit();
 });
 // Пилюля лога — не <button> (внутри неё заголовок и лента), поэтому клавиатуру
 // ей приходится выдавать руками: role="button" без Enter/Space — ловушка для скринридера.
@@ -85,8 +89,12 @@ export const IntelView = (() => {
   let _hasValidKey = false;
   /** @type {string} */
   let _keySource = 'offline';
+  /** @type {string} */
+  let _engine = 'anthropic';
   /** Вопрос с другой двери, ждёт отрисовки экрана (CORE-5). @type {string|null} */
   let _asked = null;
+  /** Активный AbortController стрима для кнопки «Стоп». @type {AbortController|null} */
+  let _activeAbort = null;
 
   /**
    * Строки экрана. Язык — только через isRu()/getLang() (правило i18n проекта):
@@ -259,6 +267,7 @@ export const IntelView = (() => {
     }
 
     await _checkApiKey();
+    _engine = await getEngine().catch(() => 'anthropic');
     const L = _copy();
 
     // Флаг 'core-photo-generate' (CORE-S): «ГЕНЕРАЦИЯ» и всё, что ведёт фото к
@@ -302,24 +311,33 @@ export const IntelView = (() => {
     // из-под пальца с каждой репликой. Пилюля статуса уходит из потока в лист
     // журнала (иконка в шапке). OFF — разметка побитно прежняя.
     const dock = flag('core-composer-dock');
+    const airB1 = !dock && !flag('core-ready-strip');
+    _abortStream();
+    IntelAir.teardownCoreRig();
+    screen.classList.toggle('intel-screen--air', airB1);
+    screen.classList.remove('is-chat-mode');
     document.getElementById(Dock.JOURNAL_ID)?.remove();
     const modulesGrid = Dock.modulesGridHtml(L, generateCard);
     const logsPill = Dock.logsPillHtml(L, IntelStore.getStatus());
     const journalButton = dock ? Dock.journalButtonHtml(L) : '';
     const journalTpl = dock ? Dock.journalTplHtml(L) : '';
+    const headerJournalBtn = journalButton || Dock.journalButtonHtml(L);
 
     screen.innerHTML = `
       <header class="intel-header">
-        <div>
-          <h1 class="intel-title">P.A.N.D.A. Core</h1>
-          <div class="intel-sub">
-            <span class="ai-indicator ${b.dot}"></span>
-            <span class="intel-key-state ${b.cls}">${esc(b.text)}</span>
-            <span class="intel-sub-sep">·</span>
-            <span id="intel-status-text" class="intel-status-text">${esc(IntelStore.getStatus())}</span>
+        <div class="intel-header-left">
+          ${IntelAir.compactOrbHtml()}
+          <div class="intel-brand-col">
+            <h1 class="intel-title">P.A.N.D.A. Core</h1>
+            <div class="intel-sub ${onDevice ? 'is-device-sub' : 'is-legacy-sub'}">
+              <span class="ai-indicator ${b.dot}"></span>
+              <span class="intel-key-state ${b.cls}">${esc(b.text)}</span>
+              <span class="intel-sub-sep">·</span>
+              <span id="intel-status-text" class="intel-status-text">${esc(IntelStore.getStatus())}</span>
+            </div>
           </div>
         </div>
-        <div class="intel-header-actions">${journalButton}
+        <div class="intel-header-actions">${headerJournalBtn}
           <button class="intel-btn-close" data-action="intel:openSettings" aria-label="${L.settings}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
               <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -332,7 +350,7 @@ export const IntelView = (() => {
       <div class="intel-body">
         <div id="intel-readiness-mount"></div>
         ${local ? '<div id="intel-local-mount"></div>' : ''}
-        <div id="intel-feedback-feed"></div>
+        <div id="intel-feedback-feed" class="intel-feed"></div>
 
         ${visionPreviewWrap}
         ${localBanner}
@@ -347,8 +365,11 @@ export const IntelView = (() => {
           ${cameraButton}
           <input type="text" id="intel-input" class="intel-cmd-input" placeholder="${photoGen ? L.input : L.inputText}" data-keydown="intel:submitEnter" autocomplete="off" spellcheck="false">
           <button class="intel-btn-icon intel-btn-send" id="intel-btn-send" data-action="intel:submit" aria-label="${L.send}">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+            <svg class="intel-icon-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
               <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+            <svg class="intel-icon-stop" viewBox="0 0 24 24" fill="currentColor" width="13" height="13" aria-hidden="true">
+              <rect x="4" y="4" width="16" height="16" rx="3"/>
             </svg>
             ${_waveHtml()}
           </button>
@@ -359,13 +380,17 @@ export const IntelView = (() => {
     `;
 
     renderLogs();
+    IntelAir.ensureJournalTemplate(screen, L);
     _listen();
     _renderReadinessWidget();
     if (local) _renderLocalInsights();
     if (onDevice) renderOnDevice(document.getElementById('intel-device-muscles'));
-    // Разметку экрана load() пересобирает целиком, а запрос мог остаться в
-    // полёте (ушёл с экрана и вернулся) — иначе кнопка выглядит свободной,
-    // но submit() молча выходит по флагу.
+    IntelAir.restoreChatHistory(
+      document.getElementById('intel-feedback-feed'),
+      getCoachMemory(),
+      _buildWorkoutCard,
+      IntelAir.sourceLabel(local, _engine)
+    );
     _setBusy(_streaming);
 
     // Вопрос ложится в поле ввода: если прошлый ответ ещё идёт, submit()
@@ -388,10 +413,10 @@ export const IntelView = (() => {
   }
 
   function renderLogs() {
-    const container = document.getElementById('intel-logs-container');
-    if (!container) return;
+    const containers = document.querySelectorAll('[id="intel-logs-container"]');
+    if (!containers.length) return;
     const logs = IntelStore.getLogs();
-    container.innerHTML = logs
+    const markup = logs
       .map(
         (l) => `
       <div class="intel-log-entry">
@@ -402,7 +427,10 @@ export const IntelView = (() => {
     `
       )
       .join('');
-    container.scrollTop = 0;
+    for (const container of containers) {
+      container.innerHTML = markup;
+      container.scrollTop = 0;
+    }
   }
 
   function _listen() {
@@ -418,7 +446,9 @@ export const IntelView = (() => {
       const el = document.getElementById('intel-status-text');
       if (el) el.textContent = statusText;
 
-      Dock.paintStatusPill(document.getElementById('intel-logs-status-pill'), statusText);
+      document.querySelectorAll('.intel-logs-status').forEach((pill) => {
+        Dock.paintStatusPill(/** @type {HTMLElement} */ (pill), statusText);
+      });
     });
   }
 
@@ -505,11 +535,21 @@ export const IntelView = (() => {
 
   function _setBusy(on) {
     _streaming = on;
+    IntelAir.setCoreThinking(on);
     const btn = /** @type {HTMLButtonElement|null} */ (document.getElementById('intel-btn-send'));
     if (!btn) return;
     btn.classList.toggle('is-busy', on);
-    btn.disabled = on;
+    btn.classList.toggle('is-stop', on);
+    btn.disabled = false;
     btn.setAttribute('aria-busy', String(on));
+    btn.setAttribute('aria-label', on ? IntelAir.airCopy().stop : _copy().send);
+  }
+
+  function _abortStream() {
+    if (!_activeAbort) return;
+    haptic(6);
+    _activeAbort.abort();
+    _activeAbort = null;
   }
 
   /** Перерисовка ответа целиком: форматтер чистый, дешевле держать одну ветку кода. */
@@ -525,56 +565,78 @@ export const IntelView = (() => {
     anchor.insertAdjacentHTML('beforeend', _typingHtml(L));
   }
 
-  async function submit() {
-    if (_streaming) return;
+  let _submitting = false;
+
+  async function submit(overrideText = '', opts = {}) {
+    if (_streaming || _submitting) return;
+    _submitting = true;
+    try {
     const input = /** @type {HTMLInputElement} */ (document.getElementById('intel-input'));
-    if (!input || (!input.value.trim() && !_pendingImage)) return;
+    const directText = typeof overrideText === 'string' ? overrideText.trim() : '';
+    const rawVal = directText || input?.value.trim() || '';
+    const incomingImage = opts.retryImage !== undefined ? opts.retryImage : _pendingImage;
+    if (!rawVal && !incomingImage) return;
 
     // CORE-8 + P0-AI-CONSENT: ИИ выключен — шторка; «Включить ИИ» → load() шлёт вопрос, иначе локально.
     if (await aiConsentDoor('chat')) {
-      _asked = input.value;
+      _asked = rawVal;
       return load();
     }
     if (isCoachLocal()) {
-      IntelStore.addLog('USER', input.value.trim());
-      input.value = '';
+      IntelStore.addLog('USER', rawVal);
+      if (input) input.value = '';
+      const feed = document.getElementById('intel-feedback-feed');
+      if (rawVal && feed) {
+        IntelAir.setChatMode(true);
+        IntelAir.appendUserBubble(feed, rawVal);
+      }
       await _renderLocalInsights({ focus: true });
+      IntelAir.scrollFeedSmart(true);
       return;
     }
 
-    const text = input.value.trim() || 'Analyze this photo';
-    const image = _pendingImage;
+    const text = rawVal || 'Analyze this photo';
+    const image = incomingImage;
 
     IntelStore.addLog('USER', text);
     if (image) IntelStore.addLog('SYS', 'Attaching vision packet...');
 
-    input.value = '';
-    _pendingImage = null;
+    if (input) input.value = '';
+    if (opts.retryImage === undefined) _pendingImage = null;
     const previewWrap = document.getElementById('intel-vision-preview-wrap');
     if (previewWrap) previewWrap.innerHTML = '';
 
     IntelStore.setStatus('AI SCANNING...');
 
     const L = _copy();
+    const airL = IntelAir.airCopy();
+    const srcText = IntelAir.sourceLabel(false, _engine);
     const feedbackFeed = document.getElementById('intel-feedback-feed');
+    IntelAir.setChatMode(true);
+    const userEl = IntelAir.appendUserBubble(feedbackFeed, text);
+
     const feedbackEl = document.createElement('div');
-    feedbackEl.className = 'intel-feedback';
+    feedbackEl.className = 'intel-feedback intel-msg-coach';
     feedbackEl.innerHTML = `
-      <div class="intel-feedback-head">
-        <div class="intel-feedback-label">${L.feedback}</div>
-        <span class="intel-voice-slot"></span>
-        <button class="intel-btn-icon intel-feedback-speak" title="${L.speak}" aria-label="${L.speak}" data-action="intel:playAudio">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-          </svg>
-        </button>
-      </div>
       <div class="intel-feedback-text">
         ${_skeletonHtml(L)}
       </div>
+      <div class="intel-msg-footer">
+        <span class="intel-msg-source">${esc(srcText)} · ${IntelAir.nowTimeStr()}</span>
+        <span class="intel-voice-slot"></span>
+        <button type="button" class="intel-msg-speak intel-feedback-speak" title="${L.speak}" aria-label="${L.speak}" data-action="intel:playAudio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <span>${esc(airL.speak)}</span>
+        </button>
+      </div>
     `;
-    feedbackFeed?.prepend(feedbackEl);
+    feedbackFeed?.appendChild(feedbackEl);
+    IntelAir.scrollFeedSmart(true);
     const feedbackText = feedbackEl.querySelector('.intel-feedback-text');
+    const ac = new AbortController();
+    _activeAbort = ac;
     _setBusy(true);
 
     try {
@@ -582,57 +644,62 @@ export const IntelView = (() => {
       const fullText = await streamCoachReply({
         text,
         image,
+        signal: ac.signal,
         onText: (_chunk, full) => {
-          // Тычок — один, на первом токене. Вибрация на КАЖДЫЙ чанк
-          // (так было раньше) — это сотни вызовов navigator.vibrate
-          // за ответ, и каждый из них синхронный.
           if (firstToken) {
             haptic(2);
             firstToken = false;
+            IntelAir.setCoreThinking(false);
           }
           if (feedbackText) _renderStream(feedbackText, full, L, true);
+          IntelAir.scrollFeedSmart(false);
         },
       });
 
-      // Хвостовые точки снимаем вместе с последней перерисовкой.
       if (feedbackText) {
         if (fullText.trim()) {
           _renderStream(feedbackText, fullText, L, false);
-          // Сырой поток непустой, а видимое тело пустое: типичный случай —
-          // ответ целиком сидел в <thinking> и форматтер его снял. Без этой
-          // проверки карточка оставалась пустой, а L.empty не показывался.
           const body = feedbackText.querySelector('.intel-md-body');
           if (body && !body.textContent.trim()) feedbackText.textContent = L.empty;
         } else {
-          // Пустой поток оставлял скелетон крутиться вечно — до HUD-2 это был
-          // единственный сценарий, где экран не выходил из ожидания.
           feedbackText.textContent = L.empty;
         }
       }
+      IntelAir.scrollFeedSmart(false);
 
       IntelStore.addLog('AI', 'Insight received.');
       IntelStore.setStatus('SYSTEM STANDBY');
 
-      // Auto-Speech. Волна идёт в слот ЭТОЙ карточки: лента растёт сверху,
-      // и общий поиск по экрану нашёл бы слот соседней реплики.
       const autoSpeech = await getAutoSpeech();
       if (autoSpeech && feedbackText) {
         const textToSpeak = feedbackText.innerText.trim();
         if (textToSpeak) speakText(textToSpeak, feedbackEl.querySelector('.intel-voice-slot'));
       }
     } catch (err) {
-      console.error(err);
-      IntelStore.addLog('ERROR', err?.message || 'Connection failed');
-      IntelStore.setStatus('ERROR');
-      // Классификацию (401/429/500/офлайн) и локализацию уже делает toUserMessage —
-      // второй набор строк рядом с ним разошёлся бы с ним на первой же правке.
-      feedbackEl.classList.add('is-error');
-      const label = feedbackEl.querySelector('.intel-feedback-label');
-      if (label) label.textContent = L.failed;
-      feedbackEl.querySelector('.intel-feedback-speak')?.remove();
-      if (feedbackText) feedbackText.textContent = toUserMessage(err);
+      if (err?.name === 'AbortError') {
+        IntelStore.addLog('SYS', 'Stream stopped by user.');
+        IntelStore.setStatus('SYSTEM STANDBY');
+        if (feedbackText) IntelAir.renderStoppedNotice(feedbackEl, feedbackText);
+      } else {
+        console.error(err);
+        IntelStore.addLog('ERROR', err?.message || 'Connection failed');
+        IntelStore.setStatus('ERROR');
+        if (feedbackText) {
+          IntelAir.renderErrorCard(feedbackEl, feedbackText, toUserMessage(err), () => {
+            if (_streaming || _submitting) return;
+            feedbackEl.remove();
+            userEl?.remove();
+            submit(text, { retryImage: image });
+          });
+        }
+      }
+      IntelAir.scrollFeedSmart(false);
     } finally {
+      _activeAbort = null;
       _setBusy(false);
+    }
+    } finally {
+      _submitting = false;
     }
   }
 
@@ -678,6 +745,7 @@ export const IntelView = (() => {
       const release = () => {
         _isSpeaking = false;
         stopVoiceWave();
+        IntelAir.setCoreVoiceLevel(0);
         if (audioUrl) {
           URL.revokeObjectURL(audioUrl);
           audioUrl = '';
@@ -686,19 +754,13 @@ export const IntelView = (() => {
       audio.onended = release;
       audio.onerror = release;
 
-      /* Волну ЖДЁМ, хотя она всего лишь картинка. `createMediaElementSource` уводит
-         элемент из колонок в граф, и делать это на УЖЕ играющем элементе — та самая
-         мина, ради которой заведена VOICE-1: WebKit на таком переключении регулярно
-         теряет вывод. Безопасный порядок один: сперва граф, потом play().
-         Ожидание ограничено потолком внутри `startVoiceWave` (ATTACH_TIMEOUT_MS):
-         на заблокированном автоплее `ctx.resume()` не резолвится до жеста, и
-         безусловный await подвесил бы речь вместе с `_isSpeaking` навсегда. */
-      await startVoiceWave(audio, slot ?? _voiceSlot());
+      await startVoiceWave(audio, slot ?? _voiceSlot(), { onLevel: IntelAir.setCoreVoiceLevel });
       await audio.play();
     } catch (err) {
       IntelStore.addLog('ERROR', 'Voice synthesis failed');
       _isSpeaking = false;
       stopVoiceWave();
+      IntelAir.setCoreVoiceLevel(0);
       if (audioUrl) URL.revokeObjectURL(audioUrl);
     }
   }
@@ -720,7 +782,7 @@ export const IntelView = (() => {
 
       const overlay = _renderReportOverlay(report);
       speakText(
-        `Твой прогресс за неделю: ${report.score} баллов. ${report.summary}`,
+        IntelAir.formatWeeklySpeech(report.score, report.summary),
         overlay.querySelector('.intel-voice-slot')
       );
     } catch (err) {
@@ -866,7 +928,8 @@ export const IntelView = (() => {
       const heatmap = fatiguePercent(fatigueScores);
       clearInterval(logInterval);
 
-      const renderLegacy = () => { overlay.innerHTML = _buildBiometricReport(readinessData, heatmap, text, L); };
+      const renderLegacy = () => { IntelAir.resumeCoreRig(); overlay.innerHTML = _buildBiometricReport(readinessData, heatmap, text, L); };
+      if (flag('muscle-lumen')) IntelAir.pauseCoreRig();
       if (flag('muscle-lumen')) mountBiometricLumenHud(overlay, { readinessData, rawScores: fatigueScores, heatmap, text, L, onFallback: renderLegacy });
       else renderLegacy();
       haptic(50);
@@ -975,12 +1038,28 @@ export const IntelView = (() => {
    * `intel.engine.js`, что считает ACWR/монотонность/тренд для остального
    * ядра. Модель эти числа больше не видит и не придумывает.
    */
+  function _handleB1Action(key) {
+    if (key === 'summary') return generateWeekly();
+    if (key === 'biometrics') return checkBiometrics();
+    if (key === 'analyze') return analyzeStats();
+    if (key === 'generate') {
+      if (flag('core-photo-generate')) return createWorkout();
+      return submit(IntelAir.airCopy().planPrompt);
+    }
+  }
+
   async function _renderReadinessWidget() {
     const mount = document.getElementById('intel-readiness-mount');
     if (!mount) return;
     try {
       const data = await fetchReadiness();
       mount.innerHTML = flag('core-ready-strip') ? (await import('./intel.ready-strip.js')).buildReadyStrip(data) : _buildReadinessWidget(data); // CORE-02
+      if (!flag('core-ready-strip')) {
+        await mountB1Hero(mount, data, {
+          showB1Controls: !flag('core-composer-dock'),
+          onAction: _handleB1Action,
+        });
+      }
     } catch (err) {
       // Пустая история/сбой IDB — не повод ронять экран, просто нет виджета.
       mount.innerHTML = '';
@@ -988,94 +1067,22 @@ export const IntelView = (() => {
   }
 
   /**
+   * Initial SSR/fallback shell for B1 AIR Hero (hydrated via IntelAir.mountB1Hero).
+   * Preserves CORE-6 / INTEL-2b contract: no numeric score when confidence === 'none',
+   * all parts read directly from fetchReadiness().
    * @param {import('./intel.engine.js').Readiness} data
    */
   function _buildReadinessWidget(data) {
     const clamp = (n) => Math.max(0, Math.min(100, Number.isFinite(+n) ? Math.round(+n) : 0));
-    const getColor = (val) => {
-      if (val >= 90) return 'var(--c-accent)'; // Green (Отлично)
-      if (val >= 70) return 'var(--c-warning)'; // Yellow (Хорошо)
-      if (val >= 50) return '#f97316'; // Orange (Удовлетворительно)
-      return 'var(--c-red)'; // Red (Внимание)
-    };
-
-    // INTEL-2b: меньше MIN_DATA.parts живых слагаемых — index === null,
-    // confidence 'none'. Число здесь честнее не рисовать вообще, чем врать
-    // нулём или серединой шкалы.
     if (data?.confidence === 'none' || data?.index === null || data?.index === undefined) {
-      return `
-        <div class="intel-readiness-widget animate-in" style="background:rgba(139,92,246,0.03); border:1px solid rgba(139,92,246,0.1); border-radius:24px; padding:var(--sp-3); margin:var(--sp-2) 0;">
-          <div style="font-size:var(--fs-3); font-weight:var(--fw-md); color:var(--c-text-1); margin-bottom:var(--sp-1);">${tri('Индекс готовности', 'Readiness index', 'Δείκτης ετοιμότητας')}</div>
-          <div style="font-size:var(--fs-2); color:var(--c-text-3);">${tri('Недостаточно данных — история тренировок ещё копится.', 'Not enough data yet — your workout history is still building.', 'Δεν υπάρχουν αρκετά δεδομένα — το ιστορικό προπονήσεων χτίζεται ακόμα.')}</div>
-        </div>
-      `;
+      return `<div class="intel-readiness-widget is-empty">${tri('Недостаточно данных — история тренировок ещё копится.', 'Not enough data yet — your workout history is still building.', 'Δεν υπάρχουν αρκετά δεδομένα — το ιστορικό προπονήσεων χτίζεται ακόμα.')}</div>`;
     }
-
-    const hbar = (val, label) => {
-      if (val === null || val === undefined) {
-        return `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--sp-1-5);">
-          <div style="font-size:var(--fs-2); font-weight:var(--fw-md); color:var(--c-text-2);">${label}</div>
-          <div style="font-size:var(--fs-2); color:var(--c-text-3);">${tri('нет данных', 'no data', 'χωρίς δεδομένα')}</div>
-        </div>`;
-      }
-      const v = clamp(val);
-      const c = getColor(v);
-      return `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--sp-1-5);">
-          <div style="font-size:var(--fs-2); font-weight:var(--fw-md); color:var(--c-text-2);">${label}</div>
-          <div style="display:flex; align-items:center; gap:var(--sp-1); width:55%;">
-            <div style="flex:1; height:6px; background:var(--c-surface-h); border-radius:3px; overflow:hidden;">
-              <div style="width:100%; height:100%; background:${c}; border-radius:3px; transform:translateX(${v - 100}%); transition: transform 1s ease-out;"></div>
-            </div>
-            <span style="font-size:var(--fs-2); font-weight:var(--fw-black); color:${c}; width:28px; text-align:right;">${v}</span>
-          </div>
-        </div>
-      `;
-    };
-
     const index = clamp(data.index);
-    const cns = clamp(data.cns);
-    const mainColor = getColor(index);
-    const indexLabel =
-      index >= 90 ? tri('отлично', 'excellent', 'άριστα')
-        : index >= 70 ? tri('хорошо', 'good', 'καλά')
-          : index >= 50 ? tri('удовл', 'fair', 'μέτρια')
-            : tri('внимание', 'caution', 'προσοχή');
-    const lowNote = data.confidence === 'low' ? tri(' · мало истории', ' · little history', ' · λίγο ιστορικό') : '';
-
-    return `
-      <div class="intel-readiness-widget animate-in" style="background:rgba(139,92,246,0.03); border:1px solid rgba(139,92,246,0.1); border-radius:24px; padding:var(--sp-3); margin:var(--sp-2) 0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--sp-3);">
-          <div style="font-size:var(--fs-3); font-weight:var(--fw-md); color:var(--c-text-1);">${tri('Индекс готовности', 'Readiness index', 'Δείκτης ετοιμότητας')}</div>
-        </div>
-
-        <div style="display:flex; align-items:flex-end; gap:var(--sp-2); margin-bottom:var(--sp-4);">
-          <div style="font-size:var(--fs-6); font-weight:var(--fw-black); color:${mainColor}; line-height:1; font-family:'Instrument Sans', sans-serif;">${index}</div>
-          <div style="flex:1; padding-bottom:var(--sp-1);">
-            <div style="height:6px; background:var(--c-border-h); border-radius:3px; overflow:hidden;">
-              <div style="height:100%; width:100%; background:${mainColor}; border-radius:3px; transform:translateX(${index - 100}%); transition: transform 1s ease-out;"></div>
-            </div>
-            <div style="font-size:var(--fs-2); color:var(--c-text-3); margin-top:var(--sp-1); text-transform:uppercase; font-weight:var(--fw-bold);">${indexLabel}${lowNote}</div>
-          </div>
-        </div>
-
-        <div style="margin-bottom:var(--sp-4);">
-          ${hbar(data.parts?.recovery, tri('Восстановление', 'Recovery', 'Αποκατάσταση'))}
-          ${hbar(data.parts?.acwr, tri('Нагрузка ACWR', 'ACWR load', 'Φορτίο ACWR'))}
-          ${hbar(data.parts?.monotony, tri('Монотонность', 'Monotony', 'Μονοτονία'))}
-          ${hbar(data.parts?.trend, tri('Тренд нагрузки', 'Load trend', 'Τάση φορτίου'))}
-        </div>
-
-        <div style="border-top:1px solid var(--c-border); padding-top:var(--sp-3); display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:var(--fs-1); font-weight:var(--fw-black); letter-spacing:0.1em; color:var(--c-text-3); text-transform:uppercase;">${tri('ЦНС', 'CNS', 'ΚΝΣ')}</span>
-          <div style="display:flex; align-items:center; gap:var(--sp-1);">
-            <div style="width:40px; height:4px; background:var(--c-border-h); border-radius:2px; overflow:hidden;"><div style="width:100%; height:100%; background:var(--c-red); border-radius:2px; transform:translateX(${cns - 100}%); transition: transform 1s ease-out;"></div></div>
-            <span style="font-size:var(--fs-2); font-weight:var(--fw-bold); color:var(--c-red);">${cns}%</span>
-          </div>
-        </div>
-      </div>
-    `;
+    const rec = data.parts?.recovery == null ? '' : clamp(data.parts?.recovery);
+    const acwr = data.parts?.acwr == null ? '' : clamp(data.parts?.acwr);
+    const mono = data.parts?.monotony == null ? '' : clamp(data.parts?.monotony);
+    const trend = data.parts?.trend == null ? '' : clamp(data.parts?.trend);
+    return `<div class="intel-readiness-widget" data-index="${index}" data-recovery="${rec}" data-acwr="${acwr}" data-monotony="${mono}" data-trend="${trend}"></div>`;
   }
   function playAudio(btn) {
     const container = btn.closest('.intel-feedback');
@@ -1146,6 +1153,9 @@ export const IntelView = (() => {
   return {
     load,
     ask,
+    openWith: (opts) => IntelAir.setPendingOpenOpts(opts),
+    isBusy: () => _streaming || _submitting,
+    stopStream: _abortStream,
     handleCamera,
     openJournal,
     closeJournal,

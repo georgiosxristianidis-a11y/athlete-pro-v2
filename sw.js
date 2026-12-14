@@ -5,7 +5,7 @@
    by short-circuiting all /api/* requests with 503.
 ════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'athlete-pro-v121-e49c76da';
+const CACHE_NAME = 'athlete-pro-v121-6481f0da';
 
 /* ── Two-phase precache (card PRECACHE-1) ──
    ASSETS — бут-замыкание: то, что index.html просит сам на холодном старте
@@ -97,12 +97,15 @@ const ASSETS_WARM = [
   '/js/analytics.weekly-chart.js',
   '/js/body-stats.core.js',
   '/js/body-stats.js',
+  '/js/claude.peek.js',
   '/js/claude.view.js',
   '/js/coach-snapshot.store.js',
   '/js/db/progression-cache.js',
   '/js/features/pip.js',
   '/js/features/wake-lock.js',
   '/js/insights.engine.js',
+  '/js/intel.air-hero.js',
+  '/js/intel.air.js',
   '/js/intel.dock.js',
   '/js/intel.engine.js',
   '/js/intel.on-device.js',
