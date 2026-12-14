@@ -22,6 +22,7 @@ import { fmtDate, fmtWeight } from './shared/format.js';
 import { html, raw, haptic } from './shared/utils.js';
 import { getLang, t, tri } from './locale.store.js';
 import { on } from './events.js';
+import { flag } from './flags.js';
 
 const SVG_W = 342;
 const PLOT_L = 34;
@@ -208,7 +209,7 @@ function _ensureSkeleton(mount) {
             <button
               type="button"
               class="an-hero-cal-btn"
-              data-action="analytics:heroCal"
+              data-action="${flag('cal-sheet') ? 'analytics:openCal' : 'analytics:heroCal'}"
               aria-label="${tri('К календарю', 'Jump to calendar', 'Μετάβαση στο ημερολόγιο')}"
             >
               <svg

@@ -57,6 +57,13 @@ import { pplColor, pplColorAlpha, isPplType } from './shared/ppl-color.js';
 
 on('analytics:calPrev', () => calPrev());
 on('analytics:calNext', () => calNext());
+/** Модуль листа календаря (флаг `cal-sheet`), грузится по первому тапу. */
+let _calSheet = null;
+on('analytics:openCal', async () => {
+  _calSheet = await import('./analytics.calendar.js');
+  haptic(6);
+  _calSheet.openCalendarSheet(refreshCalendar);
+});
 on('analytics:startFirst', () => window.Nav.go('s-train', { force: true }));
 on('analytics:periodMenu', () => _openPeriodSheet());
 on('analytics:openExercise', (el) => {
@@ -111,6 +118,7 @@ export async function load() {
         <div class="screen-title">${t('analytics.title')}</div>
         <div class="screen-sub">${t('analytics.sub')}</div>
       </div>
+      ${flag('cal-sheet') ? `<button class="btn-preset an-cal-btn" id="an-cal-btn" data-action="analytics:openCal" aria-label="${tri('Календарь', 'Calendar', 'Ημερολόγιο')}" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="16" height="16" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="4"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button>` : ''}
       <button class="btn-preset an-period-btn" id="an-period-btn" data-action="analytics:periodMenu"
               aria-label="${t('analytics.period_title')}">
         <span id="an-period-label">${t(PERIOD_LABEL_KEY[_period])}</span>
@@ -163,7 +171,7 @@ export async function load() {
       </div>
 
       <!-- ── Monthly Calendar ── -->
-      <div class="chart-card stagger-item" style="padding:var(--sp-2); margin-top:var(--sp-4); animation-delay: 0.12s;">
+      <div class="chart-card stagger-item" id="an-legacy-cal" style="padding:var(--sp-2); margin-top:var(--sp-4); animation-delay: 0.12s;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: var(--sp-2);">
           <div>
             <div id="cal-month-label" style="font-size:var(--fs-3); font-weight:var(--fw-bold); color:var(--c-text-1);">Month Year</div>
@@ -216,6 +224,10 @@ export async function load() {
   }
 
   _workoutsCache = workouts;
+  if (flag('cal-sheet')) {
+    document.getElementById('an-legacy-cal').hidden = true;
+    document.getElementById('an-cal-btn').hidden = false;
+  }
   if (flag('stats-premium-header')) {
     const legacyHdr = document.getElementById('an-legacy-header');
     const legacyChips = document.getElementById('an-legacy-chips');
@@ -489,6 +501,11 @@ export function calDayClick(year, month, day, existingType, existingId, hasSets 
  * @returns {Promise<void>}
  */
 export async function refreshCalendar() {
+  // cal-sheet: открытый лист обновляется первым — и тогда, когда экран под ним стал пустым.
+  if (_calSheet) {
+    CalState.workouts = await fetchWorkoutsOnly();
+    _calSheet.redrawCalendarSheet();
+  }
   if (!document.getElementById('cal-card')) return load();
   const workouts = await fetchWorkoutsOnly();
   if (!workouts.length) return load(); // последнюю запись убрали — нужен пустой экран

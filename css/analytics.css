@@ -1269,3 +1269,12 @@
   border-radius: var(--r-xs);
   border: 1px solid var(--c-border);
 }
+
+/* ── ANL-CAL-SHEET: календарь в листе (флаг cal-sheet) ── */
+.an-cal-btn { margin-left: auto; margin-right: var(--sp-1); }
+.modal-sheet.cal-sheet { box-shadow: inset 0 1px 0 var(--c-border-h), var(--elev-3); }
+.cal-sheet-actions { display: flex; gap: var(--sp-1); }
+.cal-sheet .cal-cell { background: transparent; }
+.cal-sheet .cal-num { font-size: var(--fs-2); color: var(--c-text-3); }
+.cal-sheet .has-workout .cal-num { color: var(--c-text-1); }
+.cal-sheet .cal-cell.cal-today { box-shadow: 0 0 0 1px var(--c-text-3); }

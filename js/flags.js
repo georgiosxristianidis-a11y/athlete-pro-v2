@@ -290,6 +290,10 @@ const DEFAULTS = {
   // OFF — шапка и чипы Stats побитно прежние, модуль не грузится. Default OFF до поля Gio.
   // Kill switch: Flags.setFlag('stats-premium-header', false)
   'stats-premium-header': false,
+  // ANL-CAL-SHEET: календарь Stats свёрнут — иконка в шапке открывает сетку в нижнем
+  // листе (js/analytics.calendar.js). OFF — карточка календаря на экране, как раньше.
+  // Default OFF до поля Gio. Kill switch: Flags.setFlag('cal-sheet', false)
+  'cal-sheet': false,
   // PANDA-RIG-FAB: 2.5D-риг глаз, век, носа и усов в FAB (js/shared/panda-rig.js)
   // с idle-саккадами влево-вправо, морганием и WebGL-микродвижением (fallback Canvas 2D).
   // При panda-renderer === 'auto' перекрывает видео-маскота; OFF — легаси побитно.
@@ -351,6 +355,7 @@ export const LAB_FLAGS = Object.freeze([
   'core-on-device',
   'sheet-gestures',
   'stats-premium-header',
+  'cal-sheet',
   'panda-rig-fab',
 ]);
 
