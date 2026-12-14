@@ -1083,7 +1083,7 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
-.screen.is-t4-enter {
+.screen.active.is-t4-enter {
   animation: t4-sheet-enter 0.34s var(--ease-spring-1) both;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1091,7 +1091,7 @@
     transform: none;
     transition: opacity 0.12s linear;
   }
-  .screen.is-t4-enter {
+  .screen.active.is-t4-enter {
     animation: t4-fade-reduced 0.12s linear both;
   }
 }

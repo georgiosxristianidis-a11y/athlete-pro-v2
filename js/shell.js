@@ -57,7 +57,9 @@ async function go(id, opts = {}) {
     const isT4Intel = id === 's-intel' || prevId === 's-intel';
     const prev = document.getElementById(prevId);
     if (prev) {
-      prev.classList.remove('active');
+      // is-t4-enter снимать при уходе: её анимация с fill:both держит opacity 1,
+      // и ушедший Core остаётся виден поверх следующего экрана.
+      prev.classList.remove('active', 'is-t4-enter');
       prev.classList.add('out');
       if (id === 's-intel') prev.classList.add('is-t4-recede');
       else prev.classList.remove('is-t4-recede');
