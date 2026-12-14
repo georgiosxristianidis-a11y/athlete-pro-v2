@@ -6,6 +6,16 @@ import { getLang, tri } from '../locale.store.js';
  * @param {string|null|undefined} str 
  * @returns {string}
  */
+/**
+ * AUD-C02: фото аватара приходит из импорта бэкапа и облака, а уходит в
+ * `style="… url('…')"` — пропускаем только base64 картинки, которую пишет сам
+ * загрузчик (athlete-room.js). Кавычка, скобка или чужая схема → null.
+ * @param {unknown} v
+ * @returns {string|null}
+ */
+export const safeImageDataUrl = (v) =>
+  typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v) ? v : null;
+
 export const esc = (str) => {
   if (str == null) return '';
   return String(str)

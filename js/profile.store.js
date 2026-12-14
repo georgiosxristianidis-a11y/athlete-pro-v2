@@ -15,7 +15,7 @@
 
 import { DB } from './db.js';
 import { K_LAST_EXPORT } from './db/backup.js';
-import { setHapticPref } from './shared/utils.js';
+import { setHapticPref, safeImageDataUrl } from './shared/utils.js';
 import { flag } from './flags.js';
 
 const KEYS = {
@@ -394,7 +394,7 @@ export async function getAvatarAppearance() {
     DB.Settings.get('avatar-color', '0'),
     DB.Settings.get('avatar-ring', AVATAR_RING_DEFAULT),
   ]);
-  return { photo, colorIdx: parseInt(colorIdxRaw) || 0, ringId: normalizeAvatarRing(ringRaw) };
+  return { photo: safeImageDataUrl(photo), colorIdx: parseInt(colorIdxRaw) || 0, ringId: normalizeAvatarRing(ringRaw) };
 }
 
 /** Записать цвет кольца. Неизвестный id пишется как дефолт, а не как мусор.

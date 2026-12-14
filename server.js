@@ -37,6 +37,7 @@ app.use(helmet({
       workerSrc: ["'self'"],
       mediaSrc: ["'self'", "blob:"],
       objectSrc: ["'none'"],
+      formAction: ["'self'"], // AUD-C02: внедрённая <form> не уводит ввод на чужой origin
       // Required for http:// LAN access from the phone: helmet's default
       // upgrade-insecure-requests forces https on subresources and breaks
       // every asset load on http://192.168.x.x:3001.
