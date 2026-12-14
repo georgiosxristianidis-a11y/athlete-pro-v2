@@ -98,7 +98,7 @@ export async function mountB1Hero(mount, data, opts) {
 
   const fallbackImg = document.createElement('img');
   fallbackImg.className = 'intel-orb-fallback';
-  fallbackImg.src = 'assets/panda-rig/face-1x1-cutout.webp';
+  fallbackImg.src = 'assets/panda-rig/face-1x1-rest.webp';
   fallbackImg.alt = '';
   fallbackImg.setAttribute('aria-hidden', 'true');
   orbMedia.appendChild(fallbackImg);
