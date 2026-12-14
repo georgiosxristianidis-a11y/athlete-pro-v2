@@ -33,9 +33,7 @@ safe-area снизу. Blur разрешён только по whitelist `test/ai
 - **ГДЕ СТОП:** флаг OFF влит, e2e зелёный, поле Gio. Включение по умолчанию — отдельный PR.
 - **НЕ ТРОГАТЬ:** `analytics.weekly-chart.js`, данные `calendarDayMarkers`.
 
-**Статус 14.12 — код в ветке `claude/anl-cal-sheet` (ворктри `.claude/worktrees/anl-cal-sheet`), 1.27.277, `npm test` 2439/0. Не запушено.**
-Осталось: e2e (тап по иконке → лист → день → picker → «назад» ×2; то же с `stats-premium-header`; «Открыть в журнале» из листа),
-скриншот 375px в превью, контраст `--c-text-3` на стекле листа ≥4.5, строка поля в `NEXT_SESSION` (при ON чек ANL-A1/A2 «скролл на месте» заменяется), PR.
+**Статус 14.12 — сделано за флагом `cal-sheet` (OFF), 1.27.277:** `js/analytics.calendar.js`, e2e `cal-sheet.spec.js`. Осталось поле Gio (`NEXT_SESSION` п.16); включение по умолчанию — отдельный PR.
 
 ## PROF-S1 — настройки Профиля: вариант A + строки-значения
 
