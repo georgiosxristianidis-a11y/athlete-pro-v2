@@ -40,6 +40,8 @@ export const LAB_DICT = {
     'lab.reset_sub': 'Clears every flag and variant override back to release defaults. Also works via ?flags=reset',
     'lab.reset_btn': 'Reset all flags',
     'lab.reset_done': 'All flags reset to defaults',
+    'lab.settings-calm': 'Calm settings',
+    'lab.settings-calm_sub': 'Neutral icons; language and units open a sheet',
   },
   ru: {
     'lab.core-ready-strip': 'Core: полоса готовности',
@@ -67,6 +69,8 @@ export const LAB_DICT = {
     'lab.reset_sub': 'Возвращает все тумблеры и варианты к дефолтам релиза. Работает и по URL ?flags=reset',
     'lab.reset_btn': 'Сбросить все флаги',
     'lab.reset_done': 'Все флаги сброшены в дефолт',
+    'lab.settings-calm': 'Спокойные настройки',
+    'lab.settings-calm_sub': 'Нейтральные иконки; язык и единицы — листом выбора',
   },
   el: {
     'lab.core-ready-strip': 'Core: λωρίδα ετοιμότητας',
@@ -94,6 +98,8 @@ export const LAB_DICT = {
     'lab.reset_sub': 'Επαναφέρει όλες τις σημαίες και παραλλαγές στις προεπιλογές. Δουλεύει και με ?flags=reset',
     'lab.reset_btn': 'Επαναφορά σημαιών',
     'lab.reset_done': 'Όλες οι σημαίες επανήλθαν στις προεπιλογές',
+    'lab.settings-calm': 'Ήρεμες ρυθμίσεις',
+    'lab.settings-calm_sub': 'Ουδέτερα εικονίδια· γλώσσα και μονάδες σε φύλλο',
   },
 };
 
