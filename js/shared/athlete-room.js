@@ -5,7 +5,7 @@ import { mapOneRMs, powerTotal } from './lift-map.js';
 import { mergeOneRMs, oneRMsFromHistory, effectiveExperienceYears } from './exercise-records.js';
 import { renderLiftBars } from '../profile.view/lift-bars.js';
 import { loadProfile, updateProfile, updateWeightAndHeight, computeAge } from '../profile.store.js';
-import { esc, haptic, dobSelectsHtml, readDobFromSelects } from './utils.js';
+import { esc, haptic, dobSelectsHtml, readDobFromSelects, safeImageDataUrl } from './utils.js';
 import { shakeField } from './field-shake.js';
 import { initSegPill, syncSegPill } from '../ui/seg-pill.js';
 import { getLang, tri } from '../locale.store.js';
@@ -293,7 +293,7 @@ async function _buildContext() {
       DB.Settings.get('avatar-frame', '0'),
       loadProfile().catch(() => null),
       DB.Metrics.latest().catch(() => null),
-      DB.Settings.get('athlete-photo', null),
+      DB.Settings.get('athlete-photo', null).then(safeImageDataUrl),
     ]);
 
   let profile = profileStored;
@@ -905,7 +905,7 @@ export const AthleteRoom = (() => {
     if (!btn || (flag('avatar-ring') && initHeaderRing(btn, AVATAR_COLORS))) return; // AVA-1
     const [colorIdx, photo, customName, profile] = await Promise.all([
       DB.Settings.get('avatar-color', '0'),
-      DB.Settings.get('athlete-photo', null),
+      DB.Settings.get('athlete-photo', null).then(safeImageDataUrl),
       DB.Settings.get('athlete-name', ''),
       loadProfile(),
     ]);
