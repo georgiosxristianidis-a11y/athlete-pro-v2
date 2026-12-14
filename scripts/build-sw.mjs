@@ -63,6 +63,10 @@ const ANATOMY_ASSET_RE = /\/assets\/anatomy-(?:atlas\.webp|sdf\.png)$/i;
 // default 'auto'). Runtime-cached on first real switch without spending OFFLINE_BUDGET_BYTES.
 const PANDA_V2_ASSET_RE = /\/assets\/panda-v2\//i;
 
+// PANDA 2.5D Rig FAB assets (behind Lab flag 'panda-rig-fab', default false).
+// Runtime-cached via cacheFirst on first mount without spending OFFLINE_BUDGET_BYTES.
+const PANDA_RIG_ASSET_RE = /\/assets\/panda-rig\//i;
+
 /**
  * The precache manifest as web paths, exactly as it lands in ASSETS.
  * Exported because the staleness guard (test/sw-cache-name.test.js, card O-8)
@@ -86,7 +90,8 @@ export function collectAssets(root = process.cwd()) {
     .filter(f => !FONT_SUBSET_RE.test(f))
     .filter(f => !LAZY_LOCALE_RE.test(f))
     .filter(f => !ANATOMY_ASSET_RE.test(f))
-    .filter(f => !PANDA_V2_ASSET_RE.test(f));
+    .filter(f => !PANDA_V2_ASSET_RE.test(f))
+    .filter(f => !PANDA_RIG_ASSET_RE.test(f));
 }
 
 /**
