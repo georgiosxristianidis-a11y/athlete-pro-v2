@@ -3,9 +3,9 @@
  * mascot-host.js — единый хост рендера FAB-маскота P.A.N.D.A.
  *
  * Архитектурные контракты:
- *  1) Строго ленивый `import()` для `./panda-video.js`, `./panda-mood.js` и
- *     `./panda-atlas.js` — нулевое влияние на boot-граф (`test/boot-graph.test.js`).
- *  2) Error Boundary (`try / catch`): любая ошибка инициализации видео/мимики/атласа
+ *  1) Строго ленивый `import()` для `./panda-video.js`, `./panda-mood.js`,
+ *     `./panda-atlas.js` и `./panda-rig.js` — нулевое влияние на boot-граф (`test/boot-graph.test.js`).
+ *  2) Error Boundary (`try / catch`): любая ошибка инициализации видео/мимики/атласа/рига
  *     откатывает FAB на безопасный SVG и прячет кнопку звука, не ломая экран.
  *  3) Ни одного `innerHTML`: все SVG и `<video>` строятся через DOM API
  *     (`createElementNS` / `createElement` / `replaceChildren`), `preload`
@@ -19,15 +19,24 @@ let _errorLogged = false;
 
 /**
  * Единая точка вычисления активного рендера FAB-маскота.
- * При `'auto'` побитно повторяет прежнюю матрицу `fab-video` + `panda-moods`.
- * @param {{ renderer?: string, fabVideo?: boolean, pandaMoods?: boolean }} [opts]
- * @returns {'svg'|'video-linear'|'video-moods'|'video-atlas'}
+ * При `'auto'` при включённом `panda-rig-fab` возвращает `'rig-25d'`,
+ * иначе побитно повторяет прежнюю матрицу `fab-video` + `panda-moods`.
+ * @param {{ renderer?: string, pandaRig?: boolean, fabVideo?: boolean, pandaMoods?: boolean }} [opts]
+ * @returns {'svg'|'video-linear'|'video-moods'|'video-atlas'|'rig-25d'}
  */
 export function resolvePandaRenderer(opts = {}) {
   const raw = opts.renderer ?? variant('panda-renderer');
-  if (raw === 'svg' || raw === 'video-linear' || raw === 'video-moods' || raw === 'video-atlas') {
+  if (
+    raw === 'svg' ||
+    raw === 'video-linear' ||
+    raw === 'video-moods' ||
+    raw === 'video-atlas' ||
+    raw === 'rig-25d'
+  ) {
     return raw;
   }
+  const rigOn = opts.pandaRig ?? flag('panda-rig-fab');
+  if (rigOn) return 'rig-25d';
   const videoOn = opts.fabVideo ?? flag('fab-video');
   if (!videoOn) return 'svg';
   const moodsOn = opts.pandaMoods ?? flag('panda-moods');
@@ -153,14 +162,16 @@ function _fallbackToSvg(container, fab, contentEl, engine) {
  * @param {Element|null} fab
  * @param {Element|null} contentEl
  * @param {{
- *   mode?: 'svg'|'video-linear'|'video-moods'|'video-atlas',
+ *   mode?: 'svg'|'video-linear'|'video-moods'|'video-atlas'|'rig-25d',
  *   engine?: string,
  *   loadVideo?: () => Promise<{ PANDA_VIDEO_SRC: string, PANDA_POSTER_SRC: string, initPandaVideo: Function }>,
  *   loadMood?: () => Promise<{ attachMood: Function }>,
  *   loadAtlas?: () => Promise<{ attachPandaAtlas: Function, loadPandaAtlasManifest: Function }>,
  *   loadManifest?: () => Promise<any>,
+ *   loadRig?: () => Promise<{ attachPandaRig: Function, loadRigAssets: Function }>,
+ *   loadRigAssets?: () => Promise<any>,
  * }} [opts]
- * @returns {Promise<{ mode: 'svg'|'video-linear'|'video-moods'|'video-atlas', fallback: boolean, error?: unknown }>}
+ * @returns {Promise<{ mode: 'svg'|'video-linear'|'video-moods'|'video-atlas'|'rig-25d', fallback: boolean, error?: unknown }>}
  */
 export async function mountFabMascot(container, fab, contentEl, opts = {}) {
   const mode = opts.mode ?? resolvePandaRenderer();
@@ -174,6 +185,29 @@ export async function mountFabMascot(container, fab, contentEl, opts = {}) {
   }
 
   try {
+    if (mode === 'rig-25d') {
+      const loadRig = opts.loadRig ?? (() => import('./panda-rig.js'));
+      const rigMod = await loadRig();
+      const assets = opts.loadRigAssets
+        ? await opts.loadRigAssets()
+        : await rigMod.loadRigAssets();
+      if (container && container.isConnected === false) {
+        return { mode: 'svg', fallback: false };
+      }
+      if (contentEl) contentEl.replaceChildren();
+      fab?.classList?.add('video-mode');
+      const sndBtn = /** @type {HTMLElement|null} */ (container?.querySelector?.('.fab-sound-btn') ?? null);
+      if (sndBtn) sndBtn.hidden = true;
+
+      const ctrl = rigMod.attachPandaRig(/** @type {HTMLElement} */ (container || contentEl), assets, {
+        stageContainer: /** @type {HTMLElement} */ (contentEl || container),
+      });
+      if (container && typeof ctrl?.destroy === 'function') {
+        /** @type {any} */ (container)._mascotDestroy = () => ctrl.destroy();
+      }
+      return { mode: 'rig-25d', fallback: false };
+    }
+
     if (mode === 'video-atlas') {
       const loadAtlas = opts.loadAtlas ?? (() => import('./panda-atlas.js'));
       const atlasMod = await loadAtlas();
@@ -244,7 +278,8 @@ export function syncFabEngineVisual(fab, engine) {
   if (!fab) return 'noop';
   fab.classList.toggle('gemini-mode', engine === 'gemini');
   const hasVideo = Boolean(fab.querySelector('#claude-fab-video'));
-  if (hasVideo || resolvePandaRenderer() !== 'svg') {
+  const hasRig = Boolean(fab.querySelector('.panda-rig-canvas'));
+  if (hasVideo || hasRig || resolvePandaRenderer() !== 'svg') {
     return 'video-preserved';
   }
   const content = fab.querySelector('.fab-content');

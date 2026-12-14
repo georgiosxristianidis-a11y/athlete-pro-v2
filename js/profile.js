@@ -437,7 +437,12 @@ export const Profile = (() => {
         .then((r) => r.active?.postMessage({ type: 'sw-cache-first', on: next }))
         .catch(() => {});
     }
-    Toast.show(t('lab.restart'), 'success');
+    if (name === 'panda-rig-fab') {
+      haptic(10);
+      await _rebuildFab();
+    } else {
+      Toast.show(t('lab.restart'), 'success');
+    }
     // Настройки тоже: часть карточек там рисуется за лаб-флагом (gym-equipment).
     _refreshSettings();
     _syncLabRow(name);

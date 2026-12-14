@@ -290,6 +290,11 @@ const DEFAULTS = {
   // OFF — шапка и чипы Stats побитно прежние, модуль не грузится. Default OFF до поля Gio.
   // Kill switch: Flags.setFlag('stats-premium-header', false)
   'stats-premium-header': false,
+  // PANDA-RIG-FAB: 2.5D-риг глаз, век, носа и усов в FAB (js/shared/panda-rig.js)
+  // с idle-саккадами влево-вправо, морганием и WebGL-микродвижением (fallback Canvas 2D).
+  // При panda-renderer === 'auto' перекрывает видео-маскота; OFF — легаси побитно.
+  // Default OFF до поля Gio. Kill switch: Flags.setFlag('panda-rig-fab', false)
+  'panda-rig-fab': false,
 };
 
 /** @param {string} name @returns {boolean} */
@@ -346,6 +351,7 @@ export const LAB_FLAGS = Object.freeze([
   'core-on-device',
   'sheet-gestures',
   'stats-premium-header',
+  'panda-rig-fab',
 ]);
 
 /**

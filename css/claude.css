@@ -172,11 +172,22 @@
   opacity: 0;
   transition: none;
 }
+/* ── PANDA 2.5D eye/eyelid/nose/whisker rig (flag 'panda-rig-fab') ── */
+.panda-rig-canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .fab-video {
     transform: none !important;
     will-change: auto;
   }
+}
+.fab-sound-btn[hidden] {
+  display: none;
 }
 .fab-sound-btn {
   position: absolute;
