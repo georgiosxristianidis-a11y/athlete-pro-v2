@@ -25,7 +25,7 @@
 13. PLATE-2 — `plate-toy`: тап по грифу, отскок 7 px, вибро 8 мс
 14. Развилки и мокапы, флаг `muscles-ui` — `HANDOFF_data_logic.md` § Развилки Gio
 15. SWAP-1b — `swap-quick`: полоса замены на карточке, зал, узкий экран
-16. ANL-A1/A2, `cal-sheet` — календарь на телефоне: тап по дню, «Вернуть», «назад»
+16. ANL-A1/A2, `cal-sheet` — календарь: тап по дню, «Вернуть», «назад»
 17. CORE-02/03 — `core-ready-strip`, `core-composer-dock`: Core
 18. HINT-1 — `exercise-hint`: подсказка техники, зал; вычитать el
 
@@ -37,7 +37,7 @@
 3. Хвост HOME-1: `insights.engine._computeStreak` в днях — решение Gio
 4. **`GEAR-1`** к коду; **`HOME-4` (флаг `burst-events`) и волна MOTION — косметика, `HANDOFF_motion_pro.md`
 5. `HANDOFF_analytics_audit`: `ANL-A3…A11`; § ANL-M — Neon за `muscle-sets`, ревью LEAD; начинать с M0
-6. **Clean UI** — `HANDOFF_clean_ui.md`: ANL-CAL-SHEET (влит OFF, ждёт поля) → PROF-S1; I18N-1…4 (аудит 14.12), развилка языка ИИ за Gio
+6. **Clean UI** — `HANDOFF_clean_ui.md`: ANL-CAL-SHEET (OFF, поле) → PROF-S1; I18N-1…4 (аудит 14.12), развилка языка ИИ за Gio
 
 **После `LAUNCH-10`:** `USAGE-4`, `BOOT-2`/`BOOT-3`, `PROG-0`.
 
