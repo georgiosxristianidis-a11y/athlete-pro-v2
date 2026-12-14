@@ -13,6 +13,7 @@ import { OneRM } from './onerm.js';
 import { Metrics } from './metrics.js';
 import { Settings } from './settings.js';
 import { PlannedWorkouts } from './planned.js';
+import { encryptAsync } from '../shared/cryptoClient.js';
 import { isSecretKey, stripSecrets } from '../shared/sync-secrets.js';
 
 /**
@@ -35,6 +36,9 @@ export const LOCAL_BACKUP_KEYS = Object.freeze([
   'ap-theme',
   'ap-bodystats',
 ]);
+
+/** Единственный формат файла, который умеет читать import(). */
+export const BACKUP_VERSION = 1;
 
 /** Cap a single localStorage value so a hostile file cannot fill the origin. */
 const LOCAL_VALUE_MAX = 512 * 1024;
@@ -93,7 +97,7 @@ export const Backup = {
     ]);
     return JSON.stringify(
       {
-        version: 1,
+        version: BACKUP_VERSION,
         exportedAt: new Date().toISOString(),
         workouts,
         orm,
@@ -121,6 +125,11 @@ export const Backup = {
     // Structural Validation Guard
     if (!data || typeof data !== 'object') throw new Error('Invalid backup format');
     if (!Array.isArray(data.workouts)) throw new Error('Missing workouts array');
+    // AUD-C04: формат известен только v1. Файл без поля — старый экспорт (v1);
+    // любая другая версия — файл будущего формата, его поля здесь не понять.
+    if ('version' in data && data.version !== BACKUP_VERSION) {
+      throw new Error(`Unsupported backup version: ${String(data.version).slice(0, 20)}`);
+    }
 
     // Validate core data integrity
     const validWorkouts = data.workouts.filter((w) => w && w.type && Array.isArray(w.exercises));
@@ -162,6 +171,22 @@ export const Backup = {
       o.value = SANE(o.value);
     });
 
+    // AUD-C04: вес/рост — PII, Metrics.save хранит их только шифром (_encrypted/_iv).
+    // Экспорт отдаёт расшифрованные записи, поэтому шифруем здесь, ДО транзакции:
+    // await внутри неё закрыл бы её как неактивную.
+    const encMetrics = await Promise.all(
+      validMetrics.map(async (m) => {
+        const height = SANE(Number(m.height));
+        const payload = { weight: m.weight, height, bmi: SANE(Number(m.bmi)) };
+        const c = await encryptAsync(payload);
+        const ts = Number.isFinite(Number(m.timestamp)) ? Number(m.timestamp) : 0;
+        /** @type {Record<string, unknown>} */
+        const entry = { _encrypted: c.encrypted, _iv: c.iv, timestamp: ts > 0 ? ts : Date.now() };
+        if (m.id != null) entry.id = m.id;
+        return entry;
+      })
+    );
+
     // One transaction across stores. Await-then-put on separate txs can
     // auto-close (inactive) or resolve onsuccess before commit — WebKit then
     // serves the previous snapshot to the next read, which looks like a
@@ -182,7 +207,7 @@ export const Backup = {
       if (!w.timestamp) w.timestamp = Date.now();
       withMeta(w);
     });
-    validMetrics.forEach((m) => withMeta(m));
+    encMetrics.forEach((m) => withMeta(m));
     validORM.forEach((o) => withMeta(o));
     validPlans.forEach((p) => {
       if (!p.timestamp) p.timestamp = Date.now();
@@ -196,7 +221,7 @@ export const Backup = {
     const planStore = trans.objectStore(S.PLANS);
     validWorkouts.forEach((w) => wsStore.put(w));
     validORM.forEach((o) => ormStore.put(o));
-    validMetrics.forEach((m) => metStore.put(m));
+    encMetrics.forEach((m) => metStore.put(m));
     validPlans.forEach((p) => planStore.put(p));
     // BACKUP-SEC: секреты из чужого файла не принимаются — иначе подложенный
     // «бэкап» тихо подменял бы свой ключ на чужой. Фильтр по записям, а не
