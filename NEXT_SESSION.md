@@ -25,7 +25,7 @@
 13. PLATE-2 — `plate-toy`: тап по грифу, отскок 7 px, вибро 8 мс
 14. Развилки и мокапы, флаг `muscles-ui` — `HANDOFF_data_logic.md` § Развилки Gio
 15. SWAP-1b — `swap-quick`: полоса замены на карточке, зал, узкий экран
-16. ANL-A1/A2 + CAL-SHEET — `cal-sheet`, телефон: лист, тап по дню, «Вернуть», «назад»; при OFF — скролл на месте
+16. ANL-A1/A2, `cal-sheet` — календарь на телефоне: тап по дню, «Вернуть», «назад»
 17. CORE-02/03 — `core-ready-strip`, `core-composer-dock`: Core
 18. HINT-1 — `exercise-hint`: подсказка техники, зал; вычитать el
 
