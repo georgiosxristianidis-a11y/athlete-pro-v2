@@ -341,6 +341,7 @@ export function compactOrbHtml() {
     <span class="intel-orb-thinking-spin" aria-hidden="true"></span>
     <span class="intel-orb-ring intel-orb-ring--sm" aria-hidden="true"></span>
     <span class="intel-orb-media">
+      <img class="intel-orb-fallback" src="assets/panda-rig/face-1x1-rest.webp" alt="" aria-hidden="true">
       <canvas class="intel-compact-canvas" id="intel-compact-canvas" data-rig-fallback-w="44" data-rig-fallback-h="44" aria-hidden="true"></canvas>
     </span>
   </div>`;
