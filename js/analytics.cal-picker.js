@@ -6,6 +6,7 @@
 
 import { esc, dismissOverlay } from './shared/utils.js';
 import { t, tri } from './locale.store.js';
+import { attachSheet } from './shared/sheet.js';
 import { pplColor, PPL_TYPES } from './shared/ppl-color.js';
 import {
   applyCalendarTypeTap,
@@ -19,8 +20,9 @@ import {
  * @param {number} year @param {number} month @param {number} day
  * @param {string} existingType @param {string|number|null} existingId @param {boolean} hasSets
  * @param {() => unknown} reload перерисовать экран после изменения
+ * @param {{ stacked?: boolean, beforeLeave?: () => void }} [opts] лист поверх листа календаря
  */
-export function openCalendarPicker(year, month, day, existingType, existingId, hasSets, reload) {
+export function openCalendarPicker(year, month, day, existingType, existingId, hasSets, reload, { stacked = false, beforeLeave } = {}) {
   const monthNames = [
     'Jan',
     'Feb',
@@ -83,7 +85,9 @@ export function openCalendarPicker(year, month, day, existingType, existingId, h
 
   document.body.appendChild(overlay);
 
-  const close = () => dismissOverlay(overlay);
+  // UX-1f: поверх листа календаря «назад» обязана закрыть сначала этот лист.
+  const ctl = stacked ? attachSheet(overlay, { id: 'cal-picker' }) : null;
+  const close = () => (ctl ? ctl.close() : dismissOverlay(overlay));
 
   overlay.querySelectorAll('[data-type]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -120,7 +124,10 @@ export function openCalendarPicker(year, month, day, existingType, existingId, h
 
   overlay.querySelector('#cal-pick-journal')?.addEventListener('click', () => {
     close();
-    window.Nav.go('s-journal');
+    if (!beforeLeave) return window.Nav.go('s-journal');
+    // Закрытие листов снимает запись history асинхронно — переход с паузой.
+    setTimeout(() => window.Nav.go('s-journal'), 80);
+    beforeLeave();
   });
 
   overlay.querySelector('#cal-pick-close').addEventListener('click', close);
