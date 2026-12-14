@@ -43,6 +43,18 @@ for (let k = 0; k < 4; k++) test('diag orb averting ' + k, async ({ page }) => {
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   await bootApp(page);
   await page.evaluate(() => {window.__orbs=[];let n=0;new MutationObserver(()=>{const o=document.getElementById('intel-hero-orb');if(o&&!o.__serial){o.__serial=++n;window.__orbs.push([performance.now()|0,'orb#'+n,!!o.querySelector('.panda-rig-canvas')]);} if(o&&o.__serial&&!o.__hadCanvas&&o.querySelector('.panda-rig-canvas')){o.__hadCanvas=1;window.__orbs.push([performance.now()|0,'canvas in orb#'+o.__serial]);}}).observe(document.body,{subtree:true,childList:true});});
+  await page.evaluate(() => {
+    window.__sc = [];
+    const nm = (el) => (el && (el.id || (typeof el.className === 'string' && el.className) || el.nodeName)) + '';
+    document.addEventListener('scroll', (e) => { const t = e.target === document ? document.scrollingElement : e.target; window.__sc.push([performance.now() | 0, 'scroll', nm(t), t.scrollTop | 0]); }, true);
+    for (const fn of ['scrollIntoView', 'scrollTo', 'scrollBy', 'focus']) {
+      const orig = (fn === 'focus' ? HTMLElement.prototype : Element.prototype)[fn];
+      (fn === 'focus' ? HTMLElement.prototype : Element.prototype)[fn] = function (...a) {
+        window.__sc.push([performance.now() | 0, fn, nm(this), JSON.stringify(a), (new Error().stack || '').split('\n').slice(2, 5).join(' | ')]);
+        return orig.apply(this, a);
+      };
+    }
+  });
   await page.evaluate(() => {window.__ev=[];['pointerover','pointerenter','pointermove','pointerout','pointerleave'].forEach(t=>document.addEventListener(t,e=>{const o=document.getElementById('intel-hero-orb');window.__ev.push([performance.now()|0,t,e.pointerType,e.clientX|0,e.clientY|0,(e.target&&(e.target.id||e.target.className))+'',o?o.classList.contains('is-averting'):null]);},true));
   });
 
@@ -62,6 +74,7 @@ for (let k = 0; k < 4; k++) test('diag orb averting ' + k, async ({ page }) => {
   await expect(page.locator('#s-intel')).toHaveClass(/active/, { timeout: 10000 });
   await expect(page.locator('#intel-hero-orb .panda-rig-canvas')).toHaveCount(1, { timeout: 10000 });
   const kpi = page.locator('#intel-kpi-pair .intel-kpi-block[data-kpi="readiness"]');
+  await page.evaluate(() => window.__sc.push([performance.now() | 0, '--- kpi click ---']));
   console.log('kpi box', JSON.stringify(await kpi.boundingBox()));
   await kpi.click();
   await expect
@@ -94,5 +107,6 @@ for (let k = 0; k < 4; k++) test('diag orb averting ' + k, async ({ page }) => {
   }));
   console.log('after move', JSON.stringify(st.cls));
   console.log('orbs', JSON.stringify(await page.evaluate(() => [window.__orbs, document.getElementById('intel-hero-orb').__serial, performance.now()|0])));
-  for (const e of st.ev) console.log('  ev', JSON.stringify(e));
+  for (const e of await page.evaluate(() => window.__sc)) console.log('  sc', JSON.stringify(e));
+  if (!process.env.DIAG_QUIET) for (const e of st.ev) console.log('  ev', JSON.stringify(e));
 });
