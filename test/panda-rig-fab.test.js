@@ -250,18 +250,30 @@ const {
   createRigPhysics,
   stepRigPhysics,
   applyRigMood,
+  setRigHoverLook,
+  clearRigHoverLook,
+  triggerSniffState,
   computeEyeLayout,
 } = await import('../js/shared/panda-rig-physics.js');
-const { attachPandaRig, PandaLifeWarp } = await import('../js/shared/panda-rig.js');
-const { resolvePandaRenderer, mountFabMascot, destroyFabMascot, syncFabEngineVisual } = await import(
-  '../js/shared/mascot-host.js'
-);
+const { attachPandaRig, PandaLifeWarp, getActiveWebglContexts } = await import('../js/shared/panda-rig.js');
+const {
+  resolvePandaRenderer,
+  mountFabMascot,
+  destroyFabMascot,
+  pauseFabMascot,
+  resumeFabMascot,
+  syncFabEngineVisual,
+} = await import('../js/shared/mascot-host.js');
 
 describe('panda-rig-fab: flag, locale parity & SW assets', () => {
-  test('flag defaults false, in LAB_FLAGS, and 3-lang locale.lab parity holds', () => {
+  test('flag defaults true, kill-switch OFF works, in LAB_FLAGS, and 3-lang locale.lab parity holds', () => {
     _ls.clear();
-    assert.equal(flag('panda-rig-fab'), false);
+    assert.equal(flag('panda-rig-fab'), true);
     assert.ok(LAB_FLAGS.includes('panda-rig-fab'));
+    setLabFlag('panda-rig-fab', false);
+    assert.equal(flag('panda-rig-fab'), false);
+    resetAllFlags();
+    assert.equal(flag('panda-rig-fab'), true);
 
     for (const lang of /** @type {const} */ (['en', 'ru', 'el'])) {
       for (const k of ['lab.panda-rig-fab', 'lab.panda-rig-fab_sub']) {
@@ -380,6 +392,30 @@ describe('panda-rig-physics: idle-gaze FSM, moods, calibration & reduceMotion', 
     assert.equal(p.sniff, 0);
     assert.equal(p.idleStepCount, 0);
   });
+
+  test('hoverLock prevents stepIdleGaze from stealing gaze and subtle sniff 0.24 is preserved', () => {
+    const p = createRigPhysics(0, 0);
+    setRigHoverLook(p, 1, 0.24);
+    assert.equal(p.hoverLock, true);
+    assert.equal(p.targetGaze, 1);
+    assert.equal(p.targetSquint, 0.24);
+
+    // Step 10 seconds -> idle saccades must NOT steal gaze while hovered
+    for (let i = 0; i < 200; i++) stepRigPhysics(p, 0.05, () => 0.5);
+    assert.equal(p.targetGaze, 1);
+    assert.equal(p.idleStepCount, 0);
+
+    // Subtle micro-sniff calibration (0.22-0.28)
+    triggerSniffState(p, false, 0.24);
+    assert.equal(p.sniffIntensity, 0.24);
+
+    // Releasing hoverLock returns eyes to center and resumes idle saccades after delay
+    clearRigHoverLook(p);
+    assert.equal(p.hoverLock, false);
+    assert.equal(p.targetGaze, 0);
+    for (let i = 0; i < 60; i++) stepRigPhysics(p, 0.05, () => 0);
+    assert.ok(p.idleStepCount >= 1);
+  });
 });
 
 describe('panda-rig: WebGL fallback, loseContext teardown & zero leaks', () => {
@@ -430,8 +466,52 @@ describe('panda-rig: WebGL fallback, loseContext teardown & zero leaks', () => {
     ctrl.destroy();
     ctrl.destroy(); // idempotent
     assert.equal(gl2.loseCalled, 1);
+    assert.equal(getActiveWebglContexts(), 0);
     assert.equal(fakeWin.size, winBefore);
     assert.equal(fakeDoc.size, docBefore);
+    nextGl = null;
+  });
+
+  test('pause/resume keeps <= 1 active WebGL context across 20 FAB <-> Core cycles', () => {
+    const fakeImg = /** @type {any} */ ({ width: 100, height: 100 });
+    const assets = { iris: fakeImg, cornea: fakeImg, sclera: fakeImg, ao: fakeImg, cutout: fakeImg, lidL: fakeImg, lidR: fakeImg, furHarm: fakeImg };
+    const fabHost = makeElement('div');
+    const fabStage = makeElement('div');
+    fabHost.appendChild(fabStage);
+
+    nextGl = makeFakeWebGL();
+    const fabCtrl = attachPandaRig(/** @type {any} */ (fabHost), assets, {
+      stageContainer: /** @type {any} */ (fabStage),
+      reducedMotion: false,
+    });
+    assert.equal(getActiveWebglContexts(), 1);
+
+    for (let i = 0; i < 20; i++) {
+      // Open Core: pause FAB first -> 0 ctx, then mount Core -> 1 ctx
+      fabCtrl.pause();
+      assert.equal(getActiveWebglContexts(), 0, `cycle ${i}: FAB pause must release WebGL`);
+
+      const coreHost = makeElement('div');
+      const coreStage = makeElement('div');
+      coreHost.appendChild(coreStage);
+      nextGl = makeFakeWebGL();
+      const coreCtrl = attachPandaRig(/** @type {any} */ (coreHost), assets, {
+        stageContainer: /** @type {any} */ (coreStage),
+        reducedMotion: false,
+        listenGlobalBus: false,
+      });
+      assert.equal(getActiveWebglContexts(), 1, `cycle ${i}: Core mounted must have <= 1 ctx`);
+
+      // Close Core: destroy Core -> 0 ctx, then resume FAB -> 1 ctx
+      coreCtrl.destroy();
+      assert.equal(getActiveWebglContexts(), 0, `cycle ${i}: Core destroy must release WebGL`);
+      nextGl = makeFakeWebGL();
+      fabCtrl.resume();
+      assert.equal(getActiveWebglContexts(), 1, `cycle ${i}: FAB resume must hold 1 ctx`);
+    }
+
+    fabCtrl.destroy();
+    assert.equal(getActiveWebglContexts(), 0);
     nextGl = null;
   });
 
@@ -446,16 +526,44 @@ describe('panda-rig: WebGL fallback, loseContext teardown & zero leaks', () => {
 });
 
 describe('MascotHost rig-25d integration, Error Boundary & boot-graph', () => {
-  test('resolvePandaRenderer selects rig-25d when auto + panda-rig-fab ON', () => {
+  test('resolvePandaRenderer defaults to rig-25d and rolls back cleanly when panda-rig-fab OFF', () => {
     _ls.clear();
     assert.equal(resolvePandaRenderer({ renderer: 'auto', pandaRig: false, fabVideo: true, pandaMoods: true }), 'video-moods');
     assert.equal(resolvePandaRenderer({ renderer: 'auto', pandaRig: true, fabVideo: true, pandaMoods: true }), 'rig-25d');
     assert.equal(resolvePandaRenderer({ renderer: 'svg', pandaRig: true }), 'svg');
 
-    setLabFlag('panda-rig-fab', true);
     assert.equal(resolvePandaRenderer(), 'rig-25d');
+    setLabFlag('panda-rig-fab', false);
+    assert.equal(resolvePandaRenderer(), 'video-moods');
     resetAllFlags();
-    assert.notEqual(resolvePandaRenderer(), 'rig-25d');
+    assert.equal(resolvePandaRenderer(), 'rig-25d');
+  });
+
+  test('mountFabMascot exposes ctrl and pauseFabMascot/resumeFabMascot delegate cleanly', async () => {
+    const container = makeElement('div');
+    const fab = makeElement('button');
+    const content = makeElement('div');
+    let paused = 0;
+    let resumed = 0;
+    const res = await mountFabMascot(/** @type {any} */ (container), /** @type {any} */ (fab), /** @type {any} */ (content), {
+      mode: 'rig-25d',
+      loadRigAssets: async () => ({}),
+      loadRig: async () => ({
+        loadRigAssets: async () => ({}),
+        attachPandaRig: () => ({
+          pause: () => paused++,
+          resume: () => resumed++,
+          destroy: () => {},
+        }),
+      }),
+    });
+    assert.ok(res.ctrl);
+    pauseFabMascot(/** @type {any} */ (container));
+    resumeFabMascot(/** @type {any} */ (container));
+    assert.equal(paused, 1);
+    assert.equal(resumed, 1);
+    destroyFabMascot(/** @type {any} */ (container));
+    assert.equal(/** @type {any} */ (container)._mascotCtrl, null);
   });
 
   test('mountFabMascot mounts rig-25d, hides .fab-sound-btn, tears down cleanly & rolls back on error', async () => {

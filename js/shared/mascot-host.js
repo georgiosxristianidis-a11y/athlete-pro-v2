@@ -131,6 +131,7 @@ export function destroyFabMascot(container) {
     }
     slot._mascotDestroy = null;
   }
+  slot._mascotCtrl = null;
   if (slot._pandaAtlasCtrl) {
     try {
       slot._pandaAtlasCtrl.destroy?.();
@@ -138,6 +139,38 @@ export function destroyFabMascot(container) {
       /* ignore teardown errors */
     }
     slot._pandaAtlasCtrl = null;
+  }
+}
+
+/**
+ * Приостанавливает активный 2.5D-риг на контейнере FAB (останавливает rAF и
+ * освобождает WebGL-контекст) — гарантия ≤ 1 активного WebGL-контекста при
+ * открытом P.A.N.D.A. Core.
+ * @param {Element|null} container
+ */
+export function pauseFabMascot(container) {
+  const ctrl = /** @type {any} */ (container)?._mascotCtrl;
+  if (typeof ctrl?.pause === 'function') {
+    try {
+      ctrl.pause();
+    } catch {
+      /* ignore pause errors */
+    }
+  }
+}
+
+/**
+ * Возобновляет 2.5D-риг на контейнере FAB после закрытия P.A.N.D.A. Core.
+ * @param {Element|null} container
+ */
+export function resumeFabMascot(container) {
+  const ctrl = /** @type {any} */ (container)?._mascotCtrl;
+  if (typeof ctrl?.resume === 'function') {
+    try {
+      ctrl.resume();
+    } catch {
+      /* ignore resume errors */
+    }
   }
 }
 
@@ -201,11 +234,15 @@ export async function mountFabMascot(container, fab, contentEl, opts = {}) {
 
       const ctrl = rigMod.attachPandaRig(/** @type {HTMLElement} */ (container || contentEl), assets, {
         stageContainer: /** @type {HTMLElement} */ (contentEl || container),
+        startPaused: Boolean(opts.startPaused),
       });
-      if (container && typeof ctrl?.destroy === 'function') {
-        /** @type {any} */ (container)._mascotDestroy = () => ctrl.destroy();
+      if (container) {
+        /** @type {any} */ (container)._mascotCtrl = ctrl;
+        if (typeof ctrl?.destroy === 'function') {
+          /** @type {any} */ (container)._mascotDestroy = () => ctrl.destroy();
+        }
       }
-      return { mode: 'rig-25d', fallback: false };
+      return { mode: 'rig-25d', fallback: false, ctrl };
     }
 
     if (mode === 'video-atlas') {

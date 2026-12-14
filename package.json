@@ -1,6 +1,6 @@
 {
   "name": "athlete-pro",
-  "version": "1.27.275",
+  "version": "1.27.276",
   "type": "module",
   "description": "PPL Workout Tracker with AI Coach",
   "main": "server.js",

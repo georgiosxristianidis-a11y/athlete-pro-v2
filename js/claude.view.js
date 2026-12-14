@@ -7,7 +7,38 @@ import { t } from './locale.store.js';
 import { probeAiStatus } from './shared/ai-status.js';
 import { onPrivacyChange } from './privacy.store.js';
 import { fabGlowClass, fabKeyState, getEngine, hasLocalKey } from './ai-settings.store.js';
-import { destroyFabMascot, mountFabMascot, resolvePandaRenderer } from './shared/mascot-host.js';
+import {
+  destroyFabMascot,
+  mountFabMascot,
+  pauseFabMascot,
+  resolvePandaRenderer,
+  resumeFabMascot,
+} from './shared/mascot-host.js';
+
+const FAB_HOLD_MS = 380;
+const FAB_MOVE_THRESHOLD_PX = 9;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function _buildHoldRingNode() {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'fab-hold-ring');
+  svg.setAttribute('viewBox', '0 0 76 76');
+  svg.setAttribute('aria-hidden', 'true');
+  const track = document.createElementNS(SVG_NS, 'circle');
+  track.setAttribute('class', 'fab-hold-track');
+  track.setAttribute('cx', '38');
+  track.setAttribute('cy', '38');
+  track.setAttribute('r', '35');
+  track.setAttribute('pathLength', '100');
+  const prog = document.createElementNS(SVG_NS, 'circle');
+  prog.setAttribute('class', 'fab-hold-progress');
+  prog.setAttribute('cx', '38');
+  prog.setAttribute('cy', '38');
+  prog.setAttribute('r', '35');
+  prog.setAttribute('pathLength', '100');
+  svg.append(track, prog);
+  return svg;
+}
 
 on('claude:dismissFAB', (el, e) => {
   e.stopPropagation();
@@ -114,6 +145,10 @@ export const Claude = (() => {
     }
 
     const { engine, state, glow: glowClass } = await _fabVisual();
+    if (document.getElementById('claude-fab-container')) {
+      await patchFabKeyState();
+      return;
+    }
     const isGemini = engine === 'gemini';
 
     // ── Create Container ──
@@ -144,11 +179,23 @@ export const Claude = (() => {
 
     const fab = container.querySelector('#claude-fab');
     const content = container.querySelector('.fab-content');
+    fab.appendChild(_buildHoldRingNode());
+
+    let screenId = document.querySelector('.screen.active')?.id || 's-home';
+    const shouldHide = () => {
+      screenId = document.querySelector('.screen.active')?.id || screenId;
+      const mascotAlive = !!document.querySelector('.empty-dash-mascot video');
+      return screenId === 's-intel' || screenId === 's-train' || (screenId === 's-home' && mascotAlive);
+    };
+    const initialHide = shouldHide();
+    if (initialHide) container.style.display = 'none';
 
     fab.addEventListener('click', open);
+    _bindFabHover(container, fab);
     document.body.appendChild(container);
     // Единый хост рендера с Error Boundary: при сбое видео/мимики FAB откатывается к SVG.
-    await mountFabMascot(container, fab, content, { mode: renderer, engine });
+    await mountFabMascot(container, fab, content, { mode: renderer, engine, startPaused: initialHide });
+    if (!container.isConnected) return;
 
     _initDraggable(container);
     _snapFAB(container);
@@ -180,12 +227,19 @@ export const Claude = (() => {
     // был недостижим с рождения и снесён (CORE-10). Мимика при этом не
     // теряется: панда доигрывает осуждение и ты видишь его, как только
     // уходишь с экрана.
-    let screenId = document.querySelector('.screen.active')?.id || 's-home';
     const applyVis = () => {
-      const mascotAlive = !!document.querySelector('.empty-dash-mascot video');
-      const hide =
-        screenId === 's-intel' || screenId === 's-train' || (screenId === 's-home' && mascotAlive);
+      const hide = shouldHide();
       container.style.display = hide ? 'none' : '';
+      if (hide) {
+        pauseFabMascot(container);
+      } else {
+        // Defer resume by a microtask so s-intel teardown releases its WebGL context first (<= 1 ctx).
+        queueMicrotask(() => {
+          if (container.isConnected && container.style.display !== 'none') {
+            resumeFabMascot(container);
+          }
+        });
+      }
     };
     _fabOn.add('ap-nav-change', (e) => {
       // @ts-ignore
@@ -213,14 +267,61 @@ export const Claude = (() => {
     }
   }
 
+  /** Mouse-only shy eye aversion on FAB hover (hoverLock protects gaze from idle saccades). */
+  function _bindFabHover(container, fab) {
+    fab.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      if (fab.classList.contains('is-holding')) return;
+      const r = fab.getBoundingClientRect();
+      const relX = r.width > 0 ? (e.clientX - (r.left + r.width / 2)) / (r.width / 2) : 0;
+      const awaySide = relX <= 0 ? 1 : -1;
+      fab.classList.add('is-averting');
+      const ctrl = /** @type {any} */ (container)._mascotCtrl;
+      ctrl?.setHoverLook?.(awaySide, 0.24);
+      ctrl?.triggerSniff?.(false, 0.24);
+    });
+    fab.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      fab.classList.remove('is-averting');
+      if (!fab.classList.contains('is-holding')) {
+        const ctrl = /** @type {any} */ (container)._mascotCtrl;
+        ctrl?.clearHoverLook?.();
+        ctrl?.triggerBlink?.();
+      }
+    });
+  }
+
   function _initDraggable(el) {
     let startX = 0,
       startY = 0;
     let moved = false;
+    let held = false;
+    let suppressClickUntil = 0;
+    let activePointerId = /** @type {number|null} */ (null);
+    let holdTimer = 0;
+    /** @type {ReturnType<typeof listenerGroup> | null} */
+    let dragGroup = null;
+    const fab = el.querySelector('#claude-fab');
+
+    const cancelHold = () => {
+      clearTimeout(holdTimer);
+      holdTimer = 0;
+      fab?.classList.remove('is-holding');
+    };
+
+    const cleanupDrag = () => {
+      cancelHold();
+      activePointerId = null;
+      dragGroup?.release();
+      dragGroup = null;
+    };
 
     el.onpointerdown = (e) => {
       if (e.target.closest('.fab-close-btn') || e.target.closest('.fab-sound-btn')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
+      cleanupDrag();
+      activePointerId = e.pointerId;
       startX = e.clientX;
       startY = e.clientY;
       const style = window.getComputedStyle(el);
@@ -231,35 +332,89 @@ export const Claude = (() => {
       const baseOffsetY = matrix.m42;
 
       moved = false;
-      document.onpointermove = (ev) => {
-        const dx = ev.clientX - startX;
-        const dy = ev.clientY - startY;
+      held = false;
+      suppressClickUntil = 0;
+      fab?.classList.add('is-holding');
+      /** @type {any} */ (el)._mascotCtrl?.setHoverLook?.(0, 0.36);
 
-        // 5px threshold to prevent swallowing taps on mobile due to finger jitter
-        if (!moved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+      holdTimer = window.setTimeout(() => {
+        holdTimer = 0;
+        if (moved) return;
+        held = false;
+        suppressClickUntil = performance.now() + 450;
+        fab?.classList.remove('is-holding');
+        activePointerId = null;
+        dragGroup?.release();
+        dragGroup = null;
+        haptic(12);
+        import('./claude.peek.js')
+          .then(({ openFabPeek }) => openFabPeek(el))
+          .catch((err) => console.warn('[fab-peek]', err));
+      }, FAB_HOLD_MS);
+
+      dragGroup = listenerGroup(document);
+      dragGroup.add('pointermove', (ev) => {
+        const pe = /** @type {PointerEvent} */ (ev);
+        if (activePointerId !== null && pe.pointerId !== activePointerId) return;
+        const dx = pe.clientX - startX;
+        const dy = pe.clientY - startY;
+
+        // 9px threshold separates drag from 380ms long-press and mobile finger jitter
+        if (!moved && Math.hypot(dx, dy) > FAB_MOVE_THRESHOLD_PX) {
           moved = true;
+          cancelHold();
+          /** @type {any} */ (el)._mascotCtrl?.clearHoverLook?.();
         }
 
         if (moved) {
           el.style.transform = `translate(${baseOffsetX + dx}px, ${baseOffsetY + dy}px)`;
         }
-      };
-      document.onpointerup = () => {
-        document.onpointermove = null;
-        document.onpointerup = null;
-      };
+      });
+      dragGroup.add('pointerup', (ev) => {
+        const pe = /** @type {PointerEvent} */ (ev);
+        if (activePointerId !== null && pe.pointerId !== activePointerId) return;
+        if (!held) /** @type {any} */ (el)._mascotCtrl?.clearHoverLook?.();
+        cleanupDrag();
+      });
+      dragGroup.add('pointercancel', (ev) => {
+        const pe = /** @type {PointerEvent} */ (ev);
+        if (activePointerId !== null && pe.pointerId !== activePointerId) return;
+        moved = false;
+        held = false;
+        suppressClickUntil = 0;
+        /** @type {any} */ (el)._mascotCtrl?.clearHoverLook?.();
+        cleanupDrag();
+      });
     };
+
+    el.addEventListener('contextmenu', (e) => {
+      if (e.target.closest?.('#claude-fab')) e.preventDefault();
+    });
 
     el.addEventListener(
       'click',
       (e) => {
-        if (moved) {
+        if (e.target.closest?.('.fab-close-btn') || e.target.closest?.('.fab-sound-btn')) return;
+        if (moved || held || performance.now() < suppressClickUntil) {
           e.stopImmediatePropagation();
+          e.preventDefault();
           moved = false;
+          held = false;
+          suppressClickUntil = 0;
         }
       },
       true
     );
+  }
+
+  function destroyFAB() {
+    _fabOn?.release();
+    _fabOn = null;
+    const el = document.getElementById('claude-fab-container');
+    if (el) {
+      destroyFabMascot(el);
+      el.remove();
+    }
   }
 
   async function dismissFAB() {
@@ -287,6 +442,8 @@ export const Claude = (() => {
    * @param {string} [question]
    */
   async function open(question) {
+    const fabContainer = /** @type {any} */ (document.getElementById('claude-fab-container'));
+    fabContainer?._mascotCtrl?.triggerSniff?.(false, 0.26);
     if (typeof question === 'string' && question.trim()) {
       const { IntelView } = await import('./intel.view.js');
       IntelView.ask(question);
@@ -312,6 +469,7 @@ export const Claude = (() => {
 
   return {
     renderFAB,
+    destroyFAB,
     patchFabKeyState,
     open,
     close,

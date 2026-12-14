@@ -293,8 +293,8 @@ const DEFAULTS = {
   // PANDA-RIG-FAB: 2.5D-риг глаз, век, носа и усов в FAB (js/shared/panda-rig.js)
   // с idle-саккадами влево-вправо, морганием и WebGL-микродвижением (fallback Canvas 2D).
   // При panda-renderer === 'auto' перекрывает видео-маскота; OFF — легаси побитно.
-  // Default OFF до поля Gio. Kill switch: Flags.setFlag('panda-rig-fab', false)
-  'panda-rig-fab': false,
+  // Default ON (P.A.N.D.A. Core AIR x2). Kill switch в Лаборатории: Flags.setFlag('panda-rig-fab', false)
+  'panda-rig-fab': true,
 };
 
 /** @param {string} name @returns {boolean} */

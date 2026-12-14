@@ -220,9 +220,10 @@ describe('js/locale.lab.js: паритет 3 языков и откат в t()',
 describe('MascotHost: роутинг, Error Boundary и syncFabEngineVisual', () => {
   test('resolvePandaRenderer покрывает auto и явные режимы', () => {
     _ls.clear();
-    assert.equal(resolvePandaRenderer({ renderer: 'auto', fabVideo: true, pandaMoods: true }), 'video-moods');
-    assert.equal(resolvePandaRenderer({ renderer: 'auto', fabVideo: true, pandaMoods: false }), 'video-linear');
-    assert.equal(resolvePandaRenderer({ renderer: 'auto', fabVideo: false, pandaMoods: true }), 'svg');
+    assert.equal(resolvePandaRenderer({ renderer: 'auto', fabVideo: true, pandaMoods: true }), 'rig-25d');
+    assert.equal(resolvePandaRenderer({ renderer: 'auto', pandaRig: false, fabVideo: true, pandaMoods: true }), 'video-moods');
+    assert.equal(resolvePandaRenderer({ renderer: 'auto', pandaRig: false, fabVideo: true, pandaMoods: false }), 'video-linear');
+    assert.equal(resolvePandaRenderer({ renderer: 'auto', pandaRig: false, fabVideo: false, pandaMoods: true }), 'svg');
     assert.equal(resolvePandaRenderer({ renderer: 'svg', fabVideo: true, pandaMoods: true }), 'svg');
     assert.equal(resolvePandaRenderer({ renderer: 'video-linear', fabVideo: false }), 'video-linear');
     assert.equal(resolvePandaRenderer({ renderer: 'video-moods', fabVideo: false }), 'video-moods');
@@ -611,14 +612,17 @@ describe('Характеризация MascotHost: без опций = преж�
     return { ...snap, attrs };
   };
 
-  test('чистый localStorage: resolvePandaRenderer() без опций = легаси на всех 4 сочетаниях флагов', () => {
+  test('чистый localStorage: дефолт rig-25d, а при panda-rig-fab OFF = легаси на всех 4 сочетаниях флагов', () => {
     _ls.clear();
     assert.equal(variant('panda-renderer'), 'auto');
-    assert.equal(resolvePandaRenderer(), 'video-moods', 'дефолты: fab-video ON + panda-moods ON');
+    assert.equal(resolvePandaRenderer(), 'rig-25d', 'дефолт: panda-rig-fab ON');
+    setFlag('panda-rig-fab', false);
+    assert.equal(resolvePandaRenderer(), 'video-moods', 'kill-switch OFF: fab-video ON + panda-moods ON');
     assert.equal(resolvePandaRenderer(), legacyRenderer());
     for (const fabVideo of [true, false]) {
       for (const pandaMoods of [true, false]) {
         _ls.clear();
+        setFlag('panda-rig-fab', false);
         setFlag('fab-video', fabVideo);
         setFlag('panda-moods', pandaMoods);
         assert.equal(
@@ -648,6 +652,7 @@ describe('Характеризация MascotHost: без опций = преж�
     // первый рендер уже рисует ромб движка. Легаси рисовал кружок до первого
     // переключения движка. Фиксируем текущее поведение, а не легаси.
     _ls.clear();
+    setFlag('panda-rig-fab', false);
     setFlag('fab-video', false);
     const container = makeElement('div');
     const fab = makeElement('button');
@@ -660,6 +665,7 @@ describe('Характеризация MascotHost: без опций = преж�
 
   test('ai-settings.view.js:362 — в svg-режиме смена движка даёт тот же ромб, что Claude._*Icon()', () => {
     _ls.clear();
+    setFlag('panda-rig-fab', false);
     setFlag('fab-video', false);
     for (const [engine, legacy, gemini] of [
       ['gemini', LEGACY_GEMINI_ICON, true],

@@ -82,24 +82,30 @@ test.describe('UX-2j — жест Лаборатории', () => {
     await expect(page.locator('#sw-lab-core-ready-strip')).not.toHaveClass(/on/);
     await expect(page.locator('[data-variant="panda-renderer"][data-value="auto"]')).toHaveClass(/active/);
     await expect(page.locator('[data-lab-var-changed="panda-renderer"]')).toBeHidden();
-    await expect(page.locator('#claude-fab-video')).toHaveCount(1);
+    await expect(page.locator('#claude-fab .panda-rig-canvas')).toHaveCount(1);
   });
 
-  test('panda-rig-fab: тумблер монтирует <canvas class="panda-rig-canvas">, прячет .fab-sound-btn и сбрасывается Safe Mode', async ({ page }) => {
+  test('panda-rig-fab: дефолт ON монтирует .panda-rig-canvas, kill-switch OFF откатывает на видео, Safe Mode возвращает дефолт', async ({ page }) => {
     await openProfile(page);
     for (let i = 0; i < 5; i++) await page.locator('#app-build-stamp').click();
 
-    await page.locator('[data-action="settings:toggleLab"][data-flag="panda-rig-fab"]').click();
     await expect(page.locator('#sw-lab-panda-rig-fab')).toHaveClass(/on/);
     await expect(page.locator('#claude-fab .panda-rig-canvas')).toHaveCount(1);
     await expect(page.locator('#claude-fab .panda-rig-canvas')).toBeVisible();
     await expect(page.locator('#claude-fab-container .fab-sound-btn')).toBeHidden();
     await expect(page.locator('#claude-fab-video')).toHaveCount(0);
 
-    await page.locator('#lab-flags-reset').click();
+    // Kill-switch OFF в Лаборатории откатывает FAB на видео-маскот.
+    await page.locator('[data-action="settings:toggleLab"][data-flag="panda-rig-fab"]').click();
     await expect(page.locator('#sw-lab-panda-rig-fab')).not.toHaveClass(/on/);
     await expect(page.locator('#claude-fab .panda-rig-canvas')).toHaveCount(0);
     await expect(page.locator('#claude-fab-video')).toHaveCount(1);
+
+    // Safe Mode возвращает дефолт (panda-rig-fab ON).
+    await page.locator('#lab-flags-reset').click();
+    await expect(page.locator('#sw-lab-panda-rig-fab')).toHaveClass(/on/);
+    await expect(page.locator('#claude-fab .panda-rig-canvas')).toHaveCount(1);
+    await expect(page.locator('#claude-fab-video')).toHaveCount(0);
   });
 
   test('URL Safe Mode (?flags=reset) сбрасывает флаги и чистит адресную строку', async ({ page }) => {

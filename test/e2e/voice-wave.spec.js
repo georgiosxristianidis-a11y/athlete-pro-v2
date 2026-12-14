@@ -118,7 +118,7 @@ async function openIntel(page, { tts = 'ok' } = {}) {
     await P.grantAiConsent(); // P0-AI-CONSENT: тумблер без маркера ИИ не включает
     window.Nav.go('s-intel');
   });
-  await page.waitForSelector('[data-action="intel:weekly"]', { timeout: 12000 });
+  await page.waitForSelector('.intel-b1-cta', { timeout: 12000 });
 }
 
 /** Текст ленты логов — источник правды о том, что видел экран. */
@@ -129,7 +129,7 @@ function logText(page) {
 test.describe('VOICE-2 — волна озвучки', () => {
   test('волна поднимается в слоте отчёта и уходит вместе с репликой', async ({ page }) => {
     await openIntel(page);
-    await page.locator('[data-action="intel:weekly"]').click();
+    await page.locator('.intel-b1-cta').click();
 
     const wave = page.locator('.intel-report-overlay .intel-voice-slot > .intel-voice-wave');
     await expect(wave, 'волна не смонтировалась в слот оверлея сводки').toHaveCount(1, {
@@ -155,7 +155,7 @@ test.describe('VOICE-2 — волна озвучки', () => {
 
   test('столбики ходят по звуку, а не по ключевым кадрам', async ({ page }) => {
     await openIntel(page);
-    await page.locator('[data-action="intel:weekly"]').click();
+    await page.locator('.intel-b1-cta').click();
     await expect(page.locator('.intel-report-overlay .intel-voice-wave')).toHaveCount(1, {
       timeout: 12000,
     });
@@ -200,7 +200,7 @@ test.describe('VOICE-2 — волна озвучки', () => {
 
   test('сбой озвучки не оставляет волну и не запирает вторую попытку', async ({ page }) => {
     await openIntel(page, { tts: 'fail' });
-    await page.locator('[data-action="intel:weekly"]').click();
+    await page.locator('.intel-b1-cta').click();
 
     await expect(page.locator('.intel-report-overlay')).toHaveCount(1, { timeout: 12000 });
     await expect.poll(() => logText(page), { timeout: 12000 }).toContain('Voice synthesis failed');
@@ -213,7 +213,7 @@ test.describe('VOICE-2 — волна озвучки', () => {
        попытка озвучки молча выходила первой строкой — снаружи это выглядело
        как «озвучка сломалась навсегда до перезагрузки». */
     await page.locator('.intel-report-overlay [data-action="intel:closeReport"]').click();
-    await page.locator('[data-action="intel:weekly"]').click();
+    await page.locator('.intel-b1-cta').click();
     await expect
       .poll(() => logText(page).then((t) => (t.match(/Synthesizing coach voice/g) || []).length), {
         timeout: 12000,

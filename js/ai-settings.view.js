@@ -315,7 +315,7 @@ async function applyKey(engine, raw) {
 
   if (normalizeEngine(engine) === 'gemini') {
     const { Claude } = await import('./claude.view.js');
-    document.getElementById('claude-fab-container')?.remove();
+    Claude.destroyFAB?.();
     Claude.renderFAB();
   }
   patchAiStatus(await getAllSettings());

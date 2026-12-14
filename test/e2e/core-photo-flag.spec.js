@@ -51,7 +51,7 @@ async function openIntel(page, photoOn = false) {
     else localStorage.removeItem('ap-flag-core-photo-generate');
     window.Nav.go('s-intel');
   }, photoOn);
-  await page.waitForSelector('[data-action="intel:weekly"]', { timeout: 12000 });
+  await page.waitForSelector('#intel-input', { timeout: 12000 });
 }
 
 test.describe('CORE-S — фото и «ГЕНЕРАЦИЯ» за флагом', () => {

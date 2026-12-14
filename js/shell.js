@@ -53,21 +53,30 @@ async function go(id, opts = {}) {
   const cssReady = ensureScreenCss(id);
 
   const performNav = async () => {
-    const prev = document.getElementById(_current);
+    const prevId = _current;
+    const isT4Intel = id === 's-intel' || prevId === 's-intel';
+    const prev = document.getElementById(prevId);
     if (prev) {
       prev.classList.remove('active');
       prev.classList.add('out');
+      if (id === 's-intel') prev.classList.add('is-t4-recede');
+      else prev.classList.remove('is-t4-recede');
     }
     document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
     const next = document.getElementById(id);
     if (next) {
-      next.classList.remove('out');
+      next.classList.remove('out', 'is-t4-recede');
       next.classList.add('active');
+      if (isT4Intel && id === 's-intel') {
+        next.classList.add('is-t4-enter');
+      } else {
+        next.classList.remove('is-t4-enter');
+      }
       next.scrollTop = 0;
     }
     document.querySelector(`.nav-btn[data-s="${id}"]`)?.classList.add('active');
     _current = id;
-    window.dispatchEvent(new CustomEvent('ap-nav-change', { detail: { id } }));
+    window.dispatchEvent(new CustomEvent('ap-nav-change', { detail: { id, prevId } }));
     const fn = _handlers[id];
     if (fn) await fn();
   };
@@ -80,7 +89,12 @@ async function go(id, opts = {}) {
     // внутри performNav: startViewTransition снимает снимок страницы сразу,
     // ждать загрузку внутри колбэка уже поздно.
     await cssReady;
-    if (!document.startViewTransition) return performNav();
+    // T4 Quiet Focus Pull: на входе/выходе s-intel пропускаем глобальный root
+    // cross-fade startViewTransition, чтобы браузер не замораживал живой
+    // 2.5D WebGL-кадр на 300ms; Back/Escape и стек истории сохраняются целиком.
+    if (!document.startViewTransition || id === 's-intel' || _current === 's-intel') {
+      return performNav();
+    }
     const transition = document.startViewTransition(() => performNav());
     // Браузер вправе пропустить анимацию (страница скрыта, предыдущая транзиция
     // ещё жива на boot-цепочке) — тогда ready/finished реджектятся

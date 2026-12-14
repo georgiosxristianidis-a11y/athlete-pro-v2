@@ -17,14 +17,25 @@ import {
   MOOD_EVENT,
   RIG_1X1_SPEC,
   applyRigMood,
+  clearRigHoverLook,
   computeEyeLayout,
   createRigPhysics,
+  setRigHoverLook,
   stepRigPhysics,
   triggerBlinkState,
+  triggerBreathPulseState,
   triggerSniffState,
 } from './panda-rig-physics.js';
 
 export const PANDA_RIG_BASE_DIR = 'assets/panda-rig/';
+
+/** Active offscreen WebGL contexts held by live PandaLifeWarp instances (invariant: <= 1). */
+let _activeWebglContexts = 0;
+
+/** @returns {number} current count of live WebGL contexts across all 2.5D rigs */
+export function getActiveWebglContexts() {
+  return _activeWebglContexts;
+}
 
 const RIG_ASSET_FILES = Object.freeze({
   iris: 'iris-native.webp',
@@ -135,21 +146,33 @@ void main() {
 `;
 
 export class PandaLifeWarp {
-  constructor() {
+  constructor(startPaused = false) {
     this.canvas = document.createElement('canvas');
     this.gl = null;
     this.ready = false;
     this._destroyed = false;
+    this._suspended = Boolean(startPaused);
+    this._counted = false;
     this._program = null;
     this._tex = null;
     this._buf = null;
     this._loc = {};
     this._glOn = listenerGroup(this.canvas);
+    this._bindContextLost();
+    if (!this._suspended) this._init();
+  }
+
+  _bindContextLost() {
+    this._glOn.release();
+    this._glOn = listenerGroup(this.canvas);
     this._glOn.add('webglcontextlost', (e) => {
       e?.preventDefault?.();
       this.ready = false;
+      if (this._counted) {
+        this._counted = false;
+        _activeWebglContexts = Math.max(0, _activeWebglContexts - 1);
+      }
     });
-    this._init();
   }
 
   _init() {
@@ -232,6 +255,10 @@ export class PandaLifeWarp {
     this._tex = tex;
     this._buf = buf;
     this.ready = true;
+    if (!this._counted) {
+      this._counted = true;
+      _activeWebglContexts += 1;
+    }
   }
 
   warp(sourceCanvas, params) {
@@ -279,9 +306,7 @@ export class PandaLifeWarp {
     return this.canvas;
   }
 
-  destroy() {
-    if (this._destroyed) return;
-    this._destroyed = true;
+  _releaseContext() {
     this.ready = false;
     this._glOn.release();
     if (this.gl) {
@@ -294,10 +319,38 @@ export class PandaLifeWarp {
         /* ignore WebGL teardown errors */
       }
     }
+    if (this._counted) {
+      this._counted = false;
+      _activeWebglContexts = Math.max(0, _activeWebglContexts - 1);
+    }
     this.gl = null;
     this._program = null;
     this._tex = null;
     this._buf = null;
+  }
+
+  /** Temporarily release WebGL context so another surface (e.g. Core 140px) can hold the single active slot. */
+  suspend() {
+    if (this._destroyed || this._suspended) return;
+    this._suspended = true;
+    this._releaseContext();
+  }
+
+  /** Re-acquire WebGL context on a fresh offscreen canvas when resumed. */
+  restore() {
+    if (this._destroyed || !this._suspended) return;
+    this._suspended = false;
+    this.canvas = document.createElement('canvas');
+    this._loc = {};
+    this._bindContextLost();
+    this._init();
+  }
+
+  destroy() {
+    if (this._destroyed) return;
+    this._destroyed = true;
+    this._suspended = false;
+    this._releaseContext();
   }
 }
 
@@ -382,9 +435,12 @@ export function attachPandaRig(host, assets, opts = {}) {
       : null;
   physics.reduceMotion = typeof opts.reducedMotion === 'boolean' ? opts.reducedMotion : Boolean(mql?.matches);
 
-  const lifeWarp = new PandaLifeWarp();
+  const startPaused = Boolean(opts.startPaused);
+  const lifeWarp = new PandaLifeWarp(startPaused);
   let dead = false;
+  let externalPaused = startPaused;
   let isVisible = true;
+  let mirrorCanvas = /** @type {HTMLCanvasElement|null} */ (opts.mirrorCanvas || null);
   let rafId = 0;
   let blinkTimer = 0;
   let sniffTimer = 0;
@@ -392,7 +448,7 @@ export function attachPandaRig(host, assets, opts = {}) {
   let lastTs = 0;
 
   const isPaused = () =>
-    dead || physics.reduceMotion || !isVisible || (typeof document !== 'undefined' && document.hidden);
+    dead || externalPaused || physics.reduceMotion || !isVisible || (typeof document !== 'undefined' && document.hidden);
 
   function clearTimers() {
     clearTimeout(blinkTimer);
@@ -521,9 +577,26 @@ export function attachPandaRig(host, assets, opts = {}) {
       canvas.height = targetH;
     }
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, targetW, targetH);
-    ctx.drawImage(source, 0, 0, targetW, targetH);
+    if (ctx) {
+      ctx.clearRect(0, 0, targetW, targetH);
+      ctx.drawImage(source, 0, 0, targetW, targetH);
+    }
+    if (mirrorCanvas && mirrorCanvas.isConnected !== false) {
+      const mr = mirrorCanvas.getBoundingClientRect?.();
+      const mw = Math.max(24, Math.round(mr?.width || Number(mirrorCanvas.dataset?.rigFallbackW) || 44));
+      const mh = Math.max(24, Math.round(mr?.height || Number(mirrorCanvas.dataset?.rigFallbackH) || 44));
+      const tw = Math.round(mw * dpr);
+      const th = Math.round(mh * dpr);
+      if (mirrorCanvas.width !== tw || mirrorCanvas.height !== th) {
+        mirrorCanvas.width = tw;
+        mirrorCanvas.height = th;
+      }
+      const mctx = mirrorCanvas.getContext('2d');
+      if (mctx) {
+        mctx.clearRect(0, 0, tw, th);
+        mctx.drawImage(source, 0, 0, tw, th);
+      }
+    }
   }
 
   function ensureLoop() {
@@ -567,10 +640,10 @@ export function attachPandaRig(host, assets, opts = {}) {
     sniffTimer = setTimeout(() => {
       sniffTimer = 0;
       if (!physics.lifeEnabled || isPaused()) return;
-      triggerSniffState(physics, Math.random() < 0.34, 0.72 + Math.random() * 0.28);
+      triggerSniffState(physics, false, 0.24 + Math.random() * 0.14);
       ensureLoop();
       scheduleNextSniff();
-    }, 4600 + Math.random() * 3800);
+    }, 5200 + Math.random() * 3800);
   }
 
   function syncActivity() {
@@ -661,23 +734,62 @@ export function attachPandaRig(host, assets, opts = {}) {
     talkEl.remove?.();
   }
 
+  function pause() {
+    if (dead || externalPaused) return;
+    externalPaused = true;
+    syncActivity();
+    lifeWarp.suspend();
+  }
+
+  function resume() {
+    if (dead || !externalPaused) return;
+    externalPaused = false;
+    if (!physics.reduceMotion) lifeWarp.restore();
+    measureCanvas();
+    render();
+    syncActivity();
+  }
+
   return {
     set,
     setReduceMotion,
+    pause,
+    resume,
+    isPaused: () => externalPaused,
+    setHoverLook: (gaze, squint = 0.24) => {
+      if (dead) return;
+      setRigHoverLook(physics, gaze, squint);
+      if (physics.reduceMotion) render();
+      else ensureLoop();
+    },
+    clearHoverLook: () => {
+      if (dead) return;
+      clearRigHoverLook(physics);
+      if (physics.reduceMotion) render();
+      else ensureLoop();
+    },
     triggerBlink: () => {
       triggerBlinkState(physics);
       if (!isPaused()) ensureLoop();
     },
-    triggerSniff: (isDouble = false, intensity = 1.0) => {
+    triggerSniff: (isDouble = false, intensity = 0.26) => {
       triggerSniffState(physics, isDouble, intensity);
       if (!isPaused()) ensureLoop();
+    },
+    triggerBreathPulse: (intensity = 0.26) => {
+      triggerBreathPulseState(physics, intensity);
+      if (!isPaused()) ensureLoop();
+    },
+    setMirrorCanvas: (cv) => {
+      mirrorCanvas = cv || null;
+      if (!dead && !externalPaused) render();
     },
     setPointer: (nx, ny) => {
       physics.pointerX = Math.max(-1, Math.min(1, Number(nx) || 0));
       physics.pointerY = Math.max(-1, Math.min(1, Number(ny) || 0));
       if (!isPaused()) ensureLoop();
     },
-    getState: () => ({ ...physics, webglReady: lifeWarp.ready }),
+    getState: () => ({ ...physics, webglReady: lifeWarp.ready, paused: externalPaused }),
     canvas,
     lifeWarp,
     destroy,

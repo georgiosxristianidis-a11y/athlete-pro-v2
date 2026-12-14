@@ -123,6 +123,28 @@ export function waveScales(bins, bands = BANDS) {
   return out;
 }
 
+/**
+ * Нормализованный уровень голоса 0..1 из пяти полос спектра (для Gemini-style ауры орба).
+ * Чистая функция: тестируется без DOM и Web Audio.
+ * @param {ArrayLike<number>|null|undefined} scales
+ * @returns {number} 0..1
+ */
+export function voiceLevelFromScales(scales) {
+  if (!scales || !scales.length) return 0;
+  let sum = 0;
+  let n = 0;
+  for (let i = 0; i < scales.length; i++) {
+    const v = Number(scales[i]);
+    if (Number.isFinite(v)) {
+      sum += Math.max(MIN_SCALE, Math.min(1, v));
+      n++;
+    }
+  }
+  if (!n) return 0;
+  const norm = (sum / n - MIN_SCALE) / (1 - MIN_SCALE);
+  return Math.round(Math.max(0, Math.min(1, norm)) * 1000) / 1000;
+}
+
 /* ── Ниже — DOM и Web Audio. Одна реплика за раз, как и один _isSpeaking. ── */
 
 /** @type {AudioContext|null} */
@@ -142,6 +164,8 @@ let _wave = null;
 let _bars = [];
 /** @type {HTMLAudioElement|null} */
 let _audio = null;
+/** @type {((level: number) => void) | null} */
+let _onLevel = null;
 
 function _reducedMotion() {
   try {
@@ -258,6 +282,14 @@ function _frame() {
   // идёт через НАШ граф: полный stopVoiceWave() тут оборвал бы реплику на
   // середине (disconnect + suspend). Гасим только цикл кадров.
   if (_wave && !_wave.isConnected) {
+    if (_onLevel) {
+      try {
+        _onLevel(0);
+      } catch {
+        /* ignore */
+      }
+      _onLevel = null;
+    }
     _raf = 0;
     return;
   }
@@ -268,6 +300,7 @@ function _frame() {
     _bars[i].style.transform = `scaleY(${s})`;
     _bars[i].style.opacity = String(barOpacity(s));
   }
+  if (_onLevel) _onLevel(voiceLevelFromScales(scales));
   _raf = requestAnimationFrame(_frame);
 }
 
@@ -276,17 +309,24 @@ function _frame() {
  * Хост не найден — выходим молча: озвучка важнее своей картинки.
  * @param {HTMLAudioElement|null} audioEl
  * @param {Element|null|undefined} host
+ * @param {{ onLevel?: (level: number) => void }} [opts]
  * @returns {Promise<boolean>} true — волна идёт по реальному звуку
  */
-export async function startVoiceWave(audioEl, host) {
+export async function startVoiceWave(audioEl, host, opts = {}) {
   stopVoiceWave();
+  _onLevel = typeof opts?.onLevel === 'function' ? opts.onLevel : null;
   _wave = _mount(host);
-  if (!_wave) return false;
+  if (!_wave) {
+    if (_onLevel) _onLevel(0);
+    _onLevel = null;
+    return false;
+  }
   _bars = /** @type {HTMLElement[]} */ (Array.from(_wave.children));
 
   if (_reducedMotion()) {
     // Просили без движения — пилюля остаётся на экране как индикатор речи.
     _wave.classList.add('is-static');
+    if (_onLevel) _onLevel(0.3);
     return false;
   }
 
@@ -302,7 +342,10 @@ export async function startVoiceWave(audioEl, host) {
 
   const analyser = audioEl ? await _attach(audioEl) : null;
   // Пока ждали resume(), реплика могла кончиться — тогда волны уже нет.
-  if (!analyser || !_wave) return false;
+  if (!analyser || !_wave) {
+    if (_wave && _onLevel) _onLevel(0.35);
+    return false;
+  }
 
   _wave.classList.remove('is-live');
   _wave.classList.add('is-reactive');
@@ -332,7 +375,7 @@ export function stopVoiceWave() {
   // Контекст переживает реплику — поднимать его на каждую фразу дороже, чем
   // держать усыплённым; suspend() снимает аудиопоток с батареи между репликами.
   try {
-    if (_ctx && _ctx.state === 'running') _ctx.suspend();
+    if (_ctx && _ctx.state === 'running') Promise.resolve(_ctx.suspend()).catch(() => {});
   } catch {
     /* ignore */
   }
@@ -344,6 +387,14 @@ export function stopVoiceWave() {
   if (_wave) {
     _wave.remove();
     _wave = null;
+  }
+  if (_onLevel) {
+    try {
+      _onLevel(0);
+    } catch {
+      /* ignore level callback errors */
+    }
+    _onLevel = null;
   }
   _bars = [];
   _bins = null;
