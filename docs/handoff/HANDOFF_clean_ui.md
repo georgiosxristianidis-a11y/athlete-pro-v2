@@ -60,3 +60,50 @@ safe-area снизу. Blur разрешён только по whitelist `test/ai
 - **РАЗВИЛКА ДЛЯ GIO (в конце аудита, мокапом):** язык ассистента = язык интерфейса (рек.,
   ноль настроек) / отдельная строка «Язык ассистента» в настройках ИИ.
 - **ГДЕ СТОП:** таблица + карточки фиксов + развилка показана. Код не править.
+- **СТАТУС:** аудит сделан 14.12 (база `71071016`), карточки ниже. Обходов `navigator.language`
+  /`localStorage` в UI нет; RU/EN-тернарии почти все переведены на `tri()` (277 вызовов).
+
+### Итог аудита (P1 — видно Gio каждый день, P2 — видно иногда, P3 — EL/служебное)
+
+| Место | Что видно в RU | Откуда язык | Фикс | P |
+|---|---|---|---|---|
+| Имена упражнений вне Train: `dashboard.js:1031,1077,1243,1265`, `analytics.strength-curves.js:231`, `analytics.all-exercises.js:24`, `journal.view.js:199`, `intel.view.js:1130`, `features/pip.js:179`, `txt-export.js:219,243` | «Bench Press», «Leg Press» | сырое `ex.name`; `exerciseLabel()` зовут только `workout.view/*` | один хелпер имени для показа на всех экранах | P1 |
+| Плато на Home: `progressive-overload.js:215-217` → `dashboard.js:1266` | «Try 75kg for 2 weeks…» | литералы EN | `tri()` | P1 |
+| Карточки P.A.N.D.A.: `intel.view.js:331,485,814,817,830,836` | «Weekly Intel», «Wins», «Leaks», «Vision Input» | литералы EN | `t()`-ключи | P1 |
+| Настройки: `profile.view/settings.js:291-292` | «P.A.N.D.A Assistant / Floating AI Bubble» | литералы EN | `tri()` (бренд P.A.N.D.A. оставить) | P2 |
+| Облако: `supabase-check.js:65,69,81,155,157,187` | «Cloud Sync», «Not configured», «Offline», «Timeout» | литералы EN | `tri()` | P2 |
+| Мелкие: `passport-hero.js:123` «Edit Metrics», `athlete-room.js:518,577` «Remove photo», «Value», `privacy.view.js:69,254,284,328` «Privacy mode», «Close», `analytics.view.js:169,171,353` «Workout Heatmap», «Close», `analytics.cal-picker.js:64` «Log Workout», `chamber-pill.js:162` «Complete», `modals.js:199` | англ. подписи/aria | литералы EN | `t()`/`tri()` | P2 |
+| Даты: `analytics.store.js:361` (подписи недель графика объёма) | «Dec 9» | `toLocaleDateString('en')` | `getLang()` | P2 |
+| Число тоннажа: `workout.view/handlers.js:962` | разделитель по ОС | `toLocaleString()` без языка | `getLang()` | P3 |
+| Озвучка: `routes/coach.js:289` | EN/EL-текст с русской инструкцией | промпт TTS всегда RU | инструкция по `lang` | P2 |
+| Генерация плана: `routes/coach.js:54-102` | `notes` модели на EN | `lang` не передаётся | `lang` в схему; вызова из UI сейчас нет — сперва решить, жив ли | P3 |
+| Insights в снимок коуча: `insights.engine.js:54-160` | в UI не выходят, идут в контекст модели | EN | не править: ответ держит «Respond in …» | P3 |
+| EL: имена упражнений (0 из 170 `nameEl`), реестр `exercise-labels.js:21-24`, `block-names.js:45` | англ. у греческого UI | фолбэк EN | словарь EL отдельной карточкой, когда EL станет целью | P3 |
+| CSV-экспорт: `csv-export.js:10` | шапка EN | машинный формат | оставить | — |
+
+Коуч и уведомления чистые: `/api/coach` получает `lang` с фронта, промпт «Respond in {lang}»
+(`routes/coach.js:607-627`), weekly-report и biometrics тоже; уведомление отдыха — `tri()`.
+
+**Развилка для Gio** — язык ассистента:
+
+```text
+A (рек.)  Профиль › ИИ:  [Движок  Gemini ›]                  ← язык = язык интерфейса, строки нет
+B         Профиль › ИИ:  [Движок  Gemini ›] [Язык ассистента  Как в приложении ›]
+```
+
+A уже работает в коде (`routes/coach.js:607`, «решение Gio») — ноль настроек; B нужен, только
+если интерфейс на одном языке, а ответы хочется на другом. До решения ничего не меняется.
+
+### Карточки фиксов (по одной = PR = бамп версии; после ANL-CAL-SHEET и PROF-S1)
+
+- **I18N-1 (P1) — имена упражнений на языке UI.** ЦЕЛЬ: все экраны из строки 1 таблицы зовут
+  один хелпер показа (`exerciseLabel` + библиотека), `ex.name` как ключ не трогать.
+  ГЕЙТ: unit на хелпер + e2e «RU → Home/Stats/Журнал без Bench Press». НЕ ТРОГАТЬ: ключи
+  истории/1RM, алиасы планов. `analytics*.js` — только после влития ANL-CAL-SHEET.
+- **I18N-2 (P1-P2) — хардкод-строки EN.** ЦЕЛЬ: строки 2-6 таблицы через `t()`/`tri()`, EL
+  тоже. ГЕЙТ: `npm test`; новый гард «литерал текста в шаблоне вне `t/tri`» — отдельным PR.
+- **I18N-3 (P2) — даты и числа.** `analytics.store.js:361`, `handlers.js:962` на `getLang()`.
+- **I18N-4 (P2) — ИИ-маршруты.** TTS-инструкция по `lang`; `/generate-plan` — `lang` или
+  удалить как мёртвый (`fetchGeneratedPlan` без вызовов).
+- **Вне языка, замечено попутно:** `analytics.all-exercises.js:23-24` вставляет `c.name` в
+  HTML без `esc()` — имя упражнения вводит сам пользователь; чинить с I18N-1 или отдельно.
