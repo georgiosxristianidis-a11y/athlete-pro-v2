@@ -124,10 +124,9 @@ export function openCalendarPicker(year, month, day, existingType, existingId, h
 
   overlay.querySelector('#cal-pick-journal')?.addEventListener('click', () => {
     close();
-    if (!beforeLeave) return window.Nav.go('s-journal');
-    // Закрытие листов снимает запись history асинхронно — переход с паузой.
-    setTimeout(() => window.Nav.go('s-journal'), 80);
-    beforeLeave();
+    // Nav.go сам ждёт свой history.back() листа (UX-1f) — пауза не нужна.
+    beforeLeave?.();
+    window.Nav.go('s-journal');
   });
 
   overlay.querySelector('#cal-pick-close').addEventListener('click', close);
