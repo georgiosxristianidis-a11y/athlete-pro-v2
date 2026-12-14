@@ -15,6 +15,50 @@ import { K_LAST_EXPORT } from '../db/backup.js';
 import { getThemePref } from '../shared/theme.js';
 import { EQUIPMENT_KINDS, equipLabelKey } from '../shared/gym-equipment.js';
 import '../ai-settings.view.js';
+import { attachSheet } from '../shared/sheet.js';
+
+const LANGS = [['en', 'English'], ['ru', 'Русский'], ['el', 'Ελληνικά']];
+const UNITS = [['kg', 'kg'], ['lbs', 'lbs']];
+
+/** PROF-S1: строка-значение поверх ряда; видна только под .settings-calm. */
+function _valueButton(pick, title, [value, label]) {
+  return `<button type="button" class="calm-value" data-action="settings:openPicker" data-pick="${pick}" data-value="${value}" aria-label="${esc(title + ': ' + label)}"><span>${label}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button>`;
+}
+
+/** Лист выбора языка или единиц. Узлы без innerHTML (храповик AUD-1). */
+function _openPicker(el) {
+  const isLang = el.dataset.pick === 'lang';
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const sheet = document.createElement('div');
+  sheet.className = 'modal-sheet';
+  sheet.setAttribute('role', 'radiogroup');
+  sheet.setAttribute('aria-label', t(isLang ? 'settings.lang' : 'settings.unit'));
+  const handle = document.createElement('div');
+  handle.className = 'modal-handle';
+  sheet.append(handle);
+  overlay.append(sheet);
+  const ctl = attachSheet(overlay, { id: 'settings-picker' });
+  for (const [value, label] of isLang ? LANGS : UNITS) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'pick-row';
+    row.setAttribute('role', 'radio');
+    row.setAttribute('aria-checked', String(value === el.dataset.value));
+    row.dataset.value = value;
+    row.textContent = label;
+    row.addEventListener('click', () => {
+      ctl.close();
+      if (value === el.dataset.value) return;
+      if (isLang) P().setLang(value);
+      else P().setUnit(value);
+    });
+    sheet.append(row);
+  }
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) ctl.close();
+  });
+}
 
 /**
  * Подпись под кнопкой бэкапа: «Последний бэкап: 18 июл» / «ни разу».
@@ -51,6 +95,7 @@ export function backupMetaLabel(lastExportAt) {
 }
 
 const P = () => window.Profile;
+on('settings:openPicker', _openPicker);
 on('settings:adjustRest', (el) => P().adjustRest(+el.dataset.amt));
 on('settings:toggleHaptic', (el) => P().toggleHaptic());
 on('settings:toggleKeepAwake', () => P().toggleKeepAwake());
@@ -159,7 +204,7 @@ export function renderSettings(settings, lang, syncStatus = 'idle', cloudConfigu
       <div class="pref-divider" style="margin:0 var(--sp-2)"></div>
 
       <div class="pref-row-icon">
-        <div class="pref-icon-box" style="background:var(--c-accent-bg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--c-accent)" stroke-width="2" width="18" height="18"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+        <div class="pref-icon-box is-accent"><svg viewBox="0 0 24 24" fill="none" stroke="var(--c-accent)" stroke-width="2" width="18" height="18"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
         <div class="pref-info">
           <div class="pref-title">${t('settings.haptic')}</div>
           <div class="pref-sub">${t('settings.haptic_sub')}</div>
@@ -174,7 +219,7 @@ export function renderSettings(settings, lang, syncStatus = 'idle', cloudConfigu
       <div class="pref-divider" style="margin:0 var(--sp-2)"></div>
 
       <div class="pref-row-icon">
-        <div class="pref-icon-box" style="background:var(--c-blue-bg)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--c-blue)" stroke-width="2" width="18" height="18"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+        <div class="pref-icon-box is-blue"><svg viewBox="0 0 24 24" fill="none" stroke="var(--c-blue)" stroke-width="2" width="18" height="18"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
         <div class="pref-info">
           <div class="pref-title">${t('settings.awake')}</div>
           <div class="pref-sub">${t('settings.awake_sub')}</div>
@@ -188,12 +233,13 @@ export function renderSettings(settings, lang, syncStatus = 'idle', cloudConfigu
 
       <div class="pref-divider" style="margin:0 var(--sp-2)"></div>
 
-      <div class="pref-row-icon">
+      <div class="pref-row-icon calm-row">
         <div class="pref-icon-box" style="background:var(--c-surface-h)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
         <div class="pref-info">
           <div class="pref-title">${t('settings.lang')}</div>
           <div class="pref-sub">${t('settings.lang_sub')}</div>
         </div>
+        ${_valueButton('lang', t('settings.lang'), LANGS.find(([v]) => v === lang) || LANGS[0])}
         <div class="toggle-group">
           <button class="toggle-btn ${lang !== 'ru' && lang !== 'el' ? 'active' : ''}"
                   data-action="settings:setLang" data-lang="en">EN</button>
@@ -246,11 +292,12 @@ export function renderSettings(settings, lang, syncStatus = 'idle', cloudConfigu
 
       <div class="pref-divider"></div>
 
-      <div style="display:flex; align-items:center; justify-content:space-between">
+      <div class="calm-row" style="display:flex; align-items:center; justify-content:space-between">
         <div class="pref-info">
           <div class="pref-title">${t('settings.unit')}</div>
           <div class="pref-sub">${t('settings.unit_sub')}</div>
         </div>
+        ${_valueButton('unit', t('settings.unit'), UNITS[settings['weight-unit'] === 'lbs' ? 1 : 0])}
         <div class="toggle-group">
           <button class="toggle-btn ${(settings['weight-unit'] || 'kg') === 'kg' ? 'active' : ''}"
                   data-action="settings:setUnit" data-unit="kg">kg</button>
@@ -496,7 +543,7 @@ function _renderData(settings, syncStatus, syncStatusLabel, syncStatusColor, clo
     <div class="profile-card" style="padding:var(--sp-2); display: flex; flex-direction: column; gap: var(--sp-1-5);">
       <div style="display: flex; align-items: center; gap: var(--sp-1-5);">
         <div class="pref-icon-box" style="background:var(--c-surface-h)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></div>
-        <div class="pref-info">
+        <div class="pref-info calm-dup">
           <div class="pref-title">${t('data.backup')}</div>
         </div>
         <span id="backup-meta" style="font-size: var(--fs-1); font-weight: var(--fw-bold); color: var(--c-text-3); text-transform: uppercase; letter-spacing: 0.06em;">${esc(backupMetaLabel(settings[K_LAST_EXPORT]))}</span>
@@ -512,7 +559,7 @@ function _renderData(settings, syncStatus, syncStatusLabel, syncStatusColor, clo
          заметки, на печать), CSV = таблица в Excel/Sheets. -->
     <div class="section-label-alt">${t('data.share_out')}</div>
     <div class="profile-card" style="padding:var(--sp-2); display: flex; flex-direction: column; gap: var(--sp-1-5);">
-      <div style="display: flex; align-items: center; gap: var(--sp-1-5);">
+      <div class="calm-dup-row">
         <div class="pref-icon-box" style="background:var(--c-surface-h)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
         <div class="pref-info">
           <div class="pref-title">${t('data.share_out')}</div>
@@ -553,7 +600,7 @@ function _renderCloud(syncStatus, syncStatusLabel, syncStatusColor) {
     <div class="section-label-alt">${t('settings.cloud')}</div>
     <div class="profile-card" style="padding:0">
       <div class="pref-row-icon">
-        <div class="pref-icon-box" style="background:var(--c-accent-bg); color:var(--c-accent)">
+        <div class="pref-icon-box is-accent">
           <svg id="sync-connect-icon" class="icon-rotate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
         </div>
         <div class="pref-info">

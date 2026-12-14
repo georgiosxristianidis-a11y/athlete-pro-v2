@@ -1334,3 +1334,35 @@ button.pref-row-icon:active,
 .pp-hero-v2.ava-on .pp-tier-pill-v2 {
   box-shadow: var(--elev-1), 0 0 12px color-mix(in srgb, var(--c-secondary) 20%, transparent);
 }
+
+.calm-dup-row { display: flex; align-items: center; gap: var(--sp-1-5); }
+.pref-icon-box.is-accent { background: var(--c-accent-bg); color: var(--c-accent); }
+.pref-icon-box.is-blue { background: var(--c-blue-bg); color: var(--c-blue); }
+
+/* ── PROF-S1: спокойные настройки (флаг settings-calm) ── */
+.calm-value { display: none; }
+.settings-calm .pref-icon-box { background: var(--c-surface-h); color: var(--c-text-2); }
+.settings-calm .pref-icon-box > svg { stroke: currentColor; }
+.settings-calm .calm-row { position: relative; min-height: 44px; }
+.settings-calm .calm-row .toggle-group { display: none; }
+.settings-calm .calm-value {
+  position: absolute; inset: 0; display: flex; align-items: center;
+  justify-content: flex-end; gap: var(--sp-1); padding: 0 var(--sp-2);
+  background: none; border: 0; color: var(--c-text-2);
+  font-family: inherit; font-size: var(--fs-2); font-weight: var(--fw-md);
+}
+.settings-calm div.calm-row:not(.pref-row-icon) .calm-value { padding: 0; }
+.settings-calm .toggle-btn.active { background: var(--c-surface-h); color: var(--c-text-1); }
+.settings-calm .calm-dup .pref-title,
+.settings-calm .calm-dup-row { display: none; }
+.settings-calm .btn-primary { background: var(--c-surface-h); color: var(--c-text-1); box-shadow: none; }
+.pick-row {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; min-height: 44px; padding: 0 var(--sp-1);
+  background: none; border: 0; color: var(--c-text-1);
+  font-family: inherit; font-size: var(--fs-3); font-weight: var(--fw-md);
+}
+.pick-row[aria-checked='true']::after {
+  content: ''; width: 6px; height: 12px; border: solid var(--c-text-1);
+  border-width: 0 2px 2px 0; transform: rotate(45deg);
+}

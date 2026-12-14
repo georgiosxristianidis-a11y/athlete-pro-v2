@@ -299,6 +299,8 @@ const DEFAULTS = {
   // При panda-renderer === 'auto' перекрывает видео-маскота; OFF — легаси побитно.
   // Default ON (P.A.N.D.A. Core AIR x2). Kill switch в Лаборатории: Flags.setFlag('panda-rig-fab', false)
   'panda-rig-fab': true,
+  // PROF-S1: спокойные настройки (вариант A), язык и единицы листом выбора.
+  'settings-calm': false,
 };
 
 /** @param {string} name @returns {boolean} */
@@ -357,6 +359,7 @@ export const LAB_FLAGS = Object.freeze([
   'stats-premium-header',
   'cal-sheet',
   'panda-rig-fab',
+  'settings-calm',
 ]);
 
 /**

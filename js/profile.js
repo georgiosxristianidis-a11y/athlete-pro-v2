@@ -73,6 +73,7 @@ export const Profile = (() => {
         _syncStatus(), getAllSettings(), _cloudConfigured(), getEquipmentOff(),
       ]);
       const lang = getLang() || 'en';
+      const { flag: _flag } = await import('./flags.js');
 
       screen.innerHTML = `
       <div class="screen-header">
@@ -94,7 +95,7 @@ export const Profile = (() => {
       <!-- PP-6: wrapper exists so _refreshSettings() can swap the settings
            markup alone. Plain div, no styling of its own: .screen is padding
            only (no flex/gap), so it doesn't disturb the vertical rhythm. -->
-      <div id="profile-settings-block">${renderSettings(settings, lang, syncStatus, cloudConfigured)}</div>
+      <div id="profile-settings-block" class="${_flag('settings-calm') ? 'settings-calm' : ''}">${renderSettings(settings, lang, syncStatus, cloudConfigured)}</div>
 
       <!-- ── DANGER ZONE ── -->
       <div class="section-label-alt" id="profile-danger-label" style="color:var(--c-red); opacity:0.8">${esc(t('profile.danger_zone'))}</div>
@@ -167,6 +168,8 @@ export const Profile = (() => {
       getStoredLang(),
       _cloudConfigured(),
     ]);
+    const { flag } = await import('./flags.js');
+    block.classList.toggle('settings-calm', flag('settings-calm'));
     block.innerHTML = renderSettings(settings, lang, syncStatus, cloudConfigured);
   }
 
@@ -176,6 +179,9 @@ export const Profile = (() => {
   async function _syncLabRow(name) {
     const { flag, isOverridden } = await import('./flags.js');
     document.getElementById(`sw-lab-${name}`)?.classList.toggle('on', flag(name));
+    if (name === 'settings-calm') {
+      document.getElementById('profile-settings-block')?.classList.toggle(name, flag(name));
+    }
     // UX-2j: «Снаряды» живут в Лаборатории и появляются вместе с флагом.
     if (name === 'gym-equipment') {
       const equip = document.getElementById('lab-equipment');
