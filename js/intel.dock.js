@@ -8,6 +8,7 @@
  * OFF — сетка в ленте и пилюля лога над композером, побитно как до CORE-03.
  */
 import { esc, dismissOverlay } from './shared/utils.js';
+import { Nav } from './shell.js';
 
 /** Лист журнала потока. */
 export const JOURNAL_ID = 'intel-journal-overlay';
@@ -111,6 +112,7 @@ export function paintStatusPill(pill, statusText) {
  */
 export function openJournal(status, renderLogs) {
   document.getElementById(JOURNAL_ID)?.remove();
+  Nav.unregisterOverlay(JOURNAL_ID);
   const tpl = /** @type {HTMLTemplateElement|null} */ (document.getElementById('intel-journal-tpl'));
   if (!tpl) return;
   const overlay = document.createElement('div');
@@ -127,9 +129,12 @@ export function openJournal(status, renderLogs) {
     status
   );
   renderLogs();
+  // Back/Escape закрывают лист, а не листают экран под ним.
+  Nav.registerOverlay({ id: JOURNAL_ID, el: overlay, close: closeJournal });
 }
 
 export function closeJournal() {
+  Nav.unregisterOverlay(JOURNAL_ID);
   const overlay = document.getElementById(JOURNAL_ID);
   if (overlay) dismissOverlay(overlay);
 }

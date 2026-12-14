@@ -274,3 +274,23 @@ test.describe('P.A.N.D.A. Core AIR ×2 — Chat State Machine (Daylight, EN)', (
     await expect(page.locator('#intel-feedback-feed')).toContainText('Second chronological answer.');
   });
 });
+
+test('Выход из Core: экран s-intel не остаётся поверх следующего', async ({ page }) => {
+  await bootApp(page);
+  for (let i = 0; i < 2; i++) {
+    await page.evaluate(async () => (await import('/js/shell.js')).Nav.go('s-intel'));
+    await expect(page.locator('#s-intel')).toHaveCSS('opacity', '1');
+    await page.goBack();
+    await expect(page.locator('#s-home')).toHaveClass(/active/);
+    await expect(page.locator('#s-intel')).toHaveCSS('opacity', '0');
+  }
+
+  // Открытый журнал: первый «назад» закрывает только его.
+  await page.evaluate(async () => (await import('/js/shell.js')).Nav.go('s-intel'));
+  await expect(page.locator('#s-intel')).toHaveCSS('opacity', '1');
+  await page.locator('#s-intel [data-action="intel:openJournal"]').first().click();
+  await expect(page.locator('#intel-journal-overlay')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#intel-journal-overlay')).toHaveCount(0);
+  await expect(page.locator('#s-intel')).toHaveClass(/active/);
+});
