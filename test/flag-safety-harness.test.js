@@ -92,6 +92,8 @@ function makeElement(tag) {
   return el;
 }
 
+// Лист журнала регистрируется в Nav (Back закрывает его) — нужен history.
+globalThis.history = /** @type {any} */ ({ state: null, pushState() {}, replaceState() {}, back() {} });
 globalThis.document = /** @type {any} */ ({
   createElement: (tag) => makeElement(tag),
   createElementNS: (_ns, tag) => makeElement(tag),
