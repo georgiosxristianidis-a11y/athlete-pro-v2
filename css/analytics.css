@@ -1278,3 +1278,7 @@
 .cal-sheet .cal-num { font-size: var(--fs-2); color: var(--c-text-3); }
 .cal-sheet .has-workout .cal-num { color: var(--c-text-1); }
 .cal-sheet .cal-cell.cal-today { box-shadow: 0 0 0 1px var(--c-text-3); }
+/* Светлая: стекло листа поверх скрима даёт фон #e2e2e2, на нём text-3 = 3.73:1 (замер
+   пикселями на 375px, ниже AA 4.5). text-2 = ~6:1. Тёмная text-3 = 4.76:1 — остаётся тихой. */
+:root[data-theme='light'] .cal-sheet .cal-num,
+:root[data-theme='light'] .cal-sheet .cal-day-hdr { color: var(--c-text-2); }
