@@ -57,6 +57,18 @@ describe('computeStreak', () => {
     assert.equal(streak, 2);
   });
 
+  test('a streak longer than two days counts every day (AUD-T02)', () => {
+    // Фикстуры выше — не длиннее двух дней: цикл, обрезанный до i<=1, проходил их.
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+    const days = [0, 1, 2, 3, 4].map((n) => {
+      const d = new Date(today);
+      d.setDate(today.getDate() - n);
+      return w('push', d.getTime());
+    });
+    assert.equal(S.computeStreak(days).streak, 5);
+  });
+
   test('a gap before today breaks the streak at zero', () => {
     const twoDaysAgo = Date.now() - 2 * 86400000;
     const { streak } = S.computeStreak([w('push', twoDaysAgo)]);

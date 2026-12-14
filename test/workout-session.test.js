@@ -80,13 +80,16 @@ test('cancelSession deletes the snapshot instead of calling persistSession', () 
   const src = readFileSync(path.join(ROOT, 'js', 'workout.view', 'handlers.js'), 'utf8');
   const fn = src.match(/export async function cancelSession\(\) \{[\s\S]*?\n\}/);
   assert.ok(fn, 'cancelSession is missing');
+  // AUD-T03: закомментированный вызов не должен засчитываться — регекс идёт по
+  // коду без комментариев.
+  const code = fn[0].replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
   assert.match(
-    fn[0],
+    code,
     /clearPersistedSession\(\)/,
     'Discard must drop ap-active-session after leaving the active phase'
   );
   assert.doesNotMatch(
-    fn[0],
+    code,
     /^\s*persistSession\(\);/m,
     'calling persistSession() after phase=select is a no-op and resurrects the session'
   );
