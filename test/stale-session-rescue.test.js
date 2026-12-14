@@ -196,6 +196,30 @@ test('сторож 12 ч: активная сессия уходит в журн
   assert.deepEqual(State.plan, []);
 });
 
+test('сторож 12 ч, сбой записи: снимок возвращается, следующая загрузка спасает (AUD-T04)', async () => {
+  const snap = seedSnapshot({ startedAgo: 13 * H, savedAgo: 11 * H });
+  State.phase = 'active';
+  State.type = 'push';
+  State.plan = snap.plan;
+  State.startedAt = snap.startedAt;
+  State.blockTimings = {};
+
+  const save = DB.Workouts.save;
+  DB.Workouts.save = async () => {
+    throw new Error('idb down');
+  };
+  try {
+    await assert.rejects(() => rescueMod.rescueActiveSession({ oneRMLookup: noOneRM }), /idb down/);
+  } finally {
+    DB.Workouts.save = save;
+  }
+  assert.ok(localStorage.getItem(SESSION_KEY), 'State уже очищен — без отката в localStorage подходы потеряны');
+  assert.equal((await DB.Workouts.getAll()).length, 0);
+  const { rescue } = await bootTrain();
+  assert.equal(rescue.sets, 5);
+  assert.equal((await DB.Workouts.getAll()).length, 1);
+});
+
 test('сторож в workout.view.js больше не зовёт cancelSession()', () => {
   const src = fs
     .readFileSync(path.join(ROOT, 'js', 'workout.view.js'), 'utf8')
