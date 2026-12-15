@@ -44,6 +44,8 @@ export const LAB_DICT = {
     'lab.reset_done': 'All flags reset to defaults',
     'lab.settings-calm': 'Calm settings',
     'lab.settings-calm_sub': 'Neutral icons; language and units open a sheet',
+    'lab.ob-lang-seg': 'Onboarding: neutral language switch',
+    'lab.ob-lang-seg_sub': 'EN / RU / ΕΛ as a calm segment like the Home chart period, no green fill',
   },
   ru: {
     'lab.core-ready-strip': 'Core: полоса готовности',
@@ -75,6 +77,8 @@ export const LAB_DICT = {
     'lab.reset_done': 'Все флаги сброшены в дефолт',
     'lab.settings-calm': 'Спокойные настройки',
     'lab.settings-calm_sub': 'Нейтральные иконки; язык и единицы — листом выбора',
+    'lab.ob-lang-seg': 'Онбординг: нейтральный выбор языка',
+    'lab.ob-lang-seg_sub': 'EN / RU / ΕΛ спокойным сегментом, как период графика на Главной, без зелёной заливки',
   },
   el: {
     'lab.core-ready-strip': 'Core: λωρίδα ετοιμότητας',
@@ -106,6 +110,8 @@ export const LAB_DICT = {
     'lab.reset_done': 'Όλες οι σημαίες επανήλθαν στις προεπιλογές',
     'lab.settings-calm': 'Ήρεμες ρυθμίσεις',
     'lab.settings-calm_sub': 'Ουδέτερα εικονίδια· γλώσσα και μονάδες σε φύλλο',
+    'lab.ob-lang-seg': 'Onboarding: ουδέτερη επιλογή γλώσσας',
+    'lab.ob-lang-seg_sub': 'EN / RU / ΕΛ ως ήρεμο τμήμα όπως η περίοδος γραφήματος στην Αρχική, χωρίς πράσινο',
   },
 };
 
