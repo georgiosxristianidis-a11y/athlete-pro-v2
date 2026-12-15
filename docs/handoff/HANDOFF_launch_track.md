@@ -7,7 +7,8 @@
 > инструментов (+ `FLOW-5/6`, `HYG-5/6/7`, § «Разбор работы системы»).
 > **Открыто:** `LAUNCH-10` (поле Gio + ГДЕ СТОП `CORE-S`: подтверждение KV/квоты), `CORE-S`
 > (код закрыт, ждёт Gio), `P0-AI-CONSENT` (к коду), `HYG-7` (решения Gio), § «После
-> LAUNCH-10»: `PROG-0` (Mom Test, за Gio), `USAGE-4`, `MOTION-FIX` (поле). Полевые хвосты Gio
+> LAUNCH-10»: `PROG-0` (Mom Test, за Gio), `USAGE-4`, `MOTION-FIX` (поле), `CLOUD-2` (облако,
+> решение B). Полевые хвосты Gio
 > у закрытых: `LAUNCH-3A`, `LAUNCH-7`, `EX-RU-1`, `VOICE-2`.
 > **Закрыто:** `LAUNCH-1..9`, `CORE-1..3`, `BOOT-TRIM`, `COACH-ONE`, `CLOUD-1`, `P0-HAPTIC`,
 > `P0-AIRGAP-NET`, `EX-RU-1`, `VOICE-2`, `AGENT-1..8`, `AGENT-10`, `FLOW-5/6`, `HYG-5/6`, `AI-1`;
@@ -291,6 +292,15 @@ Gio по KV/квоте (`CORE-2`, вне кода) — см. ГДЕ СТОП в�
 ## После LAUNCH-10
 
 > Секция для работы, которая не блокирует раздачу ссылки и сознательно ждёт закрытия трека.
+
+### CLOUD-2 — облако выключено сознательно — решение Gio 15.12 (B)
+
+Синк Supabase не работал ни дня: конфиг в `js/supabase.js` из `import.meta.env`, а Vite в
+проекте не было никогда — в браузере заглушка (CLOUD-0 11.08, CLOUD-1 10.10). Это не поломка,
+по находкам аудитов не чинить. **Вариант A — после LAUNCH-10, линия из трёх PR:** `GET /api/config`
+с ленивой загрузкой только вне airgap · 4 таблицы (`one_rm`, `body_metrics`, `settings`,
+`planned_workouts`) сразу с RLS и снятием из `ABSENT_IN_DB` (`test/supabase-rls.test.js`) ·
+вход по email-коду вместо `signInAnonymously` (без него мультидевайса нет).
 
 ### PROG-0 — гибкие программы: Mom Test раньше миграции — за Gio (заведена 07.10)
 
