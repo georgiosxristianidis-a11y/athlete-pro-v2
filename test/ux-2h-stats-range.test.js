@@ -127,7 +127,7 @@ describe('проводка за флагом', () => {
     assert.match(flags, /^\s*'stats-range',$/m);
   });
   test('OFF — прежние ветки weekly-calendar и легаси не тронуты', () => {
-    assert.match(view, /else if \(flag\('weekly-calendar'\)\) renderWeeklyCalendar\(workouts\);\n\s*else _renderVolumeChart/);
+    assert.match(view, /else if \(flag\('weekly-calendar'\)\) renderWeeklyCalendar\(workouts\);\r?\n\s*else _renderVolumeChart/);
   });
   test('окно живёт в analytics.range.js, вью держит только вызовы', () => {
     assert.match(view, /from '\.\/analytics\.range\.js'/);
