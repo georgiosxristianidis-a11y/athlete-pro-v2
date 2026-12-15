@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### CI: флаки e2e видимы и разбираемы (без бампа, `js/` не тронут)
+
+- `trace: 'on-first-retry'` — трейс первого ретрая лежит в `test/e2e/report/data/` и уезжает в артефакт `playwright-report`; артефакт теперь грузится и при флаке, не только при падении.
+- Шаг «Flaky e2e summary» (`scripts/e2e-flaky-summary.mjs` по JSON-репортеру): тесты, прошедшие только с ретрая, — таблицей в сводке job и `::warning`. Job не красит; `--retries=2` прежний.
+
 ### AUD-15: RLS синхронизируемых таблиц — сверка в репо и проба под anon (без бампа, `js/` не тронут)
 
 - `supabase/rls-export.sql` — read-only запрос для SQL Editor: RLS и политики схемы public одной ячейкой; результат ложится в `supabase/rls.sql`.
