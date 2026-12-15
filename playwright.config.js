@@ -12,7 +12,13 @@ export default defineConfig({
   testDir: './test/e2e',
   timeout: 30000,
   retries: 1,
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'test/e2e/report' }]],
+  // JSON — для scripts/e2e-flaky-summary.mjs (сводка флаков в CI). Лежит в outputDir,
+  // не в папке html-отчёта: html-репортер чистит свою папку в onEnd.
+  reporter: [
+    ['list'],
+    ['html', { open: 'never', outputFolder: 'test/e2e/report' }],
+    ['json', { outputFile: 'test-results/e2e-results.json' }],
+  ],
   use: {
     baseURL: BASE_URL,
     headless: true,
@@ -21,6 +27,9 @@ export default defineConfig({
     isMobile: true,
     hasTouch: true,
     ignoreHTTPSErrors: true,
+    // Трейс пишется на первом ретрае (прошёл он или упал); html-репортер копирует
+    // его в test/e2e/report/data/ — уезжает в артефакт playwright-report.
+    trace: 'on-first-retry',
   },
   // `E2E_BASE` задан → сервер держит человек, свой не поднимаем вовсе.
   // Не задан → поднимаем СВОЙ на :3000. `reuseExistingServer: false`: занятый

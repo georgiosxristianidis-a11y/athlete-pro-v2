@@ -187,8 +187,17 @@ jobs:
       - name: E2E tests
         run: npx playwright test --retries=2
 
-      - name: Upload report on failure
-        if: failure()
+      # Флак = прошёл только с ретрая: job зелёный, но тест нестабилен. Шаг только
+      # сообщает (step summary + ::warning), exit всегда 0 — красить job не его дело.
+      - name: Flaky e2e summary
+        id: flaky
+        if: ${{ !cancelled() }}
+        run: node scripts/e2e-flaky-summary.mjs test-results/e2e-results.json
+
+      # Отчёт + трейсы (trace: 'on-first-retry', html кладёт их в report/data/):
+      # при падении и при флаке — иначе флак разбирать не по чему.
+      - name: Upload report on failure or flaky
+        if: ${{ failure() || steps.flaky.outputs.count > 0 }}
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
