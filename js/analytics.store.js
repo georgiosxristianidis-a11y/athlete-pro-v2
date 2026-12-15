@@ -390,6 +390,17 @@ export function calendarWeeks(workouts, weeks = 10, now = new Date()) {
     e.setDate(e.getDate() + 7);
     out.push({ start: s.getTime(), end: e.getTime(), tonnage: 0, partial: i === 0 });
   }
+  return fillTonnage(out, workouts);
+}
+
+/**
+ * Разложить тоннаж тренировок по готовым корзинам [start, end).
+ * @template {{start: number, end: number, tonnage: number}} B
+ * @param {B[]} out
+ * @param {Array<{timestamp?: number, tonnage?: number}>} workouts
+ * @returns {B[]}
+ */
+function fillTonnage(out, workouts) {
   if (!out.length) return out;
   const from = out[0].start;
   const to = out[out.length - 1].end;
@@ -444,6 +455,100 @@ export function axisLabelMask(n) {
 export function calendarWeekLabel(bucket) {
   const d = new Date(bucket.start);
   return `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/* ══════════════════════════════════════════════
+   UX-2h: окно графиков Stats 1/3/6/12 мес (флаг 'stats-range', решение Gio 15.12: 1A 2A 3A)
+   ══════════════════════════════════════════════ */
+
+/** Допустимые окна, месяцы. Битое хранилище → 3. */
+export const RANGE_MONTHS = [1, 3, 6, 12];
+
+/**
+ * @param {unknown} raw
+ * @returns {1|3|6|12}
+ */
+export function parseRangeMonths(raw) {
+  const n = Number(raw);
+  return RANGE_MONTHS.includes(n) ? /** @type {1|3|6|12} */ (n) : 3;
+}
+
+const RANGE_PREF_KEY = 'stats-range-months';
+
+/** @returns {1|3|6|12} */
+export function loadRangePref() {
+  try {
+    return parseRangeMonths(localStorage.getItem(RANGE_PREF_KEY));
+  } catch {
+    return 3;
+  }
+}
+
+/** @param {number} months */
+export function saveRangePref(months) {
+  try {
+    localStorage.setItem(RANGE_PREF_KEY, String(parseRangeMonths(months)));
+  } catch {
+    /* приватный режим — окно живёт до перезагрузки */
+  }
+}
+
+/**
+ * Шаг графика: календарные недели для 1/3 мес, календарные месяцы для 6/12.
+ * @param {number} months
+ * @returns {'week'|'month'}
+ */
+export function rangeStep(months) {
+  return months <= 3 ? 'week' : 'month';
+}
+
+/**
+ * Календарные месяцы (локальное время) с тоннажем; последний — текущий, `partial`.
+ * @param {Array<{timestamp?: number, tonnage?: number}>} workouts
+ * @param {number} [months=6]
+ * @param {Date|number} [now=new Date()]
+ * @returns {Array<{start: number, end: number, tonnage: number, partial: boolean}>} старые → новые
+ */
+export function calendarMonths(workouts, months = 6, now = new Date()) {
+  const ref = now instanceof Date ? now : new Date(now);
+  const out = [];
+  for (let i = months - 1; i >= 0; i--) {
+    const s = new Date(ref.getFullYear(), ref.getMonth() - i, 1);
+    const e = new Date(ref.getFullYear(), ref.getMonth() - i + 1, 1);
+    out.push({ start: s.getTime(), end: e.getTime(), tonnage: 0, partial: i === 0 });
+  }
+  return fillTonnage(out, workouts);
+}
+
+/**
+ * Корзины графика объёма под окно: 1 мес → 5 недель, 3 мес → 13 недель, 6/12 → месяцы.
+ * @param {Array<{timestamp?: number, tonnage?: number}>} workouts
+ * @param {number} months
+ * @param {Date|number} [now=new Date()]
+ */
+export function rangeBuckets(workouts, months, now = new Date()) {
+  if (rangeStep(months) === 'month') return calendarMonths(workouts, months, now);
+  return calendarWeeks(workouts, months <= 1 ? 5 : 13, now);
+}
+
+/**
+ * Начало окна — та же граница, что у первой корзины графика объёма.
+ * @param {number} months
+ * @param {Date|number} [now=new Date()]
+ * @returns {number}
+ */
+export function rangeSince(months, now = new Date()) {
+  return rangeBuckets([], months, now)[0].start;
+}
+
+/**
+ * Подпись месяца коротким словом на языке UI.
+ * @param {{ start: number }} bucket
+ * @param {string} lang
+ * @returns {string}
+ */
+export function calendarMonthLabel(bucket, lang) {
+  return new Date(bucket.start).toLocaleDateString(lang, { month: 'short' }).replace('.', '');
 }
 
 /** Compound lifts to highlight in personal metrics (names match exercise / 1RM ids). */

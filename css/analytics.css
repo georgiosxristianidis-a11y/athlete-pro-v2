@@ -1282,3 +1282,17 @@
    пикселями на 375px, ниже AA 4.5). text-2 = ~6:1. Тёмная text-3 = 4.76:1 — остаётся тихой. */
 :root[data-theme='light'] .cal-sheet .cal-num,
 :root[data-theme='light'] .cal-sheet .cal-day-hdr { color: var(--c-text-2); }
+
+/* UX-2h (флаг stats-range): сегмент окна 1/3/6/12 мес над графиком объёма и в листе индекса.
+   Сам контрол — .dash-vol-seg/.dash-vol-btn с Главной (dashboard.css, грузится всегда). */
+.an-range-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--sp-1);
+}
+.an-range-empty {
+  padding: var(--sp-3) var(--sp-2);
+  text-align: center;
+  color: var(--c-text-3);
+  font-size: var(--fs-2);
+}

@@ -12,14 +12,19 @@ import {
   weekSummary,
   axisLabelMask,
   calendarWeekLabel,
+  calendarMonthLabel,
+  rangeBuckets,
+  rangeStep,
   fmtVol,
 } from './analytics.store.js';
-import { t, tri } from './locale.store.js';
+import { t, tri, getLang } from './locale.store.js';
 
 const H = 140;
 const WEEKS = 10;
 /** @type {any[]} */
 let _workouts = [];
+/** UX-2h: окно в месяцах (флаг `stats-range`); null — прежние 10 недель ANL-A3. @type {number|null} */
+let _months = null;
 /** @type {HTMLCanvasElement|null} */
 let _observed = null;
 let _width = 0;
@@ -61,9 +66,11 @@ function bar(ctx, x, y, w, h) {
 /**
  * Нарисовать график в #cv-volume и обновить бейдж #an-week-best.
  * @param {any[]} workouts
+ * @param {{months?: number|null}} [opts] UX-2h: окно 1/3/6/12 мес
  */
-export function renderWeeklyCalendar(workouts) {
+export function renderWeeklyCalendar(workouts, { months = null } = {}) {
   _workouts = Array.isArray(workouts) ? workouts : [];
+  _months = months;
   draw();
 }
 
@@ -72,7 +79,9 @@ function draw() {
   if (!canvas) return;
   watch(canvas);
 
-  const buckets = calendarWeeks(_workouts, WEEKS, new Date());
+  const now = new Date();
+  const monthly = _months != null && rangeStep(_months) === 'month';
+  const buckets = _months == null ? calendarWeeks(_workouts, WEEKS, now) : rangeBuckets(_workouts, _months, now);
   const { bestIndex, best, norm } = weekSummary(buckets);
   const normText = norm == null ? '' : `${tri('норма', 'norm', 'συνήθως')} ${fmtVol(norm)}`;
 
@@ -81,9 +90,13 @@ function draw() {
     badge.textContent =
       bestIndex < 0 ? '—' : normText ? `${fmtVol(best)} · ${normText}` : fmtVol(best);
 
-  const labels = buckets.map((b) =>
-    b.partial ? tri('эта', 'this', 'αυτή') : calendarWeekLabel(b)
-  );
+  const lang = getLang();
+  const labels = buckets.map((b) => {
+    if (monthly) return b.partial ? tri('этот', 'this', 'αυτός') : calendarMonthLabel(b, lang);
+    return b.partial ? tri('эта', 'this', 'αυτή') : calendarWeekLabel(b);
+  });
+  // 13 столбцов не вмещают число над каждым: подписываем лучший и текущий
+  const dense = buckets.length > 10;
   const bestWord = tri('лучшая', 'best', 'καλύτερη');
   canvas.setAttribute('role', 'img');
   canvas.setAttribute(
@@ -115,7 +128,7 @@ function draw() {
   ctx.clearRect(0, 0, W, H);
 
   const max = Math.max(...buckets.map((b) => b.tonnage), 1);
-  const mask = axisLabelMask(buckets.length);
+  const mask = buckets.length <= 6 ? buckets.map(() => true) : axisLabelMask(buckets.length);
   const pad = { t: 22, b: 24, l: 8, r: 8 };
   const slot = (W - pad.l - pad.r) / buckets.length;
   const gap = slot * 0.3;
@@ -154,7 +167,7 @@ function draw() {
       ctx.globalAlpha = 1;
     }
 
-    if (b.tonnage > 0) {
+    if (b.tonnage > 0 && (!dense || isBest || b.partial)) {
       ctx.fillStyle = isBest ? c1 : c2;
       ctx.font = fontValue;
       ctx.fillText(fmtVol(b.tonnage), x + bw / 2, y - 6);

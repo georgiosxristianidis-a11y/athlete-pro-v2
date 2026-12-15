@@ -31,7 +31,7 @@
 
 **Агенту, по порядку (карточка = PR = бамп версии; параллелить нельзя):**
 
-0. UX — `HANDOFF_ux_irritants.md` § Порядок (дальше UX-2h; 2b, 2j — поле), затем UX-1d…l (`HANDOFF_ux_mechanics_audit`)
+0. UX — `HANDOFF_ux_irritants.md` § Порядок (дальше UX-2i; 2b, 2h, 2j — поле), затем UX-1d…l (`HANDOFF_ux_mechanics_audit`)
 1. `ANL-ALT` — закрыть после поля п.12 (поглощена DATA-3)
 2. Фон, по одной за PR: A10 и `AUD-*` (хендофф Cursor, § Аудит 09.11); **`SUPA-1`**: keep-alive зелёный неделю — закрыть
 3. Хвост HOME-1: `insights.engine._computeStreak` в днях — решение Gio
