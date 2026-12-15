@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### AUD-15: RLS синхронизируемых таблиц — сверка в репо и проба под anon (без бампа, `js/` не тронут)
+
+- `supabase/rls-export.sql` — read-only запрос для SQL Editor: RLS и политики схемы public одной ячейкой; результат ложится в `supabase/rls.sql`.
+- `test/supabase-rls.test.js` берёт таблицы из маппинга `js/sync.js` и требует у каждой `enable row level security` и политики только по владельцу (`auth.uid() = user_id`, без `or`); сверщик ловит свои поломки на синтетике.
+- `npm run probe:rls` — select по каждой таблице под anon без сессии; service_role и чужой ref отвергает, строки не печатает, дыра = выход 1.
+
 ### Выход из P.A.N.D.A. Core больше не оставляет его поверх экрана (1.27.280)
 
 - После «назад»/закрытия `#s-intel` оставался с `opacity: 1` поверх следующего экрана: `Nav.go` не снимал `is-t4-enter`, а её анимация с `fill: both` перебивала `.screen { opacity: 0 }`. Регрессия из #762.
