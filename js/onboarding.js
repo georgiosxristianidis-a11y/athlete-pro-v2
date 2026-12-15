@@ -17,6 +17,7 @@ import { on, onChange, onInput } from './events.js';
 import { t, getLang, setLang } from './locale.store.js';
 import { blockTicks } from './shared/block-ticks.js';
 import { esc } from './shared/utils.js';
+import { flag } from './flags.js';
 
 on('ob:quickStart', () => window._obQuickStart());
 on('ob:skipBack', () => window._obSkipBack());
@@ -212,14 +213,16 @@ export async function showOnboarding() {
 
 function _langToggle() {
   const lang = getLang();
+  // OB-LANG-SEG: под флагом кнопки сидят в нейтральном сегменте (.ob-lang-seg).
+  const seg = flag('ob-lang-seg');
   return `
-      <div class="ob-lang" role="group" aria-label="${esc(t('settings.lang'))}">
+      <div class="ob-lang" role="group" aria-label="${esc(t('settings.lang'))}">${seg ? '<div class="ob-lang-seg">' : ''}
         <button type="button" class="ob-lang-btn ${lang === 'en' ? 'active' : ''}"
                 data-action="ob:setLang" data-lang="en" aria-pressed="${lang === 'en'}">EN</button>
         <button type="button" class="ob-lang-btn ${lang === 'ru' ? 'active' : ''}"
                 data-action="ob:setLang" data-lang="ru" aria-pressed="${lang === 'ru'}">RU</button>
         <button type="button" class="ob-lang-btn ${lang === 'el' ? 'active' : ''}"
-                data-action="ob:setLang" data-lang="el" aria-pressed="${lang === 'el'}">ΕΛ</button>
+                data-action="ob:setLang" data-lang="el" aria-pressed="${lang === 'el'}">ΕΛ</button>${seg ? '</div>' : ''}
       </div>`;
 }
 
@@ -629,6 +632,10 @@ style.textContent = `
   .ob-lang-btn:first-child { border-radius: var(--r-s) 0 0 var(--r-s); }
   .ob-lang-btn:last-child { border-radius: 0 var(--r-s) var(--r-s) 0; margin-left: -1px; }
   .ob-lang-btn.active { background:var(--c-accent-bg); color:var(--c-accent); border-color:var(--c-accent); }
+  .ob-lang-seg { display:inline-flex; gap:2px; padding:2px; background:var(--c-bg-2); border:1px solid var(--c-border); border-radius:var(--r-s); }
+  .ob-lang-seg .ob-lang-btn { min-width:52px; margin-left:0; padding:0 var(--sp-1); background:none; border:1px solid transparent; border-radius:var(--r-xs); font-weight:var(--fw-bold); letter-spacing:0.04em; color:var(--c-text-2); -webkit-tap-highlight-color:transparent; transition:background-color var(--t-fast), color var(--t-fast), transform var(--t-fast); }
+  .ob-lang-seg .ob-lang-btn:active { transform:scale(var(--press-scale)); }
+  .ob-lang-seg .ob-lang-btn.active { background:var(--c-chrome-t); border-color:var(--c-border-h); color:var(--c-text-1); }
   .ob-skip-list { display:flex; flex-direction:column; gap:var(--sp-1); margin:0 0 var(--sp-4); }
   .ob-skip-row { display:flex; justify-content:space-between; align-items:baseline; gap:var(--sp-2); padding:var(--sp-2); background:var(--c-surface); border:1px solid var(--c-border); border-radius:var(--r-m); }
   .ob-skip-k { font-size:var(--fs-2); font-weight:var(--fw-bold); color:var(--c-text-3); text-transform:uppercase; letter-spacing:0.1em; }

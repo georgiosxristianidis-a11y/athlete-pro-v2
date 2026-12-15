@@ -308,6 +308,11 @@ const DEFAULTS = {
   'panda-rig-fab': true,
   // PROF-S1: спокойные настройки (вариант A), язык и единицы листом выбора.
   'settings-calm': false,
+  // OB-LANG-SEG (UX-2o, вариант A — решение Gio 15.12): переключатель языка в онбординге
+  // становится нейтральным сегментом, как период графика на Главной (.dash-vol-seg):
+  // активная — стекло --c-chrome-t + hairline --c-border-h, без зелёного Push.
+  // OFF — прежние ячейки с зелёной заливкой. Kill switch: Flags.setFlag('ob-lang-seg', false)
+  'ob-lang-seg': false,
 };
 
 /** @param {string} name @returns {boolean} */
@@ -368,6 +373,7 @@ export const LAB_FLAGS = Object.freeze([
   'cal-sheet',
   'panda-rig-fab',
   'settings-calm',
+  'ob-lang-seg',
 ]);
 
 /**
