@@ -88,10 +88,23 @@ test('запрос выгрузки только читает и снимает 
   assert.ok(sql.includes(`'${EXPORT_MARKER} '`), 'метка в запросе разошлась с EXPORT_MARKER сверщика');
 });
 
+// Выгрузка 15.12: этих таблиц в public нет вовсе — утечь нечему, но синк их сторов
+// уходит в 404. Список явный: таблица появилась в выгрузке — тест красный, пока её
+// не уберут отсюда, и тогда сверщик требует от неё RLS, как от остальных.
+const ABSENT_IN_DB = ['body_metrics', 'one_rm', 'planned_workouts', 'settings'];
+
 test('supabase/rls.sql: у каждой таблицы из маппинга RLS включён, политики только по владельцу', () => {
   assert.ok(
     fs.existsSync(RLS_SQL),
     'нет supabase/rls.sql — выгрузить запросом supabase/rls-export.sql в SQL Editor и вставить результат как есть'
   );
-  assert.deepEqual(auditRlsSql(fs.readFileSync(RLS_SQL, 'utf8'), tables), []);
+  const sql = fs.readFileSync(RLS_SQL, 'utf8');
+  assert.deepEqual(auditRlsSql(sql, tables.filter((t) => !ABSENT_IN_DB.includes(t))), []);
+  for (const t of ABSENT_IN_DB) {
+    assert.ok(tables.includes(t), `${t} больше не в маппинге js/sync.js — убрать из ABSENT_IN_DB`);
+    assert.ok(
+      !new RegExp(`\\bpublic\\.${t}\\b`).test(sql),
+      `${t} появилась в базе — убрать из ABSENT_IN_DB, сверщик проверит её RLS`
+    );
+  }
 });
