@@ -7,6 +7,7 @@
 import { readFileSync, appendFileSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { relative, resolve } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 
 /** Плоский список флаков из отчёта JSON-репортера. */
 export function collectFlaky(report, cwd = process.cwd()) {
@@ -28,7 +29,7 @@ export function collectFlaky(report, cwd = process.cwd()) {
           title: [...path.slice(1), spec.title].join(' › '),
           project: t.projectName,
           attempts: results.length,
-          error: msg.replace(/\u001b\[[0-9;]*m/g, '').split('\n')[0].slice(0, 160),
+          error: stripVTControlCharacters(msg).split('\n')[0].slice(0, 160),
         });
       }
     }
