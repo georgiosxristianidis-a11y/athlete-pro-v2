@@ -130,9 +130,13 @@ test.describe('P.A.N.D.A. Core AIR ×2 (B1 + T4 · 60/30/10)', () => {
         timeout: 3000,
       })
       .toBe(140);
-    const orbBox = await page.locator('#intel-hero-orb').boundingBox();
-    expect(orbBox).not.toBeNull();
-    await page.mouse.move(orbBox.x + 20, orbBox.y + orbBox.height / 2);
+    // locator.hover, not boundingBox + mouse.move: the Readiness click above may be
+    // retried by Playwright with a forced scroll alignment (target briefly covered
+    // while Core layout settles). CI run 49416093150 caught .intel-body scrolled
+    // 182px + .screens 12px right after that click: the stale box put the cursor on
+    // the status bar (orb at y=-29) and pointerenter never reached the orb.
+    // hover() scrolls the orb back into view and hit-tests the point first.
+    await page.locator('#intel-hero-orb').hover({ position: { x: 20, y: 70 } });
     await expect(page.locator('#intel-hero-orb')).toHaveClass(/is-averting/);
     await page.locator('#intel-hero-orb').click();
     await expect(page.locator('#intel-hero-orb')).not.toHaveClass(/is-averting/);
