@@ -11,6 +11,7 @@ import { RANGE_MONTHS, loadRangePref, saveRangePref, rangeStep, rangeSince } fro
 import { t, tri } from './locale.store.js';
 import { wireScrub, strengthIndexPlot } from './analytics.strength-curves.js';
 import { renderWeeklyCalendar } from './analytics.weekly-chart.js';
+import { renderGymTime } from './analytics.gym-time.js';
 
 /** Окно графиков объёма и индекса, месяцы. */
 let _rangeMonths = 3;
@@ -49,9 +50,24 @@ export function setRange(months, workouts) {
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', String(on));
   });
-  renderWeeklyCalendar(workouts, { months });
+  // UX-2i: сегмент живёт и в карточке «Время в зале» — без stats-range объём остаётся прежним
+  if (flag('stats-range')) renderWeeklyCalendar(workouts, { months });
+  renderGymTime(workouts, months);
   const card = document.querySelector('.idx-sheet .ex-chart-card');
   if (card) fillIndexChart(card, workouts);
+}
+
+/**
+ * Графики окна после загрузки/правки данных: объём (stats-range / weekly-calendar) и «Время в зале».
+ * @param {any[]} workouts
+ * @returns {boolean} false — объём рисует легаси-график вью
+ */
+export function drawRange(workouts) {
+  renderGymTime(workouts, _rangeMonths);
+  if (flag('stats-range')) renderWeeklyCalendar(workouts, { months: _rangeMonths });
+  else if (flag('weekly-calendar')) renderWeeklyCalendar(workouts);
+  else return false;
+  return true;
 }
 
 /** Окно индекса для листа: недели для 1/3 мес, месяцы для 6/12 (решение 2A). */

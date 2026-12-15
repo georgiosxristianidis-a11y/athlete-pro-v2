@@ -1296,3 +1296,24 @@
   color: var(--c-text-3);
   font-size: var(--fs-2);
 }
+
+/* UX-2i (флаг gym-time): «Время в зале» — два числа над столбцами часов и подпись про отсечку. */
+.gt-stats {
+  display: flex;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-2);
+}
+.gt-val {
+  font-family: var(--font-heading);
+  font-size: var(--fs-4);
+  font-weight: var(--fw-black);
+  color: var(--c-text-1);
+}
+.gt-lbl,
+.gt-note {
+  font-size: var(--fs-1);
+  color: var(--c-text-3);
+}
+.gt-note:not(:empty) {
+  margin-top: var(--sp-1);
+}
