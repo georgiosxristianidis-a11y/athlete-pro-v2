@@ -5,7 +5,7 @@
    by short-circuiting all /api/* requests with 503.
 ════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'athlete-pro-v121-daba505e';
+const CACHE_NAME = 'athlete-pro-v121-6c52aab5';
 
 /* ── Two-phase precache (card PRECACHE-1) ──
    ASSETS — бут-замыкание: то, что index.html просит сам на холодном старте
@@ -89,6 +89,7 @@ const ASSETS_WARM = [
   '/js/analytics.all-exercises.js',
   '/js/analytics.cal-picker.js',
   '/js/analytics.calendar.js',
+  '/js/analytics.gym-time.js',
   '/js/analytics.hero-header.js',
   '/js/analytics.hero.store.js',
   '/js/analytics.progression-curves.js',

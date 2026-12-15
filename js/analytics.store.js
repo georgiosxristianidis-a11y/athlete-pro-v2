@@ -551,6 +551,63 @@ export function calendarMonthLabel(bucket, lang) {
   return new Date(bucket.start).toLocaleDateString(lang, { month: 'short' }).replace('.', '');
 }
 
+/* UX-2i: время в зале (флаг 'gym-time', решение Gio 15.12: 1A 2A 3A) */
+
+/** Тренировка длиннее 4 ч — забытый таймер (потолка у `duration` нет): не входит никуда. */
+export const GYM_TIME_MAX_MS = 4 * 3600000;
+
+/**
+ * Часы по корзинам окна (шаг и границы — `rangeBuckets`) и два числа карточки.
+ * `duration` 0/не число (импорт, заглушки) и > 4 ч в среднее и сумму не входят — считаются отдельно.
+ * «В неделю» — сумма окна на число недель от начала окна (или от первой тренировки с временем, если она позже) до `now`.
+ * @param {Array<{timestamp?: number, duration?: number}>} workouts
+ * @param {number} months 1/3/6/12
+ * @param {Date|number} [now=new Date()]
+ */
+export function gymTimeSummary(workouts, months, now = new Date()) {
+  const ref = now instanceof Date ? now : new Date(now);
+  const buckets = rangeBuckets([], months, ref).map((b) => ({ ...b, tonnage: 0, count: 0 }));
+  const from = buckets[0].start;
+  const to = buckets[buckets.length - 1].end;
+  let firstTimed = Infinity;
+  let untimed = 0;
+  let overLong = 0;
+  let total = 0;
+  let count = 0;
+  for (const w of Array.isArray(workouts) ? workouts : []) {
+    const ts = Number(w?.timestamp);
+    if (!Number.isFinite(ts)) continue;
+    const d = Number(w?.duration);
+    const timed = Number.isFinite(d) && d > 0 && d <= GYM_TIME_MAX_MS;
+    if (timed && ts < firstTimed) firstTimed = ts;
+    if (ts < from || ts >= to) continue;
+    if (!(Number.isFinite(d) && d > 0)) untimed++;
+    else if (!timed) overLong++;
+    else {
+      const b = buckets.find((x) => ts >= x.start && ts < x.end);
+      if (!b) continue;
+      b.tonnage += d;
+      b.count++;
+      total += d;
+      count++;
+    }
+  }
+  const { bestIndex, norm } = weekSummary(buckets);
+  const start = Math.max(from, firstTimed === Infinity ? from : firstTimed);
+  const weeks = Math.max(1, (ref.getTime() - start) / (7 * 86400000));
+  return {
+    /** Корзины старые → новые; `tonnage` — мс в зале (поле общее с weekSummary). */
+    buckets,
+    bestIndex,
+    normMs: norm,
+    avgMs: count ? total / count : 0,
+    weekMs: count ? total / weeks : 0,
+    firstTimed: firstTimed === Infinity ? null : firstTimed,
+    untimed,
+    overLong,
+  };
+}
+
 /** Compound lifts to highlight in personal metrics (names match exercise / 1RM ids). */
 const MAIN_LIFT_IDS = ['Bench Press', 'Squat', 'Deadlift', 'Overhead Press'];
 

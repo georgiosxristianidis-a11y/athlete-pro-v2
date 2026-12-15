@@ -47,8 +47,8 @@ import {
 import { renderPplGauge } from './shared/ppl-gauge.js';
 import { ORM_BODY_ID, mergeORMRows, ormSectionHtml, setORMExpanded } from './shared/orm-list.js';
 import { openCalendarPicker } from './analytics.cal-picker.js';
-import { renderWeeklyCalendar } from './analytics.weekly-chart.js';
-import { rangeMonths, loadRange, rangeSegHtml, setRange, fillIndexChart } from './analytics.range.js';
+import { gymTimeCardHtml } from './analytics.gym-time.js';
+import { loadRange, rangeSegHtml, setRange, fillIndexChart, drawRange } from './analytics.range.js';
 import { openAllExercisesSheet } from './analytics.all-exercises.js';
 import { calculateProgressionCurves } from './analytics.progression-curves.js';
 import { on } from './events.js';
@@ -197,7 +197,7 @@ export async function load() {
         <span class="section-label">${t('analytics.weekly_progress')}</span>
         <span class="badge badge-accent" id="an-week-best">—</span>
       </div>
-      <div class="chart-card stagger-item" style="animation-delay: 0.15s">${flag('stats-range') ? `<div class="an-range-row">${rangeSegHtml()}</div>` : ''}<canvas id="cv-volume" height="140"></canvas></div>
+      <div class="chart-card stagger-item" style="animation-delay: 0.15s">${flag('stats-range') ? `<div class="an-range-row">${rangeSegHtml()}</div>` : ''}<canvas id="cv-volume" height="140"></canvas></div>${flag('gym-time') ? gymTimeCardHtml(rangeSegHtml()) : ''}
 
       <div id="orm-section" class="stagger-item" style="margin-top:var(--sp-4); animation-delay: 0.2s"></div>
       
@@ -260,9 +260,7 @@ export async function load() {
   _focusFamilyCard(focusFamily);
   _showAllExercisesEntry(workouts);
   _renderCalendar(workouts);
-  if (flag('stats-range')) renderWeeklyCalendar(workouts, { months: rangeMonths() });
-  else if (flag('weekly-calendar')) renderWeeklyCalendar(workouts);
-  else _renderVolumeChart(workouts, await fetchWeeklyTrend(10));
+  if (!drawRange(workouts)) _renderVolumeChart(workouts, await fetchWeeklyTrend(10));
   _renderORMList(orms);
 }
 
@@ -517,8 +515,7 @@ export async function refreshCalendar() {
   _renderQuickStats();
   _renderPPLBalance();
   _renderCalendar(workouts);
-  if (flag('stats-range')) renderWeeklyCalendar(workouts, { months: rangeMonths() });
-  else if (flag('weekly-calendar')) renderWeeklyCalendar(workouts);
+  drawRange(workouts);
   if (flag('stats-premium-header')) {
     import('./analytics.hero-header.js').then((m) => m.syncAnalyticsHero(_workoutsCache, _period, _customRange));
   }

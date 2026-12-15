@@ -127,7 +127,10 @@ describe('проводка за флагом', () => {
     assert.match(flags, /^\s*'stats-range',$/m);
   });
   test('OFF — прежние ветки weekly-calendar и легаси не тронуты', () => {
-    assert.match(view, /else if \(flag\('weekly-calendar'\)\) renderWeeklyCalendar\(workouts\);\r?\n\s*else _renderVolumeChart/);
+    // UX-2i: цепочка переехала в drawRange (analytics.range.js), легаси-график — во вью, когда та вернула false
+    const range = readFileSync(new URL('../js/analytics.range.js', import.meta.url), 'utf8');
+    assert.match(range, /else if \(flag\('weekly-calendar'\)\) renderWeeklyCalendar\(workouts\);\r?\n\s*else return false;/);
+    assert.match(view, /if \(!drawRange\(workouts\)\) _renderVolumeChart\(workouts, await fetchWeeklyTrend\(10\)\)/);
   });
   test('окно живёт в analytics.range.js, вью держит только вызовы', () => {
     assert.match(view, /from '\.\/analytics\.range\.js'/);

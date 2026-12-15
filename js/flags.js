@@ -313,6 +313,12 @@ const DEFAULTS = {
   // активная — стекло --c-chrome-t + hairline --c-border-h, без зелёного Push.
   // OFF — прежние ячейки с зелёной заливкой. Kill switch: Flags.setFlag('ob-lang-seg', false)
   'ob-lang-seg': false,
+  // UX-2i (решение Gio 15.12: 1A 2A 3A): карточка «Время в зале» под «Прогрессом объёма» на Stats —
+  // «за тренировку» и «в неделю», столбцы часов по корзинам окна; окно и сегмент общие со
+  // `stats-range`. duration 0/не число и > 4 ч никуда не входят, счёт в подписи. Чип «Ср. время»
+  // и Профиль не трогает. OFF — побитно прежний Stats. Default OFF до поля Gio.
+  // Kill switch: Flags.setFlag('gym-time', false)
+  'gym-time': false,
 };
 
 /** @param {string} name @returns {boolean} */
@@ -374,6 +380,7 @@ export const LAB_FLAGS = Object.freeze([
   'panda-rig-fab',
   'settings-calm',
   'ob-lang-seg',
+  'gym-time',
 ]);
 
 /**
