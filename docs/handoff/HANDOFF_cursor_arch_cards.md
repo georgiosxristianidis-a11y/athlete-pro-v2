@@ -609,7 +609,7 @@ Lighthouse не перемерен (оценка перфа — по коду и
 войдёт в пробу, когда появится.
 **15.12, ветка `claude/aud-15-rls`.** Выгрузка `supabase/rls.sql` снята Gio: `workouts` и `nutrition_logs` — RLS вкл,
 политики только по владельцу; `one_rm`, `body_metrics`, `settings`, `planned_workouts` в базе **нет** (дыры нет,
-синк этих сторов уходит в 404 — отдельная карточка). Итог пробы `npm run probe:rls`: _ждёт прогона Gio._ Развилки Gio: проба `insert`/`update` под anon,
+синк этих сторов уходит в 404 — отдельная карточка). Проба `npm run probe:rls` 15.12 (Gio): `workouts`, `nutrition_logs` — 0 строк; четыре остальные — 404, таблицы нет. Дыры нет. Развилки Gio: проба `insert`/`update` под anon,
 проба в CI, тестовый пользователь «чужой `user_id`».
 
 #### AUD-16 — CodeQL не читает JS
