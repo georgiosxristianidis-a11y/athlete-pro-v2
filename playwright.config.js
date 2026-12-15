@@ -27,9 +27,11 @@ export default defineConfig({
     isMobile: true,
     hasTouch: true,
     ignoreHTTPSErrors: true,
-    // Трейс пишется на первом ретрае (прошёл он или упал); html-репортер копирует
-    // его в test/e2e/report/data/ — уезжает в артефакт playwright-report.
-    trace: 'on-first-retry',
+    // Трейс пишется на первой попытке каждого теста и остаётся, только если она
+    // упала — у флака это и есть момент падения (on-first-retry давал трейс
+    // ретрая, который часто проходит). Ретраи трейс не пишут. html-репортер
+    // копирует его в test/e2e/report/data/ — уезжает в артефакт playwright-report.
+    trace: 'retain-on-first-failure',
   },
   // `E2E_BASE` задан → сервер держит человек, свой не поднимаем вовсе.
   // Не задан → поднимаем СВОЙ на :3000. `reuseExistingServer: false`: занятый

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### CI: трейс e2e — с упавшей первой попытки (без бампа)
+
+- `trace: 'retain-on-first-failure'` вместо `'on-first-retry'`: у флака «упал → прошёл» трейс теперь показывает само падение, а не удачный ретрай. Цена — запись трейса на первой попытке каждого теста.
+
 ### CI: флаки e2e видимы и разбираемы (без бампа, `js/` не тронут)
 
 - `trace: 'on-first-retry'` — трейс первого ретрая лежит в `test/e2e/report/data/` и уезжает в артефакт `playwright-report`; артефакт теперь грузится и при флаке, не только при падении.
