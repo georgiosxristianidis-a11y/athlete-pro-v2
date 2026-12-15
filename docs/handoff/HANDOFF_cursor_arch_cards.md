@@ -607,9 +607,9 @@ Lighthouse не перемерен (оценка перфа — по коду и
 в пробе не использовать — обходит RLS, проба зелёная всегда. Keep-alive.
 **Не проверено.** Фактическое состояние RLS в проекте. `usage_events` в коде ещё нет (план USAGE-*) —
 войдёт в пробу, когда появится.
-**15.12, ветка `claude/aud-15-rls`.** Сверщик, тест и проба готовы; ждут Gio: (1) выгрузка — `supabase/rls-export.sql`
-в SQL Editor, ячейку как есть в `supabase/rls.sql`; (2) `npm run probe:rls` с anon-ключом из `.env`.
-Итог пробы: _не прогнана — у агента нет доступа к `.env`._ Развилки Gio: проба `insert`/`update` под anon,
+**15.12, ветка `claude/aud-15-rls`.** Выгрузка `supabase/rls.sql` снята Gio: `workouts` и `nutrition_logs` — RLS вкл,
+политики только по владельцу; `one_rm`, `body_metrics`, `settings`, `planned_workouts` в базе **нет** (дыры нет,
+синк этих сторов уходит в 404 — отдельная карточка). Итог пробы `npm run probe:rls`: _ждёт прогона Gio._ Развилки Gio: проба `insert`/`update` под anon,
 проба в CI, тестовый пользователь «чужой `user_id`».
 
 #### AUD-16 — CodeQL не читает JS
