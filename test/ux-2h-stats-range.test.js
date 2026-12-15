@@ -129,4 +129,8 @@ describe('проводка за флагом', () => {
   test('OFF — прежние ветки weekly-calendar и легаси не тронуты', () => {
     assert.match(view, /else if \(flag\('weekly-calendar'\)\) renderWeeklyCalendar\(workouts\);\n\s*else _renderVolumeChart/);
   });
+  test('окно живёт в analytics.range.js, вью держит только вызовы', () => {
+    assert.match(view, /from '\.\/analytics\.range\.js'/);
+    assert.doesNotMatch(view, /let _rangeMonths/);
+  });
 });
