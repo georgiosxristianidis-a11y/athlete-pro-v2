@@ -47,7 +47,7 @@ export function renderSummary(flaky) {
   return [
     `### E2E flaky: ${flaky.length}`,
     '',
-    'Прошли только с ретрая — job зелёный, но тест нестабилен. Трейс первого ретрая (`trace: on-first-retry`) — в артефакте `playwright-report`: скачать, `npx playwright show-report <папка>` → тест → Retry #1 → Traces. Попыток 2 = ретрай прошёл, трейс показывает удачный прогон; 3 = трейс у упавшей попытки.',
+    'Прошли только с ретрая — job зелёный, но тест нестабилен. Трейс упавшей первой попытки (`trace: retain-on-first-failure`) — в артефакте `playwright-report`: скачать, `npx playwright show-report <папка>` → тест → Run (первая попытка) → Traces.',
     '',
     '| Тест | Название | Проект | Попыток | Первая ошибка |',
     '|---|---|---|---|---|',

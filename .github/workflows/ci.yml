@@ -194,7 +194,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/e2e-flaky-summary.mjs test-results/e2e-results.json
 
-      # Отчёт + трейсы (trace: 'on-first-retry', html кладёт их в report/data/):
+      # Отчёт + трейсы (trace: 'retain-on-first-failure', html кладёт их в report/data/):
       # при падении и при флаке — иначе флак разбирать не по чему.
       - name: Upload report on failure or flaky
         if: ${{ failure() || steps.flaky.outputs.count > 0 }}
