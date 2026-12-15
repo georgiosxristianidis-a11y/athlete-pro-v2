@@ -273,6 +273,13 @@ const DEFAULTS = {
   // ширину и правку дня в календаре. OFF — легаси-столбцы PPL побитно прежние.
   // Default OFF до поля Gio. Kill switch: Flags.setFlag('weekly-calendar', false)
   'weekly-calendar': false,
+  // UX-2h (решение Gio 15.12: 1A 2A 3A): окно 1/3/6/12 мес — сегмент над графиком объёма и
+  // в листе индекса силы, общее состояние (localStorage `stats-range-months`, дефолт 3).
+  // Объём: календарные недели для 1/3 мес, месяцы для 6/12; индекс: тот же шаг, 100 в начале
+  // окна. Период шапки (неделя/месяц/свой) не трогает. ON рисует новый график и при
+  // weekly-calendar OFF. OFF — побитно прежнее. Default OFF до поля Gio.
+  // Kill switch: Flags.setFlag('stats-range', false)
+  'stats-range': false,
   // LUMEN-1: ленивый 2.5D WebGL2-движок подсветки мышц (21 зона, pre-baked WebP+SDF,
   // on-demand rAF, свайп Front/Back, 3D/Силуэт, фолбэк на SVG body-map.js) в шторке
   // «Техника» (HINT-1) и в карте восстановления 72 ч Core (CORE-06). OFF — легаси побитно.
@@ -351,6 +358,7 @@ export const LAB_FLAGS = Object.freeze([
   'exercise-hint',
   'avatar-ring',
   'weekly-calendar',
+  'stats-range',
   'muscle-lumen',
   'core-ready-strip',
   'core-composer-dock',

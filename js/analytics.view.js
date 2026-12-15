@@ -26,6 +26,11 @@ import {
   PERIOD_DAYS,
   fetchExerciseHistory,
   getCachedOrComputeProgressionCurves,
+  RANGE_MONTHS,
+  loadRangePref,
+  saveRangePref,
+  rangeStep,
+  rangeSince,
 } from './analytics.store.js';
 import { pplTonnageFrom } from './db.js';
 import { t, tri } from './locale.store.js';
@@ -66,6 +71,7 @@ on('analytics:openCal', async () => {
 });
 on('analytics:startFirst', () => window.Nav.go('s-train', { force: true }));
 on('analytics:periodMenu', () => _openPeriodSheet());
+on('analytics:setRange', (el) => _setRange(Number(el?.dataset?.months)));
 on('analytics:openExercise', (el) => {
   const name = el?.dataset?.exercise;
   if (name) openExerciseHistoryModal(name);
@@ -92,6 +98,8 @@ let _activeTab = 'performance'; // 'performance' | 'measurements'
 let _workoutsCache = [];
 let _period = 'month';
 let _customRange = null;
+/** UX-2h: окно графиков объёма и индекса, месяцы (флаг `stats-range`). */
+let _rangeMonths = 3;
 
 const PERIOD_LABEL_KEY = {
   week: 'analytics.period_week',
@@ -110,6 +118,7 @@ export async function load() {
   if (!screen) return;
 
   ({ period: _period, customRange: _customRange } = loadPeriodPref());
+  _rangeMonths = loadRangePref();
 
   screen.innerHTML = `
     <div id="an-premium-hero" hidden></div>
@@ -194,7 +203,7 @@ export async function load() {
         <span class="section-label">${t('analytics.weekly_progress')}</span>
         <span class="badge badge-accent" id="an-week-best">—</span>
       </div>
-      <div class="chart-card stagger-item" style="animation-delay: 0.15s"><canvas id="cv-volume" height="140"></canvas></div>
+      <div class="chart-card stagger-item" style="animation-delay: 0.15s">${flag('stats-range') ? `<div class="an-range-row">${_rangeSegHtml()}</div>` : ''}<canvas id="cv-volume" height="140"></canvas></div>
 
       <div id="orm-section" class="stagger-item" style="margin-top:var(--sp-4); animation-delay: 0.2s"></div>
       
@@ -257,7 +266,8 @@ export async function load() {
   _focusFamilyCard(focusFamily);
   _showAllExercisesEntry(workouts);
   _renderCalendar(workouts);
-  if (flag('weekly-calendar')) renderWeeklyCalendar(workouts);
+  if (flag('stats-range')) renderWeeklyCalendar(workouts, { months: _rangeMonths });
+  else if (flag('weekly-calendar')) renderWeeklyCalendar(workouts);
   else _renderVolumeChart(workouts, await fetchWeeklyTrend(10));
   _renderORMList(orms);
 }
@@ -513,9 +523,64 @@ export async function refreshCalendar() {
   _renderQuickStats();
   _renderPPLBalance();
   _renderCalendar(workouts);
-  if (flag('weekly-calendar')) renderWeeklyCalendar(workouts);
+  if (flag('stats-range')) renderWeeklyCalendar(workouts, { months: _rangeMonths });
+  else if (flag('weekly-calendar')) renderWeeklyCalendar(workouts);
   if (flag('stats-premium-header')) {
     import('./analytics.hero-header.js').then((m) => m.syncAnalyticsHero(_workoutsCache, _period, _customRange));
+  }
+}
+
+/** Сегмент 1/3/6/12 мес — тот же контрол, что 7/30/90 на Главной (`.dash-vol-seg`). */
+function _rangeSegHtml() {
+  const label = tri('Окно графика', 'Chart range', 'Εύρος γραφήματος');
+  const unit = tri('мес', 'mo', 'μήν');
+  const short = tri('М', 'M', 'Μ');
+  return `<div class="dash-vol-seg an-range-seg" role="group" aria-label="${esc(label)}">${RANGE_MONTHS.map(
+    (m) => `<button type="button" class="dash-vol-btn${m === _rangeMonths ? ' active' : ''}" data-action="analytics:setRange"
+      data-months="${m}" aria-pressed="${m === _rangeMonths}" aria-label="${m} ${esc(unit)}">${m}${esc(short)}</button>`
+  ).join('')}</div>`;
+}
+
+/** Окно общее для графика объёма и листа индекса (решение Gio 3A): правим оба на месте. */
+function _setRange(months) {
+  if (!RANGE_MONTHS.includes(months) || months === _rangeMonths) return;
+  _rangeMonths = months;
+  saveRangePref(months);
+  haptic(6);
+  document.querySelectorAll('.an-range-seg .dash-vol-btn').forEach((b) => {
+    const on = Number(/** @type {HTMLElement} */ (b).dataset.months) === months;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  renderWeeklyCalendar(_workoutsCache, { months });
+  const card = document.querySelector('.idx-sheet .ex-chart-card');
+  if (card) _fillIndexChart(card);
+}
+
+/** Окно индекса для листа: недели для 1/3 мес, месяцы для 6/12 (решение 2A). */
+function _indexOpts() {
+  return flag('stats-range') ? { step: rangeStep(_rangeMonths), since: rangeSince(_rangeMonths) } : undefined;
+}
+
+/** Нарисовать график индекса в карточку листа; узел пересоздаётся — скраб навешивается заново. */
+function _fillIndexChart(card) {
+  const plot = strengthIndexPlot(_workoutsCache, _indexOpts());
+  const fresh = document.createElement('div');
+  fresh.className = card.className;
+  fresh.innerHTML = plot
+    ? `<div class="ex-chart-title">${t('analytics.index_trend')}</div>${plot.html}`
+    : `<div class="ex-chart-title">${t('analytics.index_trend')}</div><div class="an-range-empty">${tri(
+        'Мало данных за окно — выбери окно шире',
+        'Not enough data in this range — pick a wider one',
+        'Λίγα δεδομένα σε αυτό το εύρος — διάλεξε μεγαλύτερο'
+      )}</div>`;
+  card.replaceWith(fresh);
+  if (plot) {
+    wireScrub(fresh, plot.pts, {
+      viewW: plot.viewW,
+      viewH: plot.viewH,
+      format: (p) => ({ val: String(p.v), sub: plot.fmt(p.t) }),
+    });
   }
 }
 
@@ -652,7 +717,7 @@ function openStrengthIndexModal() {
 
   const gainTxt = `${plot.gain >= 0 ? '+' : ''}${plot.gain}%`;
   overlay.innerHTML = `
-    <div class="modal-sheet ex-history-sheet" style="--sc:var(--c-accent)">
+    <div class="modal-sheet ex-history-sheet idx-sheet" style="--sc:var(--c-accent)">
       <div class="modal-handle"></div>
       <div class="ex-history-head">
         <div class="ex-head-info">
@@ -667,6 +732,7 @@ function openStrengthIndexModal() {
       </div>
       <div class="sh-score idx-sheet-score">${plot.score}<span class="sh-gain ${plot.gain >= 0 ? 'up' : 'down'}">${esc(gainTxt)}</span></div>
       <div class="sh-cap idx-sheet-cap">${t('analytics.index_cap')}</div>
+      ${flag('stats-range') ? `<div class="an-range-row">${_rangeSegHtml()}</div>` : ''}
       <div class="ex-chart-card chart-card">
         <div class="ex-chart-title">${t('analytics.index_trend')}</div>
         ${plot.html}
@@ -682,7 +748,8 @@ function openStrengthIndexModal() {
   });
 
   const chartCard = overlay.querySelector('.ex-chart-card');
-  if (chartCard) {
+  if (chartCard && flag('stats-range')) _fillIndexChart(chartCard);
+  else if (chartCard) {
     wireScrub(chartCard, plot.pts, {
       viewW: plot.viewW,
       viewH: plot.viewH,

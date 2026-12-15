@@ -341,18 +341,22 @@ function wireScrub(card, pts, opts = {}) {
  * is compared with its last seen value once (last-seen moves on after every
  * comparison). A lift needs ≥2 months of data; no top-6 cap — that limit belongs to
  * the curve cards, which stay on working weight. Lift key = trim + lowercase + alias.
+ * UX-2h (флаг `stats-range`): `step: 'week'` — шаг календарная неделя пн–вс, `since` —
+ * окно: тренировки раньше не участвуют, индекс = 100 в начале окна.
  * @param {Array<import('./db.js').WorkoutRecord>|null|undefined} workouts
- * @returns {{months:number[], idx:number[]}} mid-month timestamps and index per month (1 = 100)
+ * @param {{step?: 'month'|'week', since?: number}} [opts]
+ * @returns {{months:number[], idx:number[]}} mid-step timestamps and index per step (1 = 100)
  */
-export function buildIndexSeries(workouts) {
+export function buildIndexSeries(workouts, { step = 'month', since = 0 } = {}) {
+  const weekly = step === 'week';
   /** @type {Map<string, Map<number, number>>} lift → calendar month → best e1RM */
   const lifts = new Map();
   for (const w of Array.isArray(workouts) ? workouts : []) {
     if (!w || w._deleted) continue;
     const ts = Number(w.timestamp);
-    if (!Number.isFinite(ts) || ts <= 0) continue;
+    if (!Number.isFinite(ts) || ts <= 0 || ts < since) continue;
     const d = new Date(ts);
-    const mk = d.getFullYear() * 12 + d.getMonth();
+    const mk = weekly ? weekStartOf(d) : d.getFullYear() * 12 + d.getMonth();
     for (const ex of Array.isArray(w.exercises) ? w.exercises : []) {
       if (!ex || typeof ex.name !== 'string') continue;
       const key = canonicalKey(ex.name);
@@ -389,8 +393,23 @@ export function buildIndexSeries(workouts) {
     if (n) index *= Math.exp(logSum / n);
     return index;
   });
-  const months = monthKeys.map((mk) => Date.UTC(Math.floor(mk / 12), mk % 12, 15, 12, 0, 0));
+  const months = monthKeys.map((mk) =>
+    weekly ? mk + 3.5 * 86400000 : Date.UTC(Math.floor(mk / 12), mk % 12, 15, 12, 0, 0)
+  );
   return { months, idx };
+}
+
+/** Понедельник 00:00 локального времени — ключ недели индекса. @param {Date} d */
+function weekStartOf(d) {
+  const s = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  s.setDate(s.getDate() - ((s.getDay() + 6) % 7));
+  return s.getTime();
+}
+
+/** Подпись точки недельного шага — «д.мм» понедельника, как ось объёма. @param {number} ts */
+function fmtWeek(ts) {
+  const d = new Date(ts - 3.5 * 86400000);
+  return `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
 /**
@@ -499,10 +518,12 @@ const IDX_W = 320,
 /**
  * Larger Strength Index plot for the drill-down sheet (same series as the hero).
  * @param {Array<import('./db.js').WorkoutRecord>} workouts
- * @returns {{html:string, pts:{x:number,y:number,v:number,t:number}[], viewW:number, viewH:number, score:number, gain:number, t0:number, tN:number}|null}
+ * @param {{step?: 'month'|'week', since?: number}} [opts] окно UX-2h, см. buildIndexSeries
+ * @returns {{html:string, pts:{x:number,y:number,v:number,t:number}[], viewW:number, viewH:number, score:number, gain:number, t0:number, tN:number, fmt:(ts:number)=>string}|null}
  */
-export function strengthIndexPlot(workouts) {
-  const { months, idx } = buildIndexSeries(workouts);
+export function strengthIndexPlot(workouts, opts) {
+  const { months, idx } = buildIndexSeries(workouts, opts);
+  const fmt = opts?.step === 'week' ? fmtWeek : fmtMon;
   if (idx.length < 2) return null;
 
   const score = Math.round(idx[idx.length - 1] * 100);
@@ -546,12 +567,12 @@ export function strengthIndexPlot(workouts) {
         </div>
       </div>
       <div class="sc-axis">
-        <span>${fmtMon(t0)}</span>
+        <span>${fmt(t0)}</span>
         <span>${score}</span>
-        <span>${fmtMon(tN)}</span>
+        <span>${fmt(tN)}</span>
       </div>`;
 
-  return { html, pts, viewW: W, viewH: H, score, gain, t0, tN };
+  return { html, pts, viewW: W, viewH: H, score, gain, t0, tN, fmt };
 }
 
 export { smoothPath, fmtMon, wireScrub, GOLD };
