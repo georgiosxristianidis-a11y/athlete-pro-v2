@@ -40,6 +40,7 @@ import { on } from '../events.js';
 import { pplColor, isPplType, PPL_TYPES } from '../shared/ppl-color.js';
 import { t, isRu, getLang } from '../locale.store.js';
 import { exerciseLabel } from '../shared/exercise-label.js';
+import { displayName } from '../shared/hint-resolve.js';
 import { sectionList, focusInSection } from '../shared/logger-sections.js';
 import {
   sectionsEnabled,
@@ -496,11 +497,16 @@ async function getMuscleBadge(exerciseName) {
 }
 
 /** EX-RU-1 — RU display name for the active-workout exercise card. `ex.name`
- * (plan/history/1RM key) is untouched; this is presentation only. */
+ * (plan/history/1RM key) is untouched; this is presentation only.
+ * HINT-2 (флаг exercise-eq-name): + «(снаряд[, способ])». Снаряд — из подсказки
+ * (`lib`/`eq` HINTS, кураторский мост #794), иначе из библиотеки по имени. */
 async function getDisplayName(exerciseName) {
-  if (!isRu()) return exerciseName;
+  const eqName = flag('exercise-eq-name');
+  if (!isRu() && !eqName) return exerciseName;
   const lib = await getExerciseLibrary().catch(() => []);
-  return exerciseLabel(exerciseName, { library: lib, lang: 'ru' });
+  if (!eqName) return exerciseLabel(exerciseName, { library: lib, lang: 'ru' });
+  const { HINTS } = await import('../shared/exercise-hints.js');
+  return displayName(exerciseName, { hints: HINTS, library: lib, lang: getLang(), eqName });
 }
 
 /**

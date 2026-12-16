@@ -6,6 +6,8 @@
 
 import { canonicalKey } from './exercise-identity.js';
 import { muscleZones } from './body-map.js';
+import { exerciseLabel, findLibraryExercise, ruNameOverride } from './exercise-label.js';
+import { withEquipment } from './equipment-label.js';
 
 /** Полоса сама скрывается после стольких сессий с упражнением. */
 export const HINT_HIDE_AFTER = 3;
@@ -69,4 +71,26 @@ export function sessionsDone(workouts, name) {
     if (hit) n++;
   }
   return n;
+}
+
+/**
+ * HINT-2 (флаг exercise-eq-name): имя карточки на языке UI.
+ * ru — имя библиотеки (exerciseLabel), en/el — имя карточки; при `eqName` — плюс
+ * «(снаряд[, способ])». Снаряд — из подсказки (`lib`/`eq` HINTS, кураторский мост),
+ * иначе из библиотеки по имени. Только отображение: `ex.name` не меняется.
+ * @param {string} name
+ * @param {{hints?: Record<string, any>, library?: Array<any>, lang: string, eqName?: boolean}} opts
+ * @returns {string}
+ */
+export function displayName(name, { hints = {}, library = [], lang, eqName = false }) {
+  if (!eqName) return lang === 'ru' ? exerciseLabel(name, { library, lang }) : String(name || '');
+  const l = /** @type {'ru'|'en'|'el'} */ (lang);
+  const h = resolveHint(name, hints, library, l);
+  // ru-имя и снаряд — из одной записи: подсказка (кураторский `lib`) раньше подстрочного
+  // матча, иначе «Французский жим с гантелей (блок)» у Overhead Tricep Ext.
+  const label = lang !== 'ru'
+    ? String(name || '')
+    : ruNameOverride(name) || h?.nameRu || exerciseLabel(name, { library, lang });
+  const eq = h?.eq || findLibraryExercise(name, library)?.equipment || '';
+  return withEquipment(label, name, String(eq), lang);
 }

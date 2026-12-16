@@ -24,7 +24,24 @@ const NAME_OVERRIDES = {
   'hip adductor machine': 'hip adduction machine',
   'hip abductor machine': 'hip abduction machine',
   'iso-lateral seated row': 'machine row (chest-supported)',
+  // HINT-2: без этой строки ru-карточка «Bicep Curl» оставалась английской (подстрокой не ловится).
+  'bicep curl': 'barbell curl',
 };
+
+/**
+ * HINT-2: прямое ru-имя для плановых имён, у которых в библиотеке нет своей записи и
+ * ближайшая теряет различитель. «Alternating Dumbbell Curls» подстрокой садился на
+ * Dumbbell Curl — «Подъём гантелей на бицепс» без «поочерёдно».
+ * @type {Record<string, string>}
+ */
+const RU_NAMES = {
+  'alternating dumbbell curls': 'Поочерёдный подъём гантелей на бицепс',
+};
+
+/** @param {string} name @returns {string} прямое ru-имя из RU_NAMES, '' — нет */
+export function ruNameOverride(name) {
+  return RU_NAMES[String(name || '').trim().toLowerCase()] || '';
+}
 
 /** @param {string} s */
 function normalizeAbbr(s) {
@@ -70,6 +87,8 @@ export function findLibraryExercise(name, library) {
  */
 export function exerciseLabel(name, { library, lang } = {}) {
   if (lang !== 'ru') return name || '';
+  const direct = ruNameOverride(name);
+  if (direct) return direct;
   const match = findLibraryExercise(name, library);
   const nameRu = match?.nameRu ? String(match.nameRu).trim() : '';
   return nameRu || name || '';

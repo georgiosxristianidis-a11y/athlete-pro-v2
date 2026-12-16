@@ -48,6 +48,8 @@ export const LAB_DICT = {
     'lab.ob-lang-seg_sub': 'EN / RU / ΕΛ as a calm segment like the Home chart period, no green fill',
     'lab.gym-time': 'Stats: time in the gym',
     'lab.gym-time_sub': 'Card under volume progress: per workout and per week, hours by range; over 4 h not counted',
+    'lab.exercise-eq-name': 'Workout: equipment in the name',
+    'lab.exercise-eq-name_sub': 'Hammer Curl (Dumbbells), Bicep Curl (Barbell) — look-alike moves apart',
   },
   ru: {
     'lab.core-ready-strip': 'Core: полоса готовности',
@@ -83,6 +85,8 @@ export const LAB_DICT = {
     'lab.ob-lang-seg_sub': 'EN / RU / ΕΛ спокойным сегментом, как период графика на Главной, без зелёной заливки',
     'lab.gym-time': 'Stats: время в зале',
     'lab.gym-time_sub': 'Карточка под объёмом: за тренировку и в неделю, часы по окну; дольше 4 ч не входят',
+    'lab.exercise-eq-name': 'Тренировка: снаряд в имени',
+    'lab.exercise-eq-name_sub': 'Молотковые сгибания (гантели) — похожие движения не путаются',
   },
   el: {
     'lab.core-ready-strip': 'Core: λωρίδα ετοιμότητας',
@@ -118,6 +122,8 @@ export const LAB_DICT = {
     'lab.ob-lang-seg_sub': 'EN / RU / ΕΛ ως ήρεμο τμήμα όπως η περίοδος γραφήματος στην Αρχική, χωρίς πράσινο',
     'lab.gym-time': 'Stats: χρόνος στο γυμναστήριο',
     'lab.gym-time_sub': 'Κάρτα κάτω από τον όγκο: ανά προπόνηση και την εβδομάδα, ώρες ανά εύρος· πάνω από 4 ώ δεν μετράνε',
+    'lab.exercise-eq-name': 'Προπόνηση: εξοπλισμός στο όνομα',
+    'lab.exercise-eq-name_sub': 'Hammer Curl (αλτήρες) — οι παρόμοιες ασκήσεις δεν μπερδεύονται',
   },
 };
 
