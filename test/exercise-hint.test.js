@@ -79,6 +79,43 @@ describe('HINT-1: данные подсказок', () => {
   });
 });
 
+describe('HINT-2: близнецы различаются первыми словами line', () => {
+  // Группы похожих движений: силуэт мышц у них одинаковый, различает только текст.
+  const TWINS = {
+    curls: ['Alternating Dumbbell Curls', 'Bicep Curl', 'Hammer Curl', 'Preacher Curls', 'Cable Curl'],
+    presses: ['Bench Press', 'Incline DB Press', 'Close-Grip Bench Press', 'Machine Chest Press', 'Overhead Press', 'Dips (Chest Focus)'],
+    flys: ['Butterfly Machine', 'Cable Fly', 'Reverse Pec Deck'],
+    rows: ['Pull-up', 'Lat Pulldown', 'Chest-Supported T-Bar Row', 'Cable Row', 'Iso-Lateral Seated Row', 'Barbell Row', 'Face Pull', 'Wide-Grip Upright Row'],
+    triceps: ['Tricep Pushdown', 'Overhead Tricep Ext.', 'Close-Grip Bench Press', 'Dips (Chest Focus)'],
+    hinges: ['Deadlift', 'Romanian Deadlift', 'Hyperextensions'],
+    legMachines: ['Leg Extensions', 'Leg Curl', 'Hip Adductor Machine', 'Hip Abductor Machine'],
+  };
+  /** Первые 2 слова без пунктуации, в нижнем регистре. */
+  const head = (/** @type {string} */ s) =>
+    s.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, ' ').trim().split(/\s+/).slice(0, 2).join(' ');
+
+  for (const [group, keys] of Object.entries(TWINS)) {
+    for (const lang of /** @type {const} */ (['ru', 'en'])) {
+      test(`${group} / ${lang}`, () => {
+        const seen = new Map();
+        for (const k of keys) {
+          const line = HINTS[k]?.[lang]?.line;
+          assert.ok(line, `${k}: нет ${lang}.line`);
+          const h = head(line);
+          assert.ok(!seen.has(h), `«${h}» — и у ${seen.get(h)}, и у ${k}`);
+          seen.set(h, k);
+        }
+      });
+    }
+  }
+
+  test('решение Gio 16.12: сгибания начинаются со снаряда и способа', () => {
+    assert.match(HINTS['Bicep Curl'].ru.line, /^Штанга, двумя руками сразу:/);
+    assert.match(HINTS['Alternating Dumbbell Curls'].ru.line, /^Гантели, по очереди:/);
+    assert.match(HINTS['Hammer Curl'].ru.line, /^Гантели, ладони друг к другу:/);
+  });
+});
+
 describe('HINT-1: счётчик сессий', () => {
   const w = (/** @type {any[]} */ sets, name = 'Bench Press') => ({ exercises: [{ name, sets }] });
   test('засчитан закрытый подход с повторами; done:false и reps 0 не в счёт', () => {
