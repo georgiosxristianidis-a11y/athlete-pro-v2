@@ -16,6 +16,7 @@ import { esc, haptic } from '../shared/utils.js';
 import { getLang, tri } from '../locale.store.js';
 import { isPplType } from '../shared/ppl-color.js';
 import { resolveHint, sessionsDone, HINT_HIDE_AFTER } from '../shared/hint-resolve.js';
+import { EQ } from '../shared/equipment-label.js';
 
 on('wo:hint', (el) => openHintSheet(+el.dataset.ei));
 
@@ -35,19 +36,6 @@ const TEXT = {
   front: ['спереди', 'front', 'μπροστά'],
   back: ['сзади', 'back', 'πίσω'],
   close: ['Закрыть', 'Close', 'Κλείσιμο'],
-};
-
-/** @type {Record<string, [string, string, string]>} снаряд библиотеки → ru/en/el */
-const EQ = {
-  barbell: ['штанга', 'barbell', 'μπάρα'],
-  dumbbell: ['гантели', 'dumbbells', 'αλτήρες'],
-  cable: ['блок', 'cable', 'τροχαλία'],
-  machine: ['тренажёр', 'machine', 'μηχάνημα'],
-  bodyweight: ['свой вес', 'bodyweight', 'σωματικό βάρος'],
-  'ez-bar': ['EZ-гриф', 'EZ bar', 'μπάρα EZ'],
-  'smith machine': ['машина Смита', 'Smith machine', 'μηχάνημα Smith'],
-  kettlebell: ['гиря', 'kettlebell', 'kettlebell'],
-  band: ['резина', 'band', 'λάστιχο'],
 };
 
 /** @type {Record<string, [string, string, string]>} зона силуэта → ru/en/el */

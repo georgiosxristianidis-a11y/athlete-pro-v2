@@ -319,6 +319,11 @@ const DEFAULTS = {
   // и Профиль не трогает. OFF — побитно прежний Stats. Default OFF до поля Gio.
   // Kill switch: Flags.setFlag('gym-time', false)
   'gym-time': false,
+  // HINT-2 (решение Gio 16.12, по референсу трекеров): к имени на карточке тренировки —
+  // «(снаряд[, способ])»: «Hammer Curl (Dumbbells)», «Молотковые сгибания (гантели)».
+  // Только отображение, ex.name/история не трогаются; снаряд, уже видный в имени, не дублируется.
+  // Default OFF до поля Gio. Kill switch: Flags.setFlag('exercise-eq-name', false)
+  'exercise-eq-name': false,
 };
 
 /** @param {string} name @returns {boolean} */
@@ -381,6 +386,7 @@ export const LAB_FLAGS = Object.freeze([
   'settings-calm',
   'ob-lang-seg',
   'gym-time',
+  'exercise-eq-name',
 ]);
 
 /**
