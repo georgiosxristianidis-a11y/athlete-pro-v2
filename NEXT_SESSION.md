@@ -27,7 +27,7 @@
 15. SWAP-1b — `swap-quick`: полоса замены на карточке, зал, узкий экран
 16. ANL-A1/A2, `cal-sheet` — календарь: тап по дню, «Вернуть», «назад»
 17. CORE-02/03 — `core-ready-strip`, `core-composer-dock`: Core
-18. HINT-1/2 — `exercise-hint` + `exercise-eq-name` (снаряд в имени): зал, близнецы различимы; вычитать el
+18. HINT-1/2 — `exercise-hint`, `exercise-eq-name`, `muscle-badge-ds` (бейдж мышцы): зал; вычитать el
 
 **Агенту, по порядку (карточка = PR = бамп версии; параллелить нельзя):**
 

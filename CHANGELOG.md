@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### MUSCLE-BADGE: бейдж мышцы без UNKNOWN, вид за флагом muscle-badge-ds (1.27.287)
+
+- **Без флага (корень).** `resolveMuscleGroup` держал третий словарь `MUSCLE_GROUP_OVERRIDES` без `canonicalName` и db→dumbbell — `Bicep Curl`, `Low Block Cable Row` и три алиаса планов давали UNKNOWN. Теперь он = `findLibraryExercise(canonicalName(name))`; словарь удалён, в `NAME_OVERRIDES` +3 моста (`machine lateral raises` → cable lateral raise). Неизвестная мышца — бейджа нет (решение Gio 16.12, вариант A).
+- **За флагом (палитра 1, решение Gio 16.12; варианты A/B отвергнуты).** Тёмная нейтральная пилюля с hairline, слева линейный ярлык в цвете PPL-семейства, справа мышца на языке интерфейса (`groupLabel`, +el, +full body/cardio) весом `--fw-md`, не капсом, второй строкой под именем (в колонке имени пилюля обрезалась). Тумблер в Лаборатории.
+- **Гард.** `test/muscle-badge.test.js`: все имена/алиасы трёх планов и ключи HINTS резолвятся; 170 записей библиотеки — в свою группу; неизвестное → ''.
+- **Поле Gio.** Включить «Тренировка: бейдж мышцы» в Лаборатории.
+
 ### HINT-2: снаряд в имени упражнения — «Hammer Curl (Dumbbells)» (1.27.286, флаг exercise-eq-name OFF)
 
 - **Без флага (корень жалобы).** ru-карточка `Bicep Curl` была английской — в `NAME_OVERRIDES` добавлен мост на `barbell curl`; `Alternating Dumbbell Curls` терял «поочерёдно» — прямое ru-имя «Поочерёдный подъём гантелей на бицепс» (`RU_NAMES`). Только текст, `ex.name`/история не трогаются.

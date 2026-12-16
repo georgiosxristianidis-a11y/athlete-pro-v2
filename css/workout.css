@@ -1381,6 +1381,38 @@
   .ex-lbl-fam { background: color-mix(in srgb, var(--ppl) 10%, transparent); }
 }
 
+/* MUSCLE-BADGE (флаг muscle-badge-ds, палитра 1 — решение Gio 16.12): тёмная нейтральная пилюля,
+   hairline, слева линейный ярлык в тоне PPL-семейства (.ex-tone-*), подпись спокойным весом. Только токены. */
+.muscle-badge.muscle-badge-ds {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-border-h);
+  padding: var(--sp-0-5) var(--sp-1-5) var(--sp-0-5) var(--sp-1);
+  font-weight: var(--fw-md);
+  color: var(--c-text-2);
+  background: var(--c-surface);
+  opacity: 1;
+  vertical-align: middle;
+}
+/* Вторая строка под именем (решение Gio 16.12): в колонке имени пилюля обрезалась. */
+.ex-muscle-row {
+  display: flex;
+  margin-top: var(--sp-0-5);
+}
+.ex-muscle-row .muscle-badge.muscle-badge-ds { margin-left: 0; }
+.muscle-badge-ic {
+  width: var(--fs-2);
+  height: var(--fs-2);
+  flex: none;
+  fill: none;
+  stroke: var(--ppl);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* SWAP-1 (флаг swap-quick): полоса замены на аналог под шапкой карточки, след замены и янтарная рамка веса. Только токены base.css. */
 .swap-strip {
   display: flex;

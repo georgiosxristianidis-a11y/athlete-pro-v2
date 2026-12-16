@@ -324,6 +324,11 @@ const DEFAULTS = {
   // Только отображение, ex.name/история не трогаются; снаряд, уже видный в имени, не дублируется.
   // Default OFF до поля Gio. Kill switch: Flags.setFlag('exercise-eq-name', false)
   'exercise-eq-name': false,
+  // MUSCLE-BADGE (вариант A — решение Gio 16.12): бейдж мышцы на карточке тренировки —
+  // локализованная мышца («Грудь», «Quads») в тоне PPL-семейства, пилюля как .ex-lbl-fam.
+  // Неизвестная мышца бейджа не получает и без флага. OFF — прежний серый ключ заглавными.
+  // Default OFF до поля Gio. Kill switch: Flags.setFlag('muscle-badge-ds', false)
+  'muscle-badge-ds': false,
 };
 
 /** @param {string} name @returns {boolean} */
@@ -387,6 +392,7 @@ export const LAB_FLAGS = Object.freeze([
   'ob-lang-seg',
   'gym-time',
   'exercise-eq-name',
+  'muscle-badge-ds',
 ]);
 
 /**
