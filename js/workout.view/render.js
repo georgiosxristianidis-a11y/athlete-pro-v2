@@ -21,7 +21,6 @@ import {
   getWeekMode,
   loadCoreChecklist,
   getExerciseLibrary,
-  resolveMuscleGroup,
   weightStep,
   isPending,
   breakReason,
@@ -40,6 +39,7 @@ import { on } from '../events.js';
 import { pplColor, isPplType, PPL_TYPES } from '../shared/ppl-color.js';
 import { t, isRu, getLang } from '../locale.store.js';
 import { exerciseLabel } from '../shared/exercise-label.js';
+import { muscleBadgeHtml, resolveMuscleGroup } from './picker-muscles.js';
 import { displayName } from '../shared/hint-resolve.js';
 import { sectionList, focusInSection } from '../shared/logger-sections.js';
 import {
@@ -487,13 +487,8 @@ async function renderSections(workouts, color) {
 
 async function getMuscleBadge(exerciseName) {
   const lib = await getExerciseLibrary().catch(() => []);
-  const muscle = resolveMuscleGroup(exerciseName, lib) || 'unknown';
-  let normalized = muscle;
-  if (normalized.includes('delt')) normalized = 'shoulders';
-  if (['quads', 'calves', 'hamstrings', 'glutes'].includes(normalized)) normalized = 'legs';
-  if (normalized === 'biceps') normalized = 'back';
-
-  return `<span class="muscle-badge ${normalized}">${muscle.toUpperCase()}</span>`;
+  // MUSCLE-BADGE: неизвестная мышца — бейджа нет (было «UNKNOWN»).
+  return muscleBadgeHtml(resolveMuscleGroup(exerciseName, lib), { ds: flag('muscle-badge-ds') });
 }
 
 /** EX-RU-1 — RU display name for the active-workout exercise card. `ex.name`
@@ -535,6 +530,8 @@ export async function renderExerciseCard(ex, ei, workouts, open = !ex.sets.every
   const brk = ex.returnBreak ? breakReason(ex.returnBreak) : null;
   const coach = brk ? null : coachPillWeight(ex, workouts);
   const muscleBadge = await getMuscleBadge(ex.name);
+  // MUSCLE-BADGE: под флагом пилюля второй строкой — в колонке имени (~177px) она не влезала.
+  const badgeDs = flag('muscle-badge-ds');
   const displayName = await getDisplayName(ex.name);
   const hintStrip = await hintStripHtml(ex, ei, workouts);
 
@@ -553,9 +550,10 @@ export async function renderExerciseCard(ex, ei, workouts, open = !ex.sets.every
         <div class="exercise-icon"><span class="ex-num">${ei + 1}</span></div>
         <div class="exercise-info">
           <div class="exercise-name">
-            ${esc(displayName)}${muscleBadge}
+            ${esc(displayName)}${badgeDs ? '' : muscleBadge}
             ${coach != null ? `<span class="coach-pill">${coach}<span class="coach-pill-unit">kg</span></span>` : ''}
           </div>
+          ${badgeDs && muscleBadge ? `<div class="ex-muscle-row">${muscleBadge}</div>` : ''}
           ${brk ? `<div class="ex-break-reason" data-break="${esc(ex.returnBreak.mode)}">${esc(t(brk.key, brk.params))}</div>` : ''}
         </div>
         ${skipped ? `

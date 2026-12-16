@@ -50,6 +50,8 @@ export const LAB_DICT = {
     'lab.gym-time_sub': 'Card under volume progress: per workout and per week, hours by range; over 4 h not counted',
     'lab.exercise-eq-name': 'Workout: equipment in the name',
     'lab.exercise-eq-name_sub': 'Hammer Curl (Dumbbells), Bicep Curl (Barbell) — look-alike moves apart',
+    'lab.muscle-badge-ds': 'Workout: muscle badge',
+    'lab.muscle-badge-ds_sub': 'Chest, Quads — in the Push/Pull/Legs colour instead of a grey CAPS key',
   },
   ru: {
     'lab.core-ready-strip': 'Core: полоса готовности',
@@ -87,6 +89,8 @@ export const LAB_DICT = {
     'lab.gym-time_sub': 'Карточка под объёмом: за тренировку и в неделю, часы по окну; дольше 4 ч не входят',
     'lab.exercise-eq-name': 'Тренировка: снаряд в имени',
     'lab.exercise-eq-name_sub': 'Молотковые сгибания (гантели) — похожие движения не путаются',
+    'lab.muscle-badge-ds': 'Тренировка: бейдж мышцы',
+    'lab.muscle-badge-ds_sub': 'Грудь, Квадрицепс — цветом Push/Pull/Legs вместо серого ключа заглавными',
   },
   el: {
     'lab.core-ready-strip': 'Core: λωρίδα ετοιμότητας',
@@ -124,6 +128,8 @@ export const LAB_DICT = {
     'lab.gym-time_sub': 'Κάρτα κάτω από τον όγκο: ανά προπόνηση και την εβδομάδα, ώρες ανά εύρος· πάνω από 4 ώ δεν μετράνε',
     'lab.exercise-eq-name': 'Προπόνηση: εξοπλισμός στο όνομα',
     'lab.exercise-eq-name_sub': 'Hammer Curl (αλτήρες) — οι παρόμοιες ασκήσεις δεν μπερδεύονται',
+    'lab.muscle-badge-ds': 'Προπόνηση: σήμα μυός',
+    'lab.muscle-badge-ds_sub': 'Στήθος, Τετρακέφαλος — στο χρώμα Push/Pull/Legs αντί για γκρι κεφαλαία',
   },
 };
 

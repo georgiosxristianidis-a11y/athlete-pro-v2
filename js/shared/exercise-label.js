@@ -8,8 +8,8 @@
  * cycle back into this file.
  *
  * Seed plan names (`PPL_GIO_PLAN`/`PPL_HYBRID_PLAN`) diverge from the
- * library's own wording the same way they do for `resolveMuscleGroup` in
- * `workout.store.js` — some resolve by exact/substring match, some need a
+ * library's own wording the same way they do for `resolveMuscleGroup` (it
+ * reuses findLibraryExercise since MUSCLE-BADGE) — some resolve by exact/substring match, some need a
  * manual name override because there's no textual overlap at all
  * ("Butterfly Machine" vs "Pec Deck Fly").
  */
@@ -26,6 +26,10 @@ const NAME_OVERRIDES = {
   'iso-lateral seated row': 'machine row (chest-supported)',
   // HINT-2: без этой строки ru-карточка «Bicep Curl» оставалась английской (подстрокой не ловится).
   'bicep curl': 'barbell curl',
+  // MUSCLE-BADGE: старые имена-алиасы планов, подстрокой не ловятся (бейдж мышцы был UNKNOWN).
+  'incline dumbbell press': 'incline dumbbell bench press',
+  'overhead cable extension': 'cable overhead tricep extension',
+  'machine lateral raises': 'cable lateral raise',
 };
 
 /**

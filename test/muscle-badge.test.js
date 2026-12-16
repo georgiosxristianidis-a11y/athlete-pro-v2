@@ -11,7 +11,8 @@
 // so the guard below can run without mocking DOM/IDB/fetch.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PPL_GIO_PLAN, PPL_HYBRID_PLAN, resolveMuscleGroup } from '../js/workout.store.js';
+import { PPL_GIO_PLAN, PPL_HYBRID_PLAN } from '../js/workout.store.js';
+import { resolveMuscleGroup } from '../js/workout.view/picker-muscles.js';
 import libraryJson from '../exercises-library.json' with { type: 'json' };
 
 const library = libraryJson.exercises;
@@ -95,4 +96,86 @@ test('resolveMuscleGroup: still-working exact/fuzzy matches keep resolving', () 
 test('resolveMuscleGroup: unmatched free-text name returns null (no fake UNKNOWN group)', () => {
   assert.equal(resolveMuscleGroup('Totally Made Up Exercise Xyz', library), null);
   assert.equal(resolveMuscleGroup('', library), null);
+});
+
+// ── MUSCLE-BADGE 16.12 — UNKNOWN never reaches the card ─────────────────────
+// Root cause: resolveMuscleGroup kept its own override table (third dictionary)
+// without canonicalName / db→dumbbell folding — five plan aliases plus
+// DEFAULT_PLAN's "Bicep Curl" rendered UNKNOWN. Now it reuses findLibraryExercise.
+
+const { DEFAULT_PLAN } = await import('../js/workout.store.js');
+const { HINTS } = await import('../js/shared/exercise-hints.js');
+const { muscleBadgeHtml, muscleFamily } = await import('../js/workout.view/picker-muscles.js');
+
+/** Every name, alias, across all seed plans, plus every HINTS key. */
+function allSeedNames() {
+  const names = new Set(Object.keys(HINTS));
+  const walk = (o) => {
+    if (Array.isArray(o)) {
+      for (const ex of o) {
+        if (!ex?.name) continue;
+        names.add(ex.name);
+        for (const a of ex.alias || []) names.add(a);
+      }
+    } else if (o && typeof o === 'object') Object.values(o).forEach(walk);
+  };
+  walk(PPL_GIO_PLAN); walk(PPL_HYBRID_PLAN); walk(DEFAULT_PLAN);
+  return names;
+}
+
+test('MUSCLE-BADGE: every plan name, alias and HINTS key resolves to a muscle group', () => {
+  const names = allSeedNames();
+  assert.ok(names.size > 40, `seed names collected: ${names.size}`);
+  const unresolved = [...names].filter((n) => !resolveMuscleGroup(n, library));
+  assert.deepEqual(unresolved, []);
+});
+
+test('MUSCLE-BADGE: former UNKNOWN names resolve to the intended group', () => {
+  const cases = {
+    'Bicep Curl': 'biceps',
+    'Incline Dumbbell Press': 'chest',
+    'Low Block Cable Row': 'back',
+    'Overhead Cable Extension': 'triceps',
+    'Machine Lateral Raises': 'shoulders',
+  };
+  for (const [name, expected] of Object.entries(cases)) {
+    assert.equal(resolveMuscleGroup(name, library), expected, name);
+  }
+});
+
+test('MUSCLE-BADGE: every library exercise resolves to its own muscle group', () => {
+  for (const ex of library) {
+    assert.equal(resolveMuscleGroup(ex.name, library), ex.muscleGroup.toLowerCase(), ex.name);
+  }
+});
+
+test('MUSCLE-BADGE: unknown muscle → no badge markup, never UNKNOWN', () => {
+  for (const ds of [false, true]) {
+    assert.equal(muscleBadgeHtml(resolveMuscleGroup('Totally Made Up Xyz', library), { ds }), '');
+    assert.equal(muscleBadgeHtml(null, { ds }), '');
+    assert.equal(muscleBadgeHtml('', { ds }), '');
+  }
+  for (const n of allSeedNames()) {
+    const html = muscleBadgeHtml(resolveMuscleGroup(n, library), { ds: true });
+    assert.ok(html && !/unknown/i.test(html), `${n}: ${html}`);
+  }
+});
+
+test('MUSCLE-BADGE: ds badge — localized label in PPL-family tone', () => {
+  assert.match(muscleBadgeHtml('chest', { ds: true }), /^<span class="muscle-badge muscle-badge-ds ex-tone-push"><svg class="muscle-badge-ic"[^]*<\/svg>Chest<\/span>$/);
+  assert.match(muscleBadgeHtml('quadriceps', { ds: true }), /ex-tone-legs".*<\/svg>Quads</);
+  assert.match(muscleBadgeHtml('rear delts', { ds: true }), /ex-tone-pull".*<\/svg>Rear delts</);
+  assert.match(muscleBadgeHtml('abs', { ds: true }), /ex-tone-core".*<\/svg>Abs</);
+  assert.equal(muscleBadgeHtml('chest'), '<span class="muscle-badge">CHEST</span>');
+});
+
+test('MUSCLE-BADGE: every library muscle group has a family and a label', () => {
+  const groups = new Set(library.map((e) => e.muscleGroup.toLowerCase()));
+  const fam = { push: ['chest', 'shoulders', 'triceps'], pull: ['back', 'biceps', 'rear delts', 'traps', 'forearms'],
+    legs: ['quadriceps', 'hamstrings', 'glutes', 'calves', 'adductors'], core: ['abs', 'lower back', 'full body', 'cardio'] };
+  for (const [f, list] of Object.entries(fam)) for (const g of list) assert.equal(muscleFamily(g), f, g);
+  for (const g of groups) {
+    assert.ok(Object.values(fam).flat().includes(g), `unclassified group ${g}`);
+    assert.doesNotMatch(muscleBadgeHtml(g, { ds: true }), new RegExp(`>${g}<`), `raw key leaks for ${g}`);
+  }
 });
