@@ -57,7 +57,7 @@ export const LAB_DICT = {
     'lab.ppl-capsule': 'PPL balance: capsules',
     'lab.ppl-capsule_sub': 'Rounded segments with icons; the leader glows, the rest dim; under 5 pp gap — even balance',
     'lab.cmd-pill': 'Assistant input: pill',
-    'lab.cmd-pill_sub': 'Black pill with a soft glow and an icon on the left; no square ring on focus',
+    'lab.cmd-pill_sub': 'Assistant and exercise search: black pill with a soft glow and an icon on the left; no square ring on focus',
   },
   ru: {
     'lab.core-ready-strip': 'Core: полоса готовности',
@@ -102,7 +102,7 @@ export const LAB_DICT = {
     'lab.ppl-capsule': 'Баланс PPL: капсулы',
     'lab.ppl-capsule_sub': 'Скруглённые сегменты с иконками; лидер светится, остальные приглушены; разрыв меньше 5 п.п. — баланс ровный',
     'lab.cmd-pill': 'Строка ассистента: пилюля',
-    'lab.cmd-pill_sub': 'Чёрная пилюля с мягким ореолом и иконкой слева; без квадратной рамки при фокусе',
+    'lab.cmd-pill_sub': 'Ассистент и поиск упражнений: чёрная пилюля с мягким ореолом и иконкой слева; без квадратной рамки при фокусе',
   },
   el: {
     'lab.core-ready-strip': 'Core: λωρίδα ετοιμότητας',
@@ -147,7 +147,7 @@ export const LAB_DICT = {
     'lab.ppl-capsule': 'Ισορροπία PPL: κάψουλες',
     'lab.ppl-capsule_sub': 'Στρογγυλεμένα τμήματα με εικονίδια· ο πρώτος λάμπει, οι άλλοι σβήνουν· διαφορά κάτω από 5 μονάδες — ισορροπία',
     'lab.cmd-pill': 'Πεδίο βοηθού: κάψουλα',
-    'lab.cmd-pill_sub': 'Μαύρη κάψουλα με απαλή λάμψη και εικονίδιο αριστερά· χωρίς τετράγωνο πλαίσιο στην εστίαση',
+    'lab.cmd-pill_sub': 'Βοηθός και αναζήτηση ασκήσεων: μαύρη κάψουλα με απαλή λάμψη και εικονίδιο αριστερά· χωρίς τετράγωνο πλαίσιο στην εστίαση',
   },
 };
 

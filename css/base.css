@@ -2060,6 +2060,35 @@ button:focus-visible {
   border-color: var(--c-border-h);
 }
 
+/* CMD-PILL: поиск упражнений пилюлей (флаг 'cmd-pill'). Пилюля — сам инпут, лупа поверх
+   слева. Фокус показывает ореол; кольцо глобального input:focus-visible гасится тут же. */
+.search-pill {
+  position: relative;
+}
+.search-pill > svg {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--c-text-1);
+  pointer-events: none;
+}
+.search-pill > input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 20px 14px 48px;
+  background: var(--c-cmd-pill-bg);
+  border: 1px solid var(--c-cmd-pill-border);
+  border-radius: var(--r-pill);
+  box-shadow: var(--c-cmd-pill-glow);
+}
+.search-pill > input:focus,
+.search-pill > input:focus-visible {
+  outline: none;
+  border-color: var(--c-cmd-pill-border);
+  box-shadow: var(--c-cmd-pill-glow-h);
+}
+
 .plan-tabs {
   display: flex;
   gap: 2px;

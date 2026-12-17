@@ -38,3 +38,20 @@ test('cmd-pill: цвета пилюли только токенами', () => {
   const block = css.slice(css.indexOf('.intel-cmd-bar.intel-cmd-bar--pill {'));
   assert.doesNotMatch(block, /#[0-9a-f]{3,8}\b|rgba?\(/i);
 });
+
+// Поиск упражнений (добавить / заменить / план) — тот же паттерн под тем же флагом.
+const modals = read('js/workout.view/modals.js');
+const picker = read('js/workout.view/picker-muscles.js');
+const base = read('css/base.css');
+
+test('cmd-pill: поиск упражнений пилюлей только под флагом, на всех трёх полях', () => {
+  assert.match(picker, /flag\('cmd-pill'\) \? ' search-pill' : ''/);
+  assert.equal(modals.match(/add-ex-search-wrap\$\{searchPillClass\(\)\}">\$\{searchLeadHtml\(\)\}/g)?.length, 2);
+  assert.match(modals, /plan-search-wrap\$\{searchPillClass\(\)\}/);
+});
+
+test('cmd-pill: пилюля поиска гасит кольцо фокуса и красится только токенами', () => {
+  const block = base.slice(base.indexOf('.search-pill {'), base.indexOf('.search-pill {') + 900);
+  assert.match(block, /\.search-pill > input:focus-visible\s*\{[^}]*box-shadow:\s*var\(--c-cmd-pill-glow-h\)/);
+  assert.doesNotMatch(block, /#[0-9a-f]{3,8}\b|rgba?\(/i);
+});

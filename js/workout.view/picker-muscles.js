@@ -18,6 +18,7 @@ import { findExercise } from '../shared/exercise-registry.js';
 import { entryLabels } from '../shared/exercise-labels.js';
 import { findLibraryExercise } from '../shared/exercise-label.js';
 import { canonicalName } from '../shared/exercise-identity.js';
+import { flag } from '../flags.js';
 
 /** muscleGroup библиотеки → [ru, en, el]. Не в списке — показываем как есть. */
 const GROUP_LABEL = Object.freeze({
@@ -134,3 +135,9 @@ export function itemMetaHtml(ex) {
   const mus = muscles.map((m) => `<span class="ex-lbl ex-lbl-mus">${esc(m)}</span>`).join('');
   return `<div class="ex-meta ex-tone-${toneOf(ex.category)}">${fam}${mus}</div>`;
 }
+
+/** CMD-PILL: поиск упражнений — та же чёрная пилюля с ореолом и лупой слева (флаг 'cmd-pill'). */
+export const searchPillClass = () => (flag('cmd-pill') ? ' search-pill' : '');
+export const searchLeadHtml = () => (flag('cmd-pill')
+  ? '<svg class="search-pill-lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16" y2="16"/></svg>'
+  : '');
