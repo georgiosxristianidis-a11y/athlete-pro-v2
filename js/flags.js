@@ -329,6 +329,11 @@ const DEFAULTS = {
   // Неизвестная мышца бейджа не получает и без флага. OFF — прежний серый ключ заглавными.
   // Default OFF до поля Gio. Kill switch: Flags.setFlag('muscle-badge-ds', false)
   'muscle-badge-ds': false,
+  // ROOM-JOURNAL (вариант A — решение Gio 17.12): во вкладке «Профиль» Athlete Room строка
+  // «Журнал тренировок» со счётчиком и датой последней записи; тап — экран s-journal.
+  // Причина: home-feed-a прячет «Недавние → Все», журнал остался только за днём календаря.
+  // Легаси-входы не тронуты. Default OFF до поля Gio. Kill switch: Flags.setFlag('room-journal', false)
+  'room-journal': false,
 };
 
 /** @param {string} name @returns {boolean} */
@@ -393,6 +398,7 @@ export const LAB_FLAGS = Object.freeze([
   'gym-time',
   'exercise-eq-name',
   'muscle-badge-ds',
+  'room-journal',
 ]);
 
 /**

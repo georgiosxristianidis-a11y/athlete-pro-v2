@@ -52,6 +52,8 @@ export const LAB_DICT = {
     'lab.exercise-eq-name_sub': 'Hammer Curl (Dumbbells), Bicep Curl (Barbell) — look-alike moves apart',
     'lab.muscle-badge-ds': 'Workout: muscle badge',
     'lab.muscle-badge-ds_sub': 'Chest, Quads — in the Push/Pull/Legs colour instead of a grey CAPS key',
+    'lab.room-journal': 'Athlete room: journal row',
+    'lab.room-journal_sub': 'Workout log row in the Profile tab: count, last date, tap opens the journal',
   },
   ru: {
     'lab.core-ready-strip': 'Core: полоса готовности',
@@ -91,6 +93,8 @@ export const LAB_DICT = {
     'lab.exercise-eq-name_sub': 'Молотковые сгибания (гантели) — похожие движения не путаются',
     'lab.muscle-badge-ds': 'Тренировка: бейдж мышцы',
     'lab.muscle-badge-ds_sub': 'Грудь, Квадрицепс — цветом Push/Pull/Legs вместо серого ключа заглавными',
+    'lab.room-journal': 'Athlete Room: строка журнала',
+    'lab.room-journal_sub': 'Во вкладке «Профиль»: число тренировок, дата последней, тап открывает журнал',
   },
   el: {
     'lab.core-ready-strip': 'Core: λωρίδα ετοιμότητας',
@@ -130,6 +134,8 @@ export const LAB_DICT = {
     'lab.exercise-eq-name_sub': 'Hammer Curl (αλτήρες) — οι παρόμοιες ασκήσεις δεν μπερδεύονται',
     'lab.muscle-badge-ds': 'Προπόνηση: σήμα μυός',
     'lab.muscle-badge-ds_sub': 'Στήθος, Τετρακέφαλος — στο χρώμα Push/Pull/Legs αντί για γκρι κεφαλαία',
+    'lab.room-journal': 'Athlete Room: γραμμή ημερολογίου',
+    'lab.room-journal_sub': 'Στην καρτέλα Προφίλ: πλήθος, τελευταία ημερομηνία, πάτημα ανοίγει το ημερολόγιο',
   },
 };
 

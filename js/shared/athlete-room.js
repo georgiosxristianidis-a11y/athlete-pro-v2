@@ -12,6 +12,7 @@ import { getLang, tri } from '../locale.store.js';
 import { on, onChange } from '../events.js';
 import { ensureCss } from './lazy-css.js';
 import { flag } from '../flags.js';
+import { journalRowHtml } from './room-journal.js';
 import { loadRingId, ringRoomAvatarHtml, ringPickerHtml, initHeaderRing } from './avatar-ring.js';
 import { buildLadders, splitHeroes, currentFill } from './badge-ladders.js';
 import { weekKey, weekKeyAgo } from './week.js';
@@ -427,7 +428,6 @@ export const AthleteRoom = (() => {
             <div style="font-weight: var(--fw-bold); font-size: var(--fs-3);">${tri('Мой профиль', 'Athlete Room', 'Το προφίλ μου')}</div>
             <div style="width: 44px;"></div> <!-- spacer -->
           </div>
-          
           <div class="bs-tab-bar" style="margin-bottom: 0; width: 100%; border-bottom-left-radius: 0; border-bottom-right-radius: 0;">
             <button class="bs-tab ${activeTab === 'profile' ? 'active' : ''}" data-action="ar:switchTab" data-tab="profile">${tri('Профиль', 'Profile', 'Προφίλ')}</button>
             <button class="bs-tab ${activeTab === 'strength' ? 'active' : ''}" data-action="ar:switchTab" data-tab="strength">${tri('Сила', 'Strength', 'Δύναμη')}</button>
@@ -436,7 +436,6 @@ export const AthleteRoom = (() => {
         </div>
 
         <div class="ar-content" id="ar-tab-content" style="padding: var(--sp-2); overflow-y: auto; flex: 1;">
-          <!-- Content injected by switchTab -->
         </div>
       </div>
     `;
@@ -559,6 +558,7 @@ export const AthleteRoom = (() => {
             </div>
           </div>
 
+          ${flag('room-journal') ? journalRowHtml(ctx.workouts) : ''}
           <div class="ar-section-label">${tri('Достижения', 'Achievements', 'Επιτεύγματα')}</div>
           ${ladders ? _laddersHtml(ladders) : `<div class="ar-achievements">
             ${ACHIEVEMENTS.map((a) => {

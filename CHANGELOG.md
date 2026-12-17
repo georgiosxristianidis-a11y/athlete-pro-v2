@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### ROOM-JOURNAL: строка журнала в профиле Athlete Room за флагом room-journal (1.27.288)
+
+- Причина: home-feed-a (ON) прячет «Недавние → Все» на Главной; журнал оставался только за днём календаря Stats.
+- Вариант A (решение Gio 17.12): во вкладке «Профиль» комнаты строка «Журнал тренировок» — число записей и дата последней, тап закрывает комнату и открывает s-journal. Чисто, воздух x2, только токены.
+- Флаг room-journal, дефолт OFF, тумблер в Лаборатории. Легаси-входы не тронуты.
+
 ### MUSCLE-BADGE: бейдж мышцы без UNKNOWN, вид за флагом muscle-badge-ds (1.27.287)
 
 - **Без флага (корень).** `resolveMuscleGroup` держал третий словарь `MUSCLE_GROUP_OVERRIDES` без `canonicalName` и db→dumbbell — `Bicep Curl`, `Low Block Cable Row` и три алиаса планов давали UNKNOWN. Теперь он = `findLibraryExercise(canonicalName(name))`; словарь удалён, в `NAME_OVERRIDES` +3 моста (`machine lateral raises` → cable lateral raise). Неизвестная мышца — бейджа нет (решение Gio 16.12, вариант A).
