@@ -334,6 +334,12 @@ const DEFAULTS = {
   // Причина: home-feed-a прячет «Недавние → Все», журнал остался только за днём календаря.
   // Легаси-входы не тронуты. Default OFF до поля Gio. Kill switch: Flags.setFlag('room-journal', false)
   'room-journal': false,
+  // PPL-CAPSULE (вариант A — решение Gio 17.12, по референсу Live Activity): гейдж PPL
+  // на Главной и в Stats — толстые капсулы со скруглением и иконкой внутри; лидер в цвете
+  // со свечением, остальные приглушены; разрыв лидера со вторым < 5 п.п. — «Баланс ровный»,
+  // без приглушения. Легенда с % та же. OFF — прежний полудонат побитно.
+  // Default OFF до поля Gio. Kill switch: Flags.setFlag('ppl-capsule', false)
+  'ppl-capsule': false,
 };
 
 /** @param {string} name @returns {boolean} */
@@ -399,6 +405,7 @@ export const LAB_FLAGS = Object.freeze([
   'exercise-eq-name',
   'muscle-badge-ds',
   'room-journal',
+  'ppl-capsule',
 ]);
 
 /**

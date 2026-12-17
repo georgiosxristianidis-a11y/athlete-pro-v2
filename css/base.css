@@ -2521,6 +2521,49 @@ button:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+/* PPL-CAPSULE (флаг ppl-capsule, вариант A): капсулы со скруглением, лидер
+   светится, остальные приглушены. --lc — цвет лидера или --c-text-2 при ровном
+   балансе. Числа в SVG — единицы viewBox (см. исключение выше). */
+.pplc {
+  align-items: stretch;
+  border-radius: var(--r-l);
+  padding: var(--sp-2) var(--sp-2) var(--sp-1-5);
+  background: radial-gradient(120% 70% at 50% 100%, color-mix(in srgb, var(--lc) 16%, transparent), transparent 70%);
+}
+.pplc-head { display: flex; flex-direction: column; gap: 2px; }
+.pplc-title {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-bold);
+  color: var(--lc);
+}
+.pplc-total {
+  font-family: var(--font-heading);
+  font-size: var(--fs-6);
+  font-weight: var(--fw-black);
+  color: var(--c-text-1);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.pplc-unit {
+  margin-left: 4px;
+  font-size: var(--fs-2);
+  font-weight: var(--fw-md);
+  color: var(--c-text-3);
+}
+.pplc-svg { width: 100%; max-width: 300px; height: auto; display: block; align-self: center; }
+.pplc-track { fill: none; stroke: var(--c-surface); stroke-width: 36; }
+.pplc-seg path:first-child,
+.pplc-glow { fill: none; stroke-width: 26; stroke-linecap: round; }
+.pplc-glow { opacity: 0.65; }
+.pplc-seg.is-dim { opacity: 0.3; }
+.pplc-ico {
+  fill: none;
+  stroke: var(--c-text-1);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* ── Шкала этапов (shared) ──
    Одна грамматика прогресса на всё приложение: сегменты залиты
    накопительно до текущего, текущий светится. Логика — в
