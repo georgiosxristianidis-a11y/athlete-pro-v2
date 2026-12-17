@@ -56,6 +56,8 @@ export const LAB_DICT = {
     'lab.room-journal_sub': 'Workout log row in the Profile tab: count, last date, tap opens the journal',
     'lab.ppl-capsule': 'PPL balance: capsules',
     'lab.ppl-capsule_sub': 'Rounded segments with icons; the leader glows, the rest dim; under 5 pp gap — even balance',
+    'lab.cmd-pill': 'Assistant input: pill',
+    'lab.cmd-pill_sub': 'Black pill with a soft glow and an icon on the left; no square ring on focus',
   },
   ru: {
     'lab.core-ready-strip': 'Core: полоса готовности',
@@ -99,6 +101,8 @@ export const LAB_DICT = {
     'lab.room-journal_sub': 'Во вкладке «Профиль»: число тренировок, дата последней, тап открывает журнал',
     'lab.ppl-capsule': 'Баланс PPL: капсулы',
     'lab.ppl-capsule_sub': 'Скруглённые сегменты с иконками; лидер светится, остальные приглушены; разрыв меньше 5 п.п. — баланс ровный',
+    'lab.cmd-pill': 'Строка ассистента: пилюля',
+    'lab.cmd-pill_sub': 'Чёрная пилюля с мягким ореолом и иконкой слева; без квадратной рамки при фокусе',
   },
   el: {
     'lab.core-ready-strip': 'Core: λωρίδα ετοιμότητας',
@@ -142,6 +146,8 @@ export const LAB_DICT = {
     'lab.room-journal_sub': 'Στην καρτέλα Προφίλ: πλήθος, τελευταία ημερομηνία, πάτημα ανοίγει το ημερολόγιο',
     'lab.ppl-capsule': 'Ισορροπία PPL: κάψουλες',
     'lab.ppl-capsule_sub': 'Στρογγυλεμένα τμήματα με εικονίδια· ο πρώτος λάμπει, οι άλλοι σβήνουν· διαφορά κάτω από 5 μονάδες — ισορροπία',
+    'lab.cmd-pill': 'Πεδίο βοηθού: κάψουλα',
+    'lab.cmd-pill_sub': 'Μαύρη κάψουλα με απαλή λάμψη και εικονίδιο αριστερά· χωρίς τετράγωνο πλαίσιο στην εστίαση',
   },
 };
 

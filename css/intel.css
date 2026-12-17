@@ -2892,3 +2892,32 @@
     border-color: var(--c-accent);
   }
 }
+
+/* ── CMD-PILL: строка ассистента пилюлей (флаг 'cmd-pill') ──
+   Квадратная зелёная рамка — глобальное input:focus-visible (base.css) на внутреннем
+   инпуте. Фокус композера показывает сама пилюля (:focus-within), поэтому кольцо
+   на инпуте гасится всегда, и под флагом, и без. Стоит в конце файла: должна
+   перебить .intel-screen--air .intel-cmd-bar:focus-within той же специфичности. */
+.intel-cmd-input:focus-visible {
+  box-shadow: none;
+}
+.intel-cmd-bar.intel-cmd-bar--pill {
+  gap: var(--sp-1);
+  padding: 6px 6px 6px 20px;
+  background: var(--c-cmd-pill-bg);
+  border: 1px solid var(--c-cmd-pill-border);
+  border-radius: var(--r-pill);
+  box-shadow: var(--c-cmd-pill-glow);
+}
+.intel-cmd-bar.intel-cmd-bar--pill:focus-within {
+  border-color: var(--c-cmd-pill-border);
+  box-shadow: var(--c-cmd-pill-glow-h);
+}
+.intel-cmd-lead {
+  flex-shrink: 0;
+  color: var(--c-text-1);
+}
+.intel-cmd-bar--pill .intel-cmd-input::placeholder {
+  color: var(--c-text-3);
+  opacity: 1;
+}

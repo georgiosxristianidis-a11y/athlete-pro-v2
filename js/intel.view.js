@@ -361,8 +361,8 @@ export const IntelView = (() => {
       ${dock ? `<nav class="intel-dock" aria-label="${L.modules}">${modulesGrid}</nav>` : logsPill}
 
       <div class="intel-cmd-wrap">
-        <div class="intel-cmd-bar">
-          ${cameraButton}
+        <div class="intel-cmd-bar${Dock.cmdPillClass()}">
+          ${Dock.cmdLeadHtml(photoGen)}${cameraButton}
           <input type="text" id="intel-input" class="intel-cmd-input" placeholder="${photoGen ? L.input : L.inputText}" data-keydown="intel:submitEnter" autocomplete="off" spellcheck="false">
           <button class="intel-btn-icon intel-btn-send" id="intel-btn-send" data-action="intel:submit" aria-label="${L.send}">
             <svg class="intel-icon-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">

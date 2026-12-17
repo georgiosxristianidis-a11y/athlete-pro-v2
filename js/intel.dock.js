@@ -9,6 +9,7 @@
  */
 import { esc, dismissOverlay } from './shared/utils.js';
 import { Nav } from './shell.js';
+import { flag } from './flags.js';
 
 /** Лист журнала потока. */
 export const JOURNAL_ID = 'intel-journal-overlay';
@@ -137,4 +138,13 @@ export function closeJournal() {
   Nav.unregisterOverlay(JOURNAL_ID);
   const overlay = document.getElementById(JOURNAL_ID);
   if (overlay) dismissOverlay(overlay);
+}
+
+/** CMD-PILL: класс пилюли композера под флагом 'cmd-pill'. */
+export const cmdPillClass = () => (flag('cmd-pill') ? ' intel-cmd-bar--pill' : '');
+
+/** CMD-PILL: ведущая иконка — только без камеры слева (одна ведущая иконка). */
+export function cmdLeadHtml(photoGen) {
+  if (!flag('cmd-pill') || photoGen) return '';
+  return '<svg class="intel-cmd-lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>';
 }

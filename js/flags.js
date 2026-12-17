@@ -340,6 +340,10 @@ const DEFAULTS = {
   // без приглушения. Легенда с % та же. OFF — прежний полудонат побитно.
   // Default OFF до поля Gio. Kill switch: Flags.setFlag('ppl-capsule', false)
   'ppl-capsule': false,
+  // CMD-PILL (по референсу Gio 17.12): строка ассистента — чёрная пилюля с мягким белым
+  // ореолом и иконкой слева; фокус показывает ореол пилюли, не кольцо внутри.
+  // OFF — прежний композер. Default OFF до поля Gio. Kill switch: Flags.setFlag('cmd-pill', false)
+  'cmd-pill': false,
 };
 
 /** @param {string} name @returns {boolean} */
@@ -406,6 +410,7 @@ export const LAB_FLAGS = Object.freeze([
   'muscle-badge-ds',
   'room-journal',
   'ppl-capsule',
+  'cmd-pill',
 ]);
 
 /**
