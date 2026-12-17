@@ -142,8 +142,10 @@ describe('lift-map: флаг OFF — прежнее поведение, ON — �
     for (const [id, key] of [
       ['Barbell Bench Press', 'bench'], ['Bench Press', 'bench'], ['Overhead Press (OHP)', 'ohp'],
       ['Barbell Back Squat', 'squat'], ['Присед', 'squat'], ['Deadlift (Conventional)', 'deadlift'],
-      ['Становая', 'deadlift'], ['Incline Barbell Bench Press', 'bench'],
+      ['Становая', 'deadlift'],
     ]) assert.equal(rm(id)[key], 100, id);
+    // Строка 3, вариант штанга (решение Gio 17.12): наклон не на оси жима лёжа, как строка 25.
+    assert.deepEqual(rm('Incline Barbell Bench Press'), {}, 'наклон штангой — свой вариант, не DOTS');
     assert.deepEqual(rm('Lat Pulldown'), {});
     assert.deepEqual(rm('Хак-присед'), {}, 'хак вне реестра — тоже не DOTS');
   });

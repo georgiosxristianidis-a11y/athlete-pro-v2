@@ -130,6 +130,7 @@ const VARIANT_EN = Object.freeze({
   'bench.barbell': 'barbell',
   'bench.dumbbell': 'dumbbells',
   'incline-press.dumbbell': 'dumbbells',
+  'incline-press.barbell': 'barbell',
   'chest-press.machine': 'machine',
   'fly.machine': 'machine',
   'dips.bodyweight': 'bodyweight/weighted',
@@ -183,6 +184,9 @@ export const EXERCISES = Object.freeze([
   ex(2, 'bench', 'жим лёжа', 'dumbbell', 'гантели', ['chest'], ['Dumbbell Bench Press']),
   ex(3, 'incline-press', 'жим на наклонной', 'dumbbell', 'гантели', ['chest-upper'],
     ['Incline DB Press', 'Incline Dumbbell Bench Press']),
+  // Второй вариант строки 3 (решение Gio 17.12): бумажные записи 2025–2026, «Up» = штанга.
+  ex(3, 'incline-press', 'жим на наклонной', 'barbell', 'штанга', ['chest-upper'],
+    ['Incline Barbell Bench Press']),
   ex(4, 'chest-press', 'жим от груди', 'machine', 'тренажёр', ['chest'], ['Machine Chest Press']),
   ex(5, 'fly', 'сведение', 'machine', 'тренажёр', ['chest'], ['Pec Deck Fly', 'Butterfly Machine']),
   ex(6, 'dips', 'брусья', 'bodyweight', 'свой вес/отягощение', ['chest', 'triceps'],
