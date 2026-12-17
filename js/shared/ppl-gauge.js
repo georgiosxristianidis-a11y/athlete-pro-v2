@@ -9,6 +9,7 @@
 
 import { fmtVol } from './format.js';
 import { tri } from '../locale.store.js';
+import { flag } from '../flags.js';
 
 const CX = 100, CY = 104, R = 86, SW = 18, GAP = 4; // geometry (viewBox units, gap in deg)
 const LABELS = { push: 'Push', pull: 'Pull', legs: 'Legs' };
@@ -34,6 +35,11 @@ function arcPath(startDeg, endDeg) {
  */
 export function renderPplGauge(mount, ppl) {
   if (!mount) return;
+  // PPL-CAPSULE за флагом — import(): ppl-gauge.js в бут-прекеше, а он на потолке.
+  if (flag('ppl-capsule')) {
+    import('./ppl-capsule.js').then(m => m.renderPplCapsule(mount, ppl, LABELS)).catch(() => {});
+    return;
+  }
   const order = [
     { key: 'push', color: 'var(--c-push)', val: Math.max(0, ppl.push || 0) },
     { key: 'pull', color: 'var(--c-pull)', val: Math.max(0, ppl.pull || 0) },
@@ -73,3 +79,4 @@ export function renderPplGauge(mount, ppl) {
       <div class="ppl-g-legend">${legend}</div>
     </div>`;
 }
+
