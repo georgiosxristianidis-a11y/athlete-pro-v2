@@ -1221,3 +1221,42 @@
   outline: 2px solid var(--c-text-1);
   outline-offset: 2px;
 }
+
+/* ROOM-JOURNAL (флаг room-journal): строка журнала во вкладке «Профиль».
+   Чисто и с воздухом x2: удвоенный отступ сверху/снизу, без фона и свечения,
+   одна hairline сверху и снизу. Только токены base.css. */
+.ar-journal-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  margin: var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-1);
+  min-height: 48px;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--c-border);
+  border-bottom: 1px solid var(--c-border);
+  color: var(--c-text-3);
+  text-align: left;
+  cursor: pointer;
+}
+.ar-journal-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0-5);
+  flex: 1;
+  min-width: 0;
+}
+.ar-journal-title {
+  font-size: var(--fs-3);
+  font-weight: var(--fw-md);
+  color: var(--c-text-1);
+}
+.ar-journal-sub {
+  font-size: var(--fs-1);
+  color: var(--c-text-2);
+}
+.ar-journal-row:active {
+  opacity: 0.6;
+}
