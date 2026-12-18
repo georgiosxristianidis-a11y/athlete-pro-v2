@@ -825,3 +825,28 @@
 
 .island-progress-fill, .island-timer-progress { transform-origin: left; transform: scaleX(0); width: 100%; }
 
+
+/* ── UX-ISL-C: шапка уступает центральный слот острову (флаг header-island-safe) ──
+   Остров стоит по центру экрана (контейнер выше — absolute на всю шапку), а
+   логотип — обычный flex-элемент ~161px: на ширине < ~394px «PRO» уходил под
+   остров. Логотип получает потолок «половина экрана минус полуостров, зазор и
+   поле шапки», а когда строка в потолок не влезает — слово переносится в две
+   строки (решение Gio 17.12, вариант A). Порог контейнер-запроса — ширина
+   однострочного логотипа (значок 32 + зазор 8 + слово ~121 при --fs-3);
+   var() внутри @container не работает, поэтому число. */
+#status-bar.island-safe {
+  --island-slot: 40px; /* = ширина .island.mode-idle */
+}
+#status-bar.island-safe .status-logo {
+  max-width: calc(50vw - var(--island-slot) / 2 - var(--sp-1) - var(--sp-2));
+  container: status-logo / inline-size;
+}
+@container status-logo (max-width: 164px) {
+  #status-bar.island-safe .status-logo-text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    font-size: var(--fs-2);
+    line-height: 1.1;
+  }
+}

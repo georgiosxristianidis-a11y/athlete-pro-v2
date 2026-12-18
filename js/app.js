@@ -174,6 +174,9 @@ window.addEventListener('offline', () =>
   document.getElementById('di-dot')?.classList.replace('online', 'offline')
 );
 
+// UX-ISL-C
+document.getElementById('status-bar')?.classList.toggle('island-safe', flag('header-island-safe'));
+
 /* ── Privacy indicator wiring ── */
 // Island Settings is reachable by long-pressing the Island; the status-bar
 // indicator answers to the same gesture with the same timing/haptic, so the
