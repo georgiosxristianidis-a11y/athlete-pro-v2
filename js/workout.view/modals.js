@@ -14,7 +14,7 @@ import { exerciseLabel } from '../shared/exercise-label.js';
 import { pickFromLibrary, equipLabelKey } from '../shared/gym-equipment.js';
 import { getEquipmentOff } from '../profile.store.js';
 import { flag } from '../flags.js';
-import { muscleChipsFor, matchMuscle, subChipsHtml, itemMetaHtml } from './picker-muscles.js';
+import { muscleChipsFor, matchMuscle, subChipsHtml, itemMetaHtml, searchPillClass, searchLeadHtml } from './picker-muscles.js';
 
 const W = () => window.Workout;
 onChange('wo:planName', (el, e) =>
@@ -200,7 +200,7 @@ export function openPlanEditor() {
         </div>
 
         <!-- Search bar -->
-        <div class="plan-search-wrap">
+        <div class="plan-search-wrap${searchPillClass()}">
           <svg class="plan-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                stroke-width="1.5" stroke-linecap="round" width="18" height="18">
             <circle cx="11" cy="11" r="8"/>
@@ -553,7 +553,7 @@ export async function openExercisePickerModal(filterCategory, onSelect) {
       </div>
 
       <!-- Search -->
-      <div class="add-ex-search-wrap">
+      <div class="add-ex-search-wrap${searchPillClass()}">${searchLeadHtml()}
         <input class="add-ex-search" id="add-ex-search"
                type="text" placeholder="${esc(t('train.plan_search'))}"
                autocomplete="off" autocorrect="off" spellcheck="false">
@@ -740,7 +740,7 @@ export async function openReplaceExModal(ei) {
       </div>
 
       <!-- Search -->
-      <div class="add-ex-search-wrap">
+      <div class="add-ex-search-wrap${searchPillClass()}">${searchLeadHtml()}
         <input class="add-ex-search" id="replace-ex-search"
                type="text" placeholder="${esc(t('train.plan_search'))}"
                autocomplete="off" autocorrect="off" spellcheck="false">

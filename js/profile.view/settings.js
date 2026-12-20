@@ -10,6 +10,7 @@ import {
   VARIANT_DEFAULTS,
   variant,
   isVariantOverridden,
+  setLabFlag,
 } from '../flags.js';
 import { K_LAST_EXPORT } from '../db/backup.js';
 import { getThemePref } from '../shared/theme.js';
@@ -106,6 +107,12 @@ on('settings:setUnit', (el) => P().setUnit(el.dataset.unit));
 on('settings:togglePanda', () => P().togglePanda());
 on('settings:toggleFabVideo', () => P().toggleFabVideo());
 on('settings:togglePandaMoods', () => P().togglePandaMoods());
+// Clean-UI Core: «Локальный разбор» при открытии ассистента — тумблер на устройстве, дефолт OFF.
+on('settings:toggleLocalInsights', (el) => {
+  const next = !flag('core-local-insights');
+  setLabFlag('core-local-insights', next);
+  el.querySelector('.switch')?.classList.toggle('on', next);
+});
 on('settings:toggleLab', (el) => P().toggleLabFlag(el.dataset.flag));
 on('settings:setLabVariant', (el) => P().setLabVariant(el.dataset.variant, el.dataset.value));
 on('settings:resetFlags', () => P().resetLabFlags());
@@ -364,6 +371,18 @@ export function renderSettings(settings, lang, syncStatus = 'idle', cloudConfigu
           </div>
           <div class="switch-wrap" data-action="settings:togglePandaMoods">
             <div class="switch ${flag('panda-moods') ? 'on' : ''}" id="sw-panda-moods">
+              <div class="switch-thumb"></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; padding: var(--sp-0-5) 0;">
+          <div class="pref-info">
+            <div class="pref-title">${tri('Локальный разбор на экране', 'Local insights on screen', 'Τοπική ανάλυση στην οθόνη')}</div>
+            <div class="pref-sub">${tri('Показывать при открытии ассистента', 'Show when the assistant opens', 'Εμφάνιση στο άνοιγμα του βοηθού')}</div>
+          </div>
+          <div class="switch-wrap" data-action="settings:toggleLocalInsights">
+            <div class="switch ${flag('core-local-insights') ? 'on' : ''}" id="sw-local-insights">
               <div class="switch-thumb"></div>
             </div>
           </div>

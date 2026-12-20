@@ -340,6 +340,12 @@ const DEFAULTS = {
   // без приглушения. Легенда с % та же. OFF — прежний полудонат побитно.
   // Default OFF до поля Gio. Kill switch: Flags.setFlag('ppl-capsule', false)
   'ppl-capsule': false,
+  // CMD-PILL: композер и поиск упражнений пилюлей с ореолом. OFF до поля Gio.
+  'cmd-pill': false,
+  // Clean-UI: «Локальный разбор» при открытии — тумблер в Настройках (ИИ). Не лаб.
+  'core-local-insights': false,
+  // Clean-UI: плашка локального режима — чип <details>. OFF до поля Gio.
+  'core-local-chip': false,
 };
 
 /** @param {string} name @returns {boolean} */
@@ -406,6 +412,8 @@ export const LAB_FLAGS = Object.freeze([
   'muscle-badge-ds',
   'room-journal',
   'ppl-capsule',
+  'cmd-pill',
+  'core-local-chip',
 ]);
 
 /**
