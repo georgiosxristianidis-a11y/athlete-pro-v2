@@ -390,6 +390,17 @@
         display: flex;
         align-items: flex-start;
         z-index: 1000;
+        /* NAV-SHIFT: свой снимок вне root cross-fade go() — иначе 0.3s смешивают
+           старый кадр (нажатая иконка, scale + старый цвет) с новым, иконка «прыгает». */
+        view-transition-name: nav;
+      }
+      ::view-transition-group(nav),
+      ::view-transition-old(nav),
+      ::view-transition-new(nav) {
+        animation: none;
+      }
+      ::view-transition-old(nav) {
+        display: none;
       }
       .nav-btn {
         flex: 1;
