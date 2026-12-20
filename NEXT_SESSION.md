@@ -35,7 +35,7 @@
 1. `ANL-ALT` — закрыть после поля п.12 (поглощена DATA-3)
 2. Фон, по одной за PR: A10 и `AUD-*` (хендофф Cursor, § Аудит 09.11)
 3. Хвост HOME-1: `insights.engine._computeStreak` в днях — решение Gio
-4. **`GEAR-1`** к коду; **`HOME-4` (флаг `burst-events`) и волна MOTION — косметика, `HANDOFF_motion_pro.md`
+4. **`GEAR-1`** к коду; **`HOME-4` (флаг `burst-events`) и волна MOTION и `UI-PAT` — косметика, `HANDOFF_motion_pro.md`
 5. `HANDOFF_analytics_audit`: `ANL-A3…A11`; § ANL-M — Neon за `muscle-sets`, ревью LEAD; начинать с M0
 6. **Clean UI** — `HANDOFF_clean_ui.md`: ANL-CAL-SHEET, PROF-S1 (OFF, поле); I18N-1…4 (аудит 14.12), развилка языка ИИ за Gio
 
