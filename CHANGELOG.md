@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### NAV-SHIFT: иконки нижней навигации не дёргаются при смене экрана (1.27.293)
+
+- Корень: `go()` (`js/shell.js`) меняет экран через `startViewTransition`, а `#nav` сидел в root-снимке — 0.3s cross-fade смешивал старый кадр (нажатая иконка, scale + старый цвет) с новым.
+- Фикс в `index.html`: `#nav { view-transition-name: nav }`, у его снимка анимаций нет, старый кадр скрыт — навигация переключается сразу. Без флага: правка только CSS, легаси-поведения нет.
+- Гард `test/e2e/nav-tap-shift.spec.js` (chromium + webkit, все 4 кнопки): на исходном коде красный по `viewTransitionName = none`.
+- Найдено попутно, не чинилось: на входе в s-home документ на ~60 мс уезжает на `scrollTop=1` (весь `#app` на 1px вверх) — карточка NAV-SCROLL1.
+
 ### UX-ISL-C: остров в шапке не закрывает логотип (1.27.292, флаг `header-island-safe` OFF)
 
 - Причина: остров стоит по центру экрана, а логотип ~161px центральный слот не освобождал — на ширине < ~394px «PRO» уходил под остров (360px — на 16.7px).
