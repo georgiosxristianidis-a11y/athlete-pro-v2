@@ -14,6 +14,7 @@
 import { html, raw, haptic, listenerGroup } from './shared/utils.js';
 import { tri } from './locale.store.js';
 import { getPrivacyMode, getAiEnabled, grantAiConsent } from './privacy.store.js';
+import { flag } from './flags.js';
 
 /** 0.26s --ease-decel + запас на отрисовку — как SHEET_MS в confirm.js. */
 const SHEET_MS = 350;
@@ -79,14 +80,22 @@ export function aiLocalBannerHtml(label, action) {
   const enable = canAskAiConsent()
     ? html`<button type="button" class="intel-local-enable" data-action="${action}">${copy().enable}</button>`
     : '';
-  return html`
+  const lock = raw('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>');
+  // Флаг core-local-chip (clean-UI Core): чип «Локально · ИИ выкл», раскрытие — нативный <details>.
+  // Плашка собирается один раз: в чипе замок живёт в summary, не дублируется в раскрытии.
+  const chip = flag('core-local-chip');
+  const banner = html`
       <div class="intel-local-banner">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
-          <rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
-        </svg>
+        ${chip ? '' : lock}
         <span>${label}</span>
         ${raw(enable)}
       </div>`;
+  if (!chip) return banner;
+  return html`
+      <details class="intel-local-chip">
+        <summary>${lock}<span>${tri('Локально · ИИ выкл', 'Local · AI off', 'Τοπικά · AI ανενεργό')}</span></summary>
+        ${raw(banner)}
+      </details>`;
 }
 
 /**

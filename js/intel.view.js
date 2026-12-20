@@ -287,11 +287,7 @@ export const IntelView = (() => {
       : '';
     const cameraButton = photoGen
       ? `
-          <button class="intel-btn-icon" id="intel-btn-camera" data-action="intel:camera" aria-label="${L.camera}">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
-              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
-            </svg>
-          </button>`
+          <button class="intel-btn-icon" id="intel-btn-camera" data-action="intel:camera" aria-label="${L.camera}">${Dock.cameraIconHtml()}</button>`
       : '';
     const visionPreviewWrap = photoGen ? '<div id="intel-vision-preview-wrap"></div>' : '';
     const fileInput = photoGen
@@ -361,13 +357,11 @@ export const IntelView = (() => {
       ${dock ? `<nav class="intel-dock" aria-label="${L.modules}">${modulesGrid}</nav>` : logsPill}
 
       <div class="intel-cmd-wrap">
-        <div class="intel-cmd-bar">
+        <div class="intel-cmd-bar${Dock.cmdPillClass()}">
           ${cameraButton}
           <input type="text" id="intel-input" class="intel-cmd-input" placeholder="${photoGen ? L.input : L.inputText}" data-keydown="intel:submitEnter" autocomplete="off" spellcheck="false">
           <button class="intel-btn-icon intel-btn-send" id="intel-btn-send" data-action="intel:submit" aria-label="${L.send}">
-            <svg class="intel-icon-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
-              <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
-            </svg>
+            ${Dock.sendIconHtml()}
             <svg class="intel-icon-stop" viewBox="0 0 24 24" fill="currentColor" width="13" height="13" aria-hidden="true">
               <rect x="4" y="4" width="16" height="16" rx="3"/>
             </svg>
@@ -383,7 +377,7 @@ export const IntelView = (() => {
     IntelAir.ensureJournalTemplate(screen, L);
     _listen();
     _renderReadinessWidget();
-    if (local) _renderLocalInsights();
+    if (local && flag('core-local-insights')) _renderLocalInsights(); // иначе — только по двери
     if (onDevice) renderOnDevice(document.getElementById('intel-device-muscles'));
     IntelAir.restoreChatHistory(
       document.getElementById('intel-feedback-feed'),

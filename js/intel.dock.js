@@ -9,6 +9,7 @@
  */
 import { esc, dismissOverlay } from './shared/utils.js';
 import { Nav } from './shell.js';
+import { flag } from './flags.js';
 
 /** Лист журнала потока. */
 export const JOURNAL_ID = 'intel-journal-overlay';
@@ -137,4 +138,26 @@ export function closeJournal() {
   Nav.unregisterOverlay(JOURNAL_ID);
   const overlay = document.getElementById(JOURNAL_ID);
   if (overlay) dismissOverlay(overlay);
+}
+
+/** CMD-PILL: класс пилюли композера под флагом 'cmd-pill'. */
+export const cmdPillClass = () => (flag('cmd-pill') ? ' intel-cmd-bar--pill' : '');
+
+/**
+ * CMD-PILL (решение Gio 17.12): слева «+» вместо камеры — та же кнопка, тот же
+ * ввод фото. Без флага core-photo-generate кнопки нет вовсе: мёртвого «+» нет.
+ */
+export function cameraIconHtml() {
+  if (flag('cmd-pill')) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  }
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+}
+
+/** CMD-PILL, вариант A: стрелка вверх в белом круге; без флага — самолётик. */
+export function sendIconHtml() {
+  if (flag('cmd-pill')) {
+    return '<svg class="intel-icon-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  }
+  return '<svg class="intel-icon-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';
 }

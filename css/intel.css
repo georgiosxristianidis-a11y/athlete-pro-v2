@@ -219,6 +219,24 @@
   line-height: 1.4;
 }
 .intel-local-banner svg { flex-shrink: 0; }
+/* Флаг core-local-chip: свёрнутая плашка — чип; раскрытая показывает прежнюю плашку под ним. */
+.intel-local-chip { margin-bottom: var(--sp-3); }
+.intel-local-chip > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-0-5) var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  color: var(--c-text-3);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-bold);
+  list-style: none;
+  cursor: pointer;
+}
+.intel-local-chip > summary::-webkit-details-marker { display: none; }
+.intel-local-chip > .intel-local-banner { margin: var(--sp-1) 0 0; }
 /* P0-AI-CONSENT: явная дверь к экрану согласия. Текстовая ссылка, не CTA —
    локальный режим законен, ИИ предлагается, а не навязывается. */
 .intel-local-enable {
@@ -2891,4 +2909,46 @@
     border-width: 2px;
     border-color: var(--c-accent);
   }
+}
+
+/* ── CMD-PILL: строка ассистента пилюлей (флаг 'cmd-pill') ──
+   Квадратная зелёная рамка — глобальное input:focus-visible (base.css) на внутреннем
+   инпуте. Фокус композера показывает сама пилюля (:focus-within), поэтому кольцо
+   на инпуте гасится всегда, и под флагом, и без. Стоит в конце файла: должна
+   перебить .intel-screen--air .intel-cmd-bar:focus-within той же специфичности. */
+.intel-cmd-input:focus-visible {
+  box-shadow: none;
+}
+.intel-cmd-bar.intel-cmd-bar--pill {
+  gap: var(--sp-1);
+  padding: 6px 6px 6px 20px;
+  background: var(--c-cmd-pill-bg);
+  border: 1px solid var(--c-cmd-pill-border);
+  border-radius: var(--r-pill);
+  box-shadow: var(--c-cmd-pill-glow);
+}
+.intel-cmd-bar.intel-cmd-bar--pill:focus-within {
+  border-color: var(--c-cmd-pill-border);
+  box-shadow: var(--c-cmd-pill-glow-h);
+}
+/* Вариант A (Gio 17.12): отправка — круг цвета текста с тёмной стрелкой; пустое
+   поле — серый круг. :not(.is-stop) — кнопка «стоп» стрима остаётся своей. */
+.intel-cmd-bar--pill .intel-btn-icon {
+  width: 36px;
+  height: 36px;
+}
+.intel-cmd-bar--pill .intel-btn-send:not(.is-stop),
+.intel-cmd-bar--pill .intel-btn-send:not(.is-stop):hover {
+  background: var(--c-text-1);
+  color: var(--c-cmd-pill-bg);
+  box-shadow: none;
+}
+.intel-cmd-bar--pill .intel-cmd-input:placeholder-shown ~ .intel-btn-send:not(.is-stop) {
+  background: var(--c-cmd-send-idle);
+  color: var(--c-text-3);
+  transform: none;
+}
+.intel-cmd-bar--pill .intel-cmd-input::placeholder {
+  color: var(--c-text-3);
+  opacity: 1;
 }

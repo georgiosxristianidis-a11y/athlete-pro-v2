@@ -367,6 +367,12 @@
   --c-air-card: linear-gradient(180deg, #0e0e15 0%, #0a0a10 100%);
   --c-air-pill: rgba(255, 255, 255, 0.065);
   --c-air-pill-border: rgba(255, 255, 255, 0.14);
+  /* CMD-PILL */
+  --c-cmd-pill-bg: #000000;
+  --c-cmd-pill-border: rgba(255, 255, 255, 0.07);
+  --c-cmd-pill-glow: 0 0 2px rgba(255, 255, 255, 0.10), 0 0 28px rgba(255, 255, 255, 0.09);
+  --c-cmd-pill-glow-h: 0 0 2px rgba(255, 255, 255, 0.16), 0 0 34px rgba(255, 255, 255, 0.15);
+  --c-cmd-send-idle: rgba(255, 255, 255, 0.12);
   --c-air-thumb: rgba(255, 255, 255, 0.12);
   --c-air-thumb-border: rgba(255, 255, 255, 0.22);
   --c-air-specular: inset 0 1px 0 rgba(255, 255, 255, 0.085);
@@ -496,6 +502,11 @@
   --glow-amber-md: 0 0 14px rgba(180, 83, 9, 0.2);
   --glow-blue-md: 0 0 14px rgba(2, 132, 163, 0.22);
   --glow-purple-md: 0 0 14px rgba(109, 40, 217, 0.22);
+  --c-cmd-pill-bg: #ffffff;
+  --c-cmd-pill-border: rgba(0, 0, 0, 0.08);
+  --c-cmd-pill-glow: 0 4px 18px rgba(0, 0, 0, 0.08);
+  --c-cmd-pill-glow-h: 0 4px 22px rgba(0, 0, 0, 0.14);
+  --c-cmd-send-idle: rgba(0, 0, 0, 0.08);
 
   /* Тень на белом — стопка слоёв по 5 %: кольцо 1px (тот же hairline), дальше
      смещение и размытие удваиваются 1/2/4/8/16. Уровень = сколько слоёв взято.
@@ -2049,6 +2060,34 @@ button:focus-visible {
 .plan-search-input:focus {
   outline: none;
   border-color: var(--c-border-h);
+}
+
+/* CMD-PILL: поиск пилюлей, фокус — ореол вместо кольца. */
+.search-pill {
+  position: relative;
+}
+.search-pill > svg {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--c-text-1);
+  pointer-events: none;
+}
+.search-pill > input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 20px 14px 48px;
+  background: var(--c-cmd-pill-bg);
+  border: 1px solid var(--c-cmd-pill-border);
+  border-radius: var(--r-pill);
+  box-shadow: var(--c-cmd-pill-glow);
+}
+.search-pill > input:focus,
+.search-pill > input:focus-visible {
+  outline: none;
+  border-color: var(--c-cmd-pill-border);
+  box-shadow: var(--c-cmd-pill-glow-h);
 }
 
 .plan-tabs {
