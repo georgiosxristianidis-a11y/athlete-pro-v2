@@ -184,15 +184,19 @@ jobs:
       # ~180 КБ/с, зелёный прогон проходит шаг за 32 с. Зеркало за балансировщиком,
       # поэтому повтор — новый шанс на быстрый узел, а скачанные .deb остаются в
       # /var/cache/apt/archives, и попытка продолжает с места, а не с нуля.
-      # `timeout` без --foreground бьёт всю группу процессов (npx → sudo → apt),
-      # сиротой с замком dpkg не остаётся; `dpkg --configure -a` добивает пакет,
+      # Сигнал (лог прогона 50675944224): `timeout` от обычного пользователя не
+      # достаёт root-процесс — playwright сам переключается на root, и apt-get
+      # переживал таймаут сиротой, держал замок dpkg; попытки 2 и 3 падали за 2 с
+      # на «Could not get lock». Поэтому `timeout` запускается от root (sudo) и
+      # добивает через --kill-after, а вызов — локальным бинарём, не npx: под
+      # root npx писал бы в чужой ~/.npm. `dpkg --configure -a` добивает пакет,
       # если обрыв пришёлся на распаковку.
       - name: Install Playwright OS dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         timeout-minutes: 20
         run: |
           for attempt in 1 2 3; do
-            if timeout 6m npx playwright install-deps chromium webkit; then exit 0; fi
+            if sudo env "PATH=$PATH" timeout --kill-after=15s 6m ./node_modules/.bin/playwright install-deps chromium webkit; then exit 0; fi
             echo "::warning::install-deps: попытка $attempt не уложилась в 6 мин или упала, повтор"
             sudo dpkg --configure -a || true
           done
