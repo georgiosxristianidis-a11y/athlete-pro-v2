@@ -179,10 +179,25 @@ jobs:
         timeout-minutes: 15
         run: npx playwright install --with-deps chromium webkit
 
+      # CI-APT (20.12): 8 из 18 issue сторожа — этот шаг, упёршийся в 10 мин.
+      # Не зависание: apt качал gcc-14/libicu с azure.archive.ubuntu.com на
+      # ~180 КБ/с, зелёный прогон проходит шаг за 32 с. Зеркало за балансировщиком,
+      # поэтому повтор — новый шанс на быстрый узел, а скачанные .deb остаются в
+      # /var/cache/apt/archives, и попытка продолжает с места, а не с нуля.
+      # `timeout` без --foreground бьёт всю группу процессов (npx → sudo → apt),
+      # сиротой с замком dpkg не остаётся; `dpkg --configure -a` добивает пакет,
+      # если обрыв пришёлся на распаковку.
       - name: Install Playwright OS dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        timeout-minutes: 10
-        run: npx playwright install-deps chromium webkit
+        timeout-minutes: 20
+        run: |
+          for attempt in 1 2 3; do
+            if timeout 6m npx playwright install-deps chromium webkit; then exit 0; fi
+            echo "::warning::install-deps: попытка $attempt не уложилась в 6 мин или упала, повтор"
+            sudo dpkg --configure -a || true
+          done
+          echo "::error::install-deps: три попытки по 6 мин не прошли — зеркало apt недоступно"
+          exit 1
 
       - name: E2E tests
         run: npx playwright test --retries=2
