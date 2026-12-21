@@ -16,7 +16,7 @@
 > ancestry в `origin/main` (база `9f87f9dd`).
 > Закрытые карточки сжаты до записи; полный текст дословно —
 > `docs/_archive/HANDOFF_launch_track_closed.md`, искать по ID карточки.
-> База: только `origin/main`. Ритуал ветки — скилл `agent-brief`. «Влито» = ancestry в `origin/main`.
+> База: только `origin/main`. Ритуал ветки — скилл `agent-brief`. «Влито» = `git cherry origin/main <ветка>` без `+`.
 
 ## Почему трек
 
