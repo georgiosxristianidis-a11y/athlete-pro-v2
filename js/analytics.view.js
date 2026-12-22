@@ -54,6 +54,7 @@ import { calculateProgressionCurves } from './analytics.progression-curves.js';
 import { on } from './events.js';
 import { takeStatsFocus, findFamilyCard } from './shared/stats-focus.js';
 import { fmtDate, fmtWeight } from './shared/format.js';
+import { attachSheet } from './shared/sheet.js';
 import { pplColor, pplColorAlpha, isPplType } from './shared/ppl-color.js';
 
 on('analytics:calPrev', () => calPrev());
@@ -389,9 +390,11 @@ function _openPeriodSheet() {
       </div>
     </div>`;
 
-  document.body.appendChild(overlay);
-
-  const close = () => dismissOverlay(overlay);
+  const { close } = attachSheet(overlay, {
+    id: 'stats-period',
+    gestures: false,
+    dismiss: () => dismissOverlay(overlay),
+  });
 
   const customFields = overlay.querySelector('#an-period-custom-fields');
   if (_period === 'custom') customFields.hidden = false;
@@ -676,9 +679,11 @@ function openStrengthIndexModal() {
       </div>
     </div>`;
 
-  document.body.appendChild(overlay);
-
-  const close = () => dismissOverlay(overlay);
+  const { close } = attachSheet(overlay, {
+    id: 'strength-index',
+    gestures: false,
+    dismiss: () => dismissOverlay(overlay),
+  });
   overlay.querySelector('#idx-close')?.addEventListener('click', close);
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) close();
@@ -853,9 +858,11 @@ export function openExerciseHistoryModal(exerciseName) {
       </div>
     </div>`;
 
-  document.body.appendChild(overlay);
-
-  const close = () => dismissOverlay(overlay);
+  const { close } = attachSheet(overlay, {
+    id: 'exercise-history',
+    gestures: false,
+    dismiss: () => dismissOverlay(overlay),
+  });
 
   overlay.querySelector('#ex-history-close')?.addEventListener('click', close);
   overlay.addEventListener('click', (e) => {

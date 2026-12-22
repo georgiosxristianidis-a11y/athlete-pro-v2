@@ -21,6 +21,7 @@ import { isUsageEnabled, setUsageEnabled, getUsageState } from './usage.js';
 import { t, getLang, tri } from './locale.store.js';
 import { esc, haptic, dismissOverlay } from './shared/utils.js';
 import { confirmDialog } from './shared/confirm.js';
+import { attachSheet, closeSheet } from './shared/sheet.js';
 import { requestAiConsent } from './ai-consent.view.js';
 import { on } from './events.js';
 import { initSegPill } from './ui/seg-pill.js';
@@ -295,7 +296,11 @@ export async function openDataPassport() {
         </button>
       </div>
     </div>`;
-  document.body.appendChild(overlay);
+  attachSheet(overlay, {
+    id: 'data-passport',
+    gestures: false,
+    dismiss: () => dismissOverlay(overlay),
+  });
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) _closeOverlay('data-passport-overlay');
   });
@@ -336,7 +341,11 @@ export function openAuditLog() {
         ${t('privacy.clear_log')}
       </button>
     </div>`;
-  document.body.appendChild(overlay);
+  attachSheet(overlay, {
+    id: 'audit-log',
+    gestures: false,
+    dismiss: () => dismissOverlay(overlay),
+  });
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) _closeOverlay('audit-overlay');
   });
@@ -383,8 +392,7 @@ async function _clearAudit() {
 const _openOverlay = (id) => document.querySelector(`#${id}:not([data-closing])`);
 
 function _closeOverlay(id) {
-  const o = _openOverlay(id);
-  if (o) dismissOverlay(o);
+  closeSheet(_openOverlay(id));
 }
 
 async function _confirmDelete() {

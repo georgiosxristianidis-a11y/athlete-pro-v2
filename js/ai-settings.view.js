@@ -4,6 +4,7 @@
  * Hung on body; both the s-intel gear and the Profile pointer call openAiSettings().
  */
 import { esc, haptic, dismissOverlay } from './shared/utils.js';
+import { attachSheet, closeSheet } from './shared/sheet.js';
 import { t } from './locale.store.js';
 import { on, onInput, onBlur, onChange } from './events.js';
 import { Toast } from './shell.js';
@@ -270,7 +271,16 @@ export async function openAiSettings() {
         <button class="btn btn-primary intel-settings-save" data-action="ai:closeSettings">${esc(t('settings.done'))}</button>
       </div>
     `;
-  document.body.appendChild(overlay);
+  attachSheet(overlay, {
+    id: 'ai-settings',
+    gestures: false,
+    dismiss: () => {
+      // «Назад» не снимает фокус с ползунка: тон пишем при любом закрытии.
+      const slider = /** @type {HTMLInputElement|null} */ (overlay.querySelector('#intel-tone-slider'));
+      if (slider) void setTone(slider.value);
+      dismissOverlay(overlay);
+    },
+  });
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) closeAiSettings();
   });
@@ -278,12 +288,7 @@ export async function openAiSettings() {
 }
 
 export async function closeAiSettings() {
-  const slider = /** @type {HTMLInputElement|null} */ (
-    document.getElementById('intel-tone-slider')
-  );
-  if (slider) await setTone(slider.value);
-  const overlay = document.getElementById(OVERLAY_ID);
-  if (overlay) dismissOverlay(overlay);
+  closeSheet(document.getElementById(OVERLAY_ID));
 }
 
 /** @param {string} engine @param {string} raw */

@@ -15,6 +15,7 @@ import { html, raw, haptic, listenerGroup } from './shared/utils.js';
 import { tri } from './locale.store.js';
 import { getPrivacyMode, getAiEnabled, grantAiConsent } from './privacy.store.js';
 import { flag } from './flags.js';
+import { attachSheet } from './shared/sheet.js';
 
 /** 0.26s --ease-decel + запас на отрисовку — как SHEET_MS в confirm.js. */
 const SHEET_MS = 350;
@@ -143,7 +144,12 @@ export function requestAiConsent({ context = 'general' } = {}) {
         </div>
       </div>`
     );
-    document.body.appendChild(overlay);
+    // BACK-1: «назад» = «Не сейчас».
+    const sheet = attachSheet(overlay, {
+      id: 'ai-consent',
+      gestures: false,
+      dismiss: () => finish(false),
+    });
 
     const okBtn = /** @type {HTMLButtonElement} */ (overlay.querySelector('[data-act="ok"]'));
     const cancelBtn = /** @type {HTMLButtonElement} */ (overlay.querySelector('[data-act="cancel"]'));
@@ -158,6 +164,8 @@ export function requestAiConsent({ context = 'general' } = {}) {
       if (settled) return;
       settled = true;
       keys.release();
+      sheet.release();
+      overlay.style.pointerEvents = 'none'; // уходящий лист не ловит тапы и «назад»
       overlay.classList.remove('visible');
       setTimeout(() => {
         overlay.remove();

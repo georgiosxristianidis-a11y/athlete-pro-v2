@@ -325,21 +325,6 @@ const JS_DIR = path.join(ROOT, 'js');
 const CREATE = /(?:className\s*=\s*|node\('div',\s*)['"`]modal-overlay/g;
 const ATTACH = /\b(?:attachSheet|registerOverlay\??\.?)\(/g;
 
-/**
- * BACK-1, часть 2: листы вне тренировки, ещё не в реестре (файл -> сколько).
- * Сверка точная: новый лист без регистрации красный, подключённый — вычеркнуть.
- */
-const PART_2 = {
-  'ai-consent.view.js': 1,
-  'ai-settings.view.js': 1,
-  'analytics.all-exercises.js': 1,
-  'analytics.view.js': 3,
-  'body-stats.js': 1,
-  'dashboard.js': 1,
-  'journal.view.js': 1,
-  'privacy.view.js': 2,
-};
-
 test('BACK-1: на каждый созданный лист есть регистрация', () => {
   /** @type {Record<string, number>} */
   const missing = {};
@@ -350,5 +335,5 @@ test('BACK-1: на каждый созданный лист есть регис�
     const reg = src.match(ATTACH)?.length ?? 0;
     if (made > reg) missing[f.replaceAll('\\', '/')] = made - reg;
   }
-  assert.deepEqual(missing, PART_2, 'лист без attachSheet: «назад» уведёт экран под ним');
+  assert.deepEqual(missing, {}, 'лист без attachSheet: «назад» уведёт экран под ним');
 });
