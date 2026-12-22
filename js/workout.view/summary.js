@@ -1,5 +1,6 @@
 // @ts-check
 import { fmtVol } from '../shared/format.js';
+import { attachSheet } from '../shared/sheet.js';
 /* ════════════════════════════════════════════════════════
    workout.view/summary.js — Post-Workout Summary UI
    W-2-C: 4-chamber Glass Cluster report sheet.
@@ -320,7 +321,18 @@ export function renderSummaryModal(data, onSave) {
       </div>
     </div>`;
 
-  document.body.appendChild(overlay);
+  const leave = () => {
+    overlay.classList.add('animate-out');
+    overlay.style.pointerEvents = 'none';
+  };
+  const ctl = attachSheet(overlay, {
+    id: 'summary',
+    gestures: false,
+    dismiss: () => {
+      leave();
+      setTimeout(() => overlay.remove(), 300);
+    },
+  });
   _wireRpeChips(overlay, data);
 
   // PANDA-1, сценарий 4: рекорд — единственный момент, когда панда перестаёт
@@ -334,24 +346,19 @@ export function renderSummaryModal(data, onSave) {
 
   /* ── Event listeners ── */
   overlay.querySelector('#btn-summ-save')?.addEventListener('click', async () => {
-    overlay.classList.add('animate-out');
+    ctl.release();
+    leave();
     setTimeout(async () => {
       overlay.remove();
       await onSave();
     }, 300);
   });
 
-  overlay.querySelector('#btn-summ-back')?.addEventListener('click', () => {
-    overlay.classList.add('animate-out');
-    setTimeout(() => overlay.remove(), 300);
-  });
+  overlay.querySelector('#btn-summ-back')?.addEventListener('click', ctl.close);
 
   // Close on backdrop click
   overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) {
-      overlay.classList.add('animate-out');
-      setTimeout(() => overlay.remove(), 300);
-    }
+    if (e.target === overlay) ctl.close();
   });
 
   return overlay;

@@ -517,9 +517,9 @@ function _trapFocus(overlay) {
   });
 
   overlay.addEventListener('keydown', (e) => {
-    // Esc closes any modal — consistent UX
+    // Esc closes any modal. Листы из реестра «назад» закрывает shell.js (BACK-1).
     if (e.key === 'Escape') {
-      overlay.remove();
+      if (!overlay.dataset.sheet) overlay.remove();
       return;
     }
     if (e.key !== 'Tab') return;

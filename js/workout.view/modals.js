@@ -7,6 +7,7 @@
 import { Toast } from '../shell.js';
 import { esc, haptic } from '../shared/utils.js';
 import { confirmDialog } from '../shared/confirm.js';
+import { attachSheet, closeSheet } from '../shared/sheet.js';
 import { mountSegPills, syncSegPill } from '../ui/seg-pill.js';
 import { t, isRu, getLang } from '../locale.store.js';
 import { on, onChange, onInput } from '../events.js';
@@ -267,12 +268,16 @@ export function openPlanEditor() {
   }
 
   renderShell();
-  document.body.appendChild(overlay);
+  const dismiss = () => {
+    // «Назад» не снимает фокус, а имя и тег пишутся по change: без blur правка терялась.
+    const focused = /** @type {HTMLElement|null} */ (document.activeElement);
+    if (overlay.contains(focused)) focused?.blur();
+    overlay.remove();
+  };
+  attachSheet(overlay, { id: 'plan-editor', gestures: false, dismiss });
   renderList();
   requestAnimationFrame(() => mountSegPills(overlay));
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) _closePlanEditor();
-  });
+  overlay.addEventListener('click', (e) => e.target === overlay && _closePlanEditor());
 
   _planEditorActiveTab = () => activeTab;
   _planEditorActiveWeek = () => activeWeek;
@@ -335,8 +340,7 @@ export async function _loadPreset(presetName) {
 }
 
 export function _closePlanEditor() {
-  const el = document.getElementById('plan-editor-overlay');
-  if (el) el.remove();
+  closeSheet(document.getElementById('plan-editor-overlay'));
 }
 
 const _checklistState = new Array(6).fill(false);
@@ -592,7 +596,7 @@ export async function openExercisePickerModal(filterCategory, onSelect) {
       </div>
     </div>`;
 
-  document.body.appendChild(overlay);
+  const ctl = attachSheet(overlay, { id: 'add-exercise' });
 
   const searchEl = overlay.querySelector('#add-ex-search');
   const customEl = overlay.querySelector('#add-ex-custom');
@@ -691,7 +695,7 @@ export async function openExercisePickerModal(filterCategory, onSelect) {
   addCustomBtn.addEventListener('click', () => {
     const customName = customEl.value.trim();
     if (customName) {
-      overlay.remove();
+      ctl.close();
       // W-1: custom:true tells the caller this name is NOT in the library
       // and should be flagged so it's not aliased to a known lift.
       onSelect({ name: customName, custom: true });
@@ -704,16 +708,14 @@ export async function openExercisePickerModal(filterCategory, onSelect) {
     if (!btn) return;
     const name = btn.dataset.name.trim();
     if (name) {
-      overlay.remove();
+      ctl.close();
       onSelect({ name, custom: false });
       haptic(15);
     }
   });
 
-  overlay.querySelector('#add-ex-close').addEventListener('click', () => overlay.remove());
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) overlay.remove();
-  });
+  overlay.querySelector('#add-ex-close').addEventListener('click', ctl.close);
+  overlay.addEventListener('click', (e) => e.target === overlay && ctl.close());
   requestAnimationFrame(() => searchEl.focus());
 }
 
@@ -779,7 +781,7 @@ export async function openReplaceExModal(ei) {
       </div>
     </div>`;
 
-  document.body.appendChild(overlay);
+  const ctl = attachSheet(overlay, { id: 'replace-exercise' });
 
   const searchEl = overlay.querySelector('#replace-ex-search');
   const customEl = overlay.querySelector('#replace-custom');
@@ -863,7 +865,7 @@ export async function openReplaceExModal(ei) {
       State.plan[ei].name = customName;
       delete State.plan[ei].coachWeight; // COACH-ONE: решение было про прежнее упражнение
       persistSession();
-      overlay.remove();
+      ctl.close();
       const nameEl = document.querySelector(`#ex-card-${ei} .exercise-name`);
       if (nameEl) nameEl.textContent = customName;
       haptic(15);
@@ -879,7 +881,7 @@ export async function openReplaceExModal(ei) {
       State.plan[ei].name = name;
       delete State.plan[ei].coachWeight; // COACH-ONE: решение было про прежнее упражнение
       persistSession();
-      overlay.remove();
+      ctl.close();
       const nameEl = document.querySelector(`#ex-card-${ei} .exercise-name`);
       if (nameEl) nameEl.textContent = name;
       haptic(15);
@@ -887,9 +889,7 @@ export async function openReplaceExModal(ei) {
     }
   });
 
-  overlay.querySelector('#replace-ex-close').addEventListener('click', () => overlay.remove());
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) overlay.remove();
-  });
+  overlay.querySelector('#replace-ex-close').addEventListener('click', ctl.close);
+  overlay.addEventListener('click', (e) => e.target === overlay && ctl.close());
   requestAnimationFrame(() => searchEl.focus());
 }
