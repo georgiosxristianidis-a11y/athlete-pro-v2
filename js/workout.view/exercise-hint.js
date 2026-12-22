@@ -13,6 +13,7 @@ import { State, getExerciseLibrary } from '../workout.store.js';
 import { flag } from '../flags.js';
 import { on } from '../events.js';
 import { esc, haptic } from '../shared/utils.js';
+import { attachSheet } from '../shared/sheet.js';
 import { getLang, tri } from '../locale.store.js';
 import { isPplType } from '../shared/ppl-color.js';
 import { resolveHint, sessionsDone, HINT_HIDE_AFTER } from '../shared/hint-resolve.js';
@@ -216,7 +217,7 @@ export async function openHintSheet(ei) {
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-label', say(TEXT, 'title'));
   const overlay = node('div', 'modal-overlay animate-in hint-overlay', '', [sheet]);
-  document.body.appendChild(overlay);
+  attachSheet(overlay, { id: 'exercise-hint', gestures: false });
 
   // LUMEN-1 (flag 'muscle-lumen', default OFF): progressive WebGL2 enhancement with silent SVG fallback
   if (flag('muscle-lumen')) {

@@ -9,8 +9,8 @@
    Снятие листа чужим кодом (`overlay.remove()`, массовая чистка
    `.modal-overlay`) ловит MutationObserver: запись в реестре без узла
    оставила бы в history лишнюю запись — «мёртвую» «назад».
-   Confirm-диалоги (shared/confirm.js) сюда не подключаются: их снимает свой
-   resolve, а не overlay.remove().
+   Лист со своим уходом (анимация, resolve диалога) передаёт `dismiss`; если
+   закрывается сам, мимо close(), — снимает запись через `release()`.
 
    UX-2f (флаг `sheet-gestures`, default OFF): свайп вниз за ручку и шапку
    (`.modal-handle`, `[data-sheet-drag]`) и тап по фону закрывают лист тем же
@@ -26,6 +26,8 @@ const _sheets = new WeakMap();
 /** @type {Map<Element, () => void>} */
 const _watched = new Map();
 let _observer = null;
+/** Номер листа: два листа с одним id подряд не должны делить запись реестра. */
+let _seq = 0;
 
 function _watchRemoval(overlay, onGone) {
   _watched.set(overlay, onGone);
@@ -48,28 +50,36 @@ function _watchRemoval(overlay, onGone) {
 /**
  * Подключить лист к «назад»; не в DOM — вставить в body.
  * @param {HTMLElement} overlay — `.modal-overlay`
- * @param {{ id: string, onClose?: () => void }} opts
- * @returns {{ close: () => void }}
+ * @param {{ id: string, onClose?: () => void, dismiss?: () => void, gestures?: boolean }} opts
+ *   dismiss — как убрать узел (по умолчанию overlay.remove()); gestures:false —
+ *   без свайпа и тапа по фону даже при флаге `sheet-gestures`
+ * @returns {{ close: () => void, release: () => void }} release — снять запись
+ *   «назад», узел не трогать
  */
-export function attachSheet(overlay, { id, onClose } = { id: 'sheet' }) {
+export function attachSheet(
+  overlay,
+  { id, onClose, dismiss = () => overlay.remove(), gestures = true } = { id: 'sheet' }
+) {
   if (!overlay.isConnected) document.body.appendChild(overlay);
+  const key = `${id}#${_seq++}`;
+  overlay.dataset.sheet = id; // app.js _trapFocus: Escape таких листов ведёт shell
   let done = false;
   const finish = () => {
     if (done) return;
     done = true;
     _watched.delete(overlay);
-    window.Nav?.unregisterOverlay(id);
+    window.Nav?.unregisterOverlay(key);
     onClose?.();
   };
   const close = () => {
     if (done) return;
-    overlay.remove();
     finish();
+    dismiss();
   };
-  window.Nav?.registerOverlay({ id, el: overlay, close });
+  window.Nav?.registerOverlay({ id: key, el: overlay, close });
   _watchRemoval(overlay, finish);
-  if (flag('sheet-gestures')) _initGestures(overlay, close);
-  const ctl = { close };
+  if (gestures && flag('sheet-gestures')) _initGestures(overlay, close);
+  const ctl = { close, release: finish };
   _sheets.set(overlay, ctl);
   return ctl;
 }

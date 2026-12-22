@@ -1,6 +1,7 @@
 // @ts-check
 import { esc } from './utils.js';
 import { TextField } from '../ui/factory.js';
+import { attachSheet } from './sheet.js';
 
 /**
  * Shared dark confirmation dialog — replaces native confirm().
@@ -66,8 +67,16 @@ export function confirmDialog({
       if (settled) return;
       settled = true;
       document.removeEventListener('keydown', onKey, true);
+      sheet.release();
       playOut(overlay, prevFocus, resolve, result);
     };
+
+    // BACK-1: «назад» = отмена.
+    const sheet = attachSheet(overlay, {
+      id: 'confirm',
+      gestures: false,
+      dismiss: () => finish(false),
+    });
 
     // Capture + stopPropagation: app.js _trapFocus also listens for Esc/Tab
     // on .modal-overlay and would overlay.remove() immediately, skipping
@@ -194,8 +203,14 @@ export function promptFieldsDialog({
       if (settled) return;
       settled = true;
       document.removeEventListener('keydown', onKey, true);
+      sheet.release();
       playOut(overlay, prevFocus, resolve, result);
     };
+    const sheet = attachSheet(overlay, {
+      id: 'prompt',
+      gestures: false,
+      dismiss: () => finish(null),
+    });
     const submit = () =>
       finish(Object.fromEntries(inputs.map(({ key, input: el }) => [key, el.value.trim()])));
 
@@ -233,6 +248,7 @@ function playIn(overlay, onReady) {
 
 function playOut(overlay, prevFocus, resolve, result) {
   overlay.classList.remove('visible');
+  overlay.style.pointerEvents = 'none'; // уходящий лист не ловит тапы и «назад»
   setTimeout(() => {
     overlay.remove();
     if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
