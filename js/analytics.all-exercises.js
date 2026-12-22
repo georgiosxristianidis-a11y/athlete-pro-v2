@@ -11,6 +11,7 @@
 import { html, raw, dismissOverlay, haptic } from './shared/utils.js';
 import { t, tri } from './locale.store.js';
 import { fmtDate } from './shared/format.js';
+import { attachSheet } from './shared/sheet.js';
 
 /**
  * Лист со всеми упражнениями. Порядок — как отдал движок (сессии, давность, имя).
@@ -48,8 +49,11 @@ export function openAllExercisesSheet(curves) {
       ${raw(rows.join(''))}
     </div>`
   );
-  document.body.appendChild(overlay);
-  const close = () => dismissOverlay(overlay);
+  const { close } = attachSheet(overlay, {
+    id: 'all-exercises',
+    gestures: false,
+    dismiss: () => dismissOverlay(overlay),
+  });
   overlay.querySelector('[data-allex-close]')?.addEventListener('click', close);
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) close();

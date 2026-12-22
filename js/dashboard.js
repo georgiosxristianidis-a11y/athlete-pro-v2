@@ -20,6 +20,7 @@ import {
 } from './shared/sparkline.js';
 import { Spring } from './shared/spring.js';
 import { esc, listenerGroup } from './shared/utils.js';
+import { attachSheet, closeSheet } from './shared/sheet.js';
 import { Toast } from './shell.js';
 import { fmtVol, fmtDuration, fmtDate } from './shared/format.js';
 import { volumeTrend, trendPercent } from './shared/volume-trend.js';
@@ -110,7 +111,7 @@ window.addEventListener('ap-nav-change', (e) => {
   } else v.pause();
 });
 on('dash:askAI', (el) => askAIAboutSummary(el));
-on('dash:closeModal', (el) => el.closest('.modal-overlay')?.remove());
+on('dash:closeModal', (el) => closeSheet(el));
 on('dash:openJournal', () => window.Nav.go('s-journal'));
 on('dash:toggleList', (el) => {
   const target = document.getElementById(el.dataset.target);
@@ -1169,10 +1170,7 @@ async function loadWeeklySummary() {
  * Show weekly summary modal.
  */
 async function showWeeklySummary() {
-  const { summary, plateauAlerts, prs } = window._weeklySummary || {};
-  if (!summary) {
-    await loadWeeklySummary();
-  }
+  if (!window._weeklySummary?.summary) await loadWeeklySummary();
 
   const data = window._weeklySummary;
   if (!data) return;
@@ -1283,7 +1281,7 @@ async function showWeeklySummary() {
     </div>
   `;
 
-  document.body.appendChild(overlay);
+  attachSheet(overlay, { id: 'weekly-summary', gestures: false });
 }
 
 /**
@@ -1298,6 +1296,6 @@ async function askAIAboutSummary(el) {
   // CORE-5: вопрос уходит в Core — один коуч, одна память. Раньше здесь был
   // свой вызов без контекста: ответ выбрасывался, на экране — тост с ошибкой.
   const { Claude } = await import('./claude.view.js');
-  el?.closest('.modal-overlay')?.remove();
+  closeSheet(el);
   await Claude.open(message);
 }

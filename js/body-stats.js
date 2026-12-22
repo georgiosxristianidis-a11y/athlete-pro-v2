@@ -12,6 +12,7 @@
 import { DB } from './db.js';
 import { Toast } from './shell.js';
 import { esc, dismissOverlay } from './shared/utils.js';
+import { attachSheet } from './shared/sheet.js';
 import { confirmDialog } from './shared/confirm.js';
 import { getLang, tri } from './locale.store.js';
 import { on } from './events.js';
@@ -286,7 +287,11 @@ function openForm(focusId) {
         <button class="btn-primary bs-save-btn" id="bsf-save">${tri('Сохранить', 'Save', 'Αποθήκευση')}</button>
       </div>
     </div>`;
-  document.body.appendChild(overlay);
+  const { close } = attachSheet(overlay, {
+    id: 'body-stats',
+    gestures: false,
+    dismiss: () => dismissOverlay(overlay),
+  });
 
   // Motion is CSS-only — the .sd-overlay recipe (MO-2): entry via
   // @starting-style, exit via dismissOverlay. A JS spring writing transform on
@@ -304,7 +309,6 @@ function openForm(focusId) {
     }
   });
 
-  const close = () => dismissOverlay(overlay);
   /** @type {HTMLElement} */ (overlay.querySelector('.bs-close-x')).onclick = close;
   overlay.onclick = (e) => {
     if (e.target === overlay) close();

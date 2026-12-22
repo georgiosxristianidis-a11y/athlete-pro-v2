@@ -6,6 +6,7 @@
    ════════════════════════════════════════════════════════ */
 
 import { esc, haptic } from './shared/utils.js';
+import { attachSheet, closeSheet } from './shared/sheet.js';
 import { fmtDate, fmtDuration, fmtVol, fmtWeight } from './shared/format.js';
 import { t } from './locale.store.js';
 import { on, onInput } from './events.js';
@@ -241,9 +242,9 @@ function openDetail(id) {
   overlay.innerHTML = detailHtml(w);
   // Тап по затемнению закрывает; тап внутри листа — нет.
   overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) overlay.remove();
+    if (e.target === overlay) closeSheet(overlay);
   });
-  document.body.appendChild(overlay);
+  attachSheet(overlay, { id: 'journal-detail', gestures: false });
   haptic(10);
 }
 
@@ -252,7 +253,7 @@ function openDetail(id) {
    ══════════════════════════════════════════════ */
 
 on('journal:open', (el) => openDetail(el.dataset.id));
-on('journal:close', (el) => el.closest('.modal-overlay')?.remove());
+on('journal:close', (el) => closeSheet(el));
 on('journal:more', () => { if (loadMore()) renderList(); });
 
 on('journal:filter', (el) => {
