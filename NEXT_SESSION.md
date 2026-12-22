@@ -22,12 +22,11 @@
 10. DATA-1 — `exercise-registry`: гантели не жим штанги
 11. DATA-2 — `history-records`: «Мой максимум», стаж, сверка на экспорте
 12. DATA-3 — `stats-families`: жим ногами и штанга на Stats
-13. PLATE-2 — `plate-toy`: тап по грифу, отскок 7 px, вибро 8 мс
-14. Развилки и мокапы, флаг `muscles-ui` — `HANDOFF_data_logic.md` § Развилки Gio
-15. SWAP-1b — `swap-quick`: полоса замены на карточке, зал, узкий экран
-16. ANL-A1/A2, `cal-sheet` — календарь: тап по дню, «Вернуть», «назад»
-17. CORE-02/03 — `core-ready-strip`, `core-composer-dock`: Core
-18. HINT-1/2 — `exercise-hint`, `exercise-eq-name`, `muscle-badge-ds` (бейдж мышцы): зал; вычитать el
+13. Развилки и мокапы — `HANDOFF_data_logic.md` § Развилки Gio
+14. SWAP-1b — `swap-quick`: полоса замены на карточке, зал, узкий экран
+15. ANL-A1/A2, `cal-sheet` — календарь: тап по дню, «Вернуть», «назад»
+16. CORE-02/03 — `core-ready-strip`, `core-composer-dock`: Core
+17. HINT-1/2 — `exercise-eq-name`, `muscle-badge-ds` (бейдж мышцы): зал; вычитать el
 
 **Агенту, по порядку (карточка = PR = бамп версии; параллелить нельзя):**
 

@@ -22,8 +22,8 @@ const LIB = [
 ];
 
 describe('DATA-4: флаг muscles-ui', () => {
-  test('дефолт OFF, тумблер в Лаборатории', () => {
-    assert.equal(flag('muscles-ui'), false);
+  test('дефолт ON, тумблер в Лаборатории', () => {
+    assert.equal(flag('muscles-ui'), true);
     assert.ok(LAB_FLAGS.includes('muscles-ui'));
   });
   test('словарь Лаборатории есть во всех трёх языках', () => {

@@ -127,8 +127,8 @@ describe('HINT-1: счётчик сессий', () => {
 });
 
 describe('HINT-1: флаг, локали, CSS', () => {
-  test('флаг exercise-hint: дефолт OFF, тумблер в Лаборатории', () => {
-    assert.equal(flag('exercise-hint'), false);
+  test('флаг exercise-hint: дефолт ON, тумблер в Лаборатории', () => {
+    assert.equal(flag('exercise-hint'), true);
     assert.ok(LAB_FLAGS.includes('exercise-hint'));
   });
   test('локали: lab.exercise-hint(+_sub) в en, ru, el', () => {
