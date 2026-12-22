@@ -48,8 +48,11 @@ const GROUP_LABEL = Object.freeze({
 export function resolveMuscleGroup(exerciseName, library) {
   const clean = String(exerciseName || '').trim();
   if (!clean) return null;
+  const lib = library || [];
+  // REG-MUSCLE: сперва имя как есть. Реестр склеивает варианты движения под первым
+  // именем строки, и мышца бралась от соседа: Tricep Dip -> Chest Dip -> chest.
   const hit = /** @type {{muscleGroup?: string}|null} */ (
-    findLibraryExercise(canonicalName(clean), library || []));
+    findLibraryExercise(clean, lib) || findLibraryExercise(canonicalName(clean), lib));
   return hit?.muscleGroup ? String(hit.muscleGroup).toLowerCase() : null;
 }
 

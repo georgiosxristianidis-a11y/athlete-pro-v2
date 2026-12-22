@@ -179,3 +179,31 @@ test('MUSCLE-BADGE: every library muscle group has a family and a label', () => 
     assert.doesNotMatch(muscleBadgeHtml(g, { ds: true }), new RegExp(`>${g}<`), `raw key leaks for ${g}`);
   }
 });
+
+// ── REG-MUSCLE — реестр упражнений (флаг exercise-registry) не меняет мышцу ──
+
+test('REG-MUSCLE: exercise-registry ON keeps the muscle of every plan and library name', () => {
+  const prev = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  let registry = '0';
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: (k) => (k === 'ap-flag-exercise-registry' ? registry : null) },
+  });
+  try {
+    const names = [...new Set([
+      ...planNames(PPL_GIO_PLAN), ...planNames(PPL_HYBRID_PLAN), ...library.map((ex) => ex.name),
+    ])];
+    const off = names.map((n) => resolveMuscleGroup(n, library));
+    registry = '1';
+    const changed = names.flatMap((n, i) => {
+      const on = resolveMuscleGroup(n, library);
+      return on === off[i] ? [] : [`${n}: ${off[i]} -> ${on}`];
+    });
+    assert.deepEqual(changed, []);
+    // Имя, которое знает только реестр, по-прежнему находит мышцу через каноническое.
+    assert.equal(resolveMuscleGroup('Dips', library), 'chest');
+  } finally {
+    if (prev) Object.defineProperty(globalThis, 'localStorage', prev);
+    else delete globalThis.localStorage;
+  }
+});
