@@ -20,7 +20,6 @@ import {
 } from './shared/sparkline.js';
 import { Spring } from './shared/spring.js';
 import { esc, listenerGroup } from './shared/utils.js';
-import { attachSheet, closeSheet } from './shared/sheet.js';
 import { Toast } from './shell.js';
 import { fmtVol, fmtDuration, fmtDate } from './shared/format.js';
 import { volumeTrend, trendPercent } from './shared/volume-trend.js';
@@ -111,7 +110,8 @@ window.addEventListener('ap-nav-change', (e) => {
   } else v.pause();
 });
 on('dash:askAI', (el) => askAIAboutSummary(el));
-on('dash:closeModal', (el) => closeSheet(el));
+// sheet.js вне бут-графа (PRECACHE-1) — только import().
+on('dash:closeModal', async (el) => (await import('./shared/sheet.js')).closeSheet(el));
 on('dash:openJournal', () => window.Nav.go('s-journal'));
 on('dash:toggleList', (el) => {
   const target = document.getElementById(el.dataset.target);
@@ -1281,6 +1281,7 @@ async function showWeeklySummary() {
     </div>
   `;
 
+  const { attachSheet } = await import('./shared/sheet.js');
   attachSheet(overlay, { id: 'weekly-summary', gestures: false });
 }
 
@@ -1296,6 +1297,6 @@ async function askAIAboutSummary(el) {
   // CORE-5: вопрос уходит в Core — один коуч, одна память. Раньше здесь был
   // свой вызов без контекста: ответ выбрасывался, на экране — тост с ошибкой.
   const { Claude } = await import('./claude.view.js');
-  closeSheet(el);
+  (await import('./shared/sheet.js')).closeSheet(el);
   await Claude.open(message);
 }
