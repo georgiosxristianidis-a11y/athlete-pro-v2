@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### REG-MUSCLE: реестр упражнений больше не меняет мышцу на карточке (1.27.295)
+
+- Корень: `resolveMuscleGroup` (`js/workout.view/picker-muscles.js`) искал в библиотеке только каноническое имя. При `exercise-registry` ON это первое имя строки реестра: Tricep Dip становился Chest Dip («грудь»), Alternating Dumbbell Curls оставался без мышцы.
+- Фикс: сперва имя как есть, затем каноническое. При OFF на 205 именах изменений нет. Дефолт флага не менялся.
+
 ### NAV-SHIFT: иконки нижней навигации не дёргаются при смене экрана (1.27.293)
 
 - Корень: `go()` (`js/shell.js`) меняет экран через `startViewTransition`, а `#nav` сидел в root-снимке — 0.3s cross-fade смешивал старый кадр (нажатая иконка, scale + старый цвет) с новым.
