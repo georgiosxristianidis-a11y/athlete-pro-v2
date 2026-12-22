@@ -49,7 +49,9 @@ const BENCH = { key: 'bench', label: 'Bench' };
 describe('DATA-4 радар: флаг OFF — легаси побитно', () => {
   test('подписи radar-lbl, нет осей-кнопок и карточки', () => {
     store.clear();
+    store.set('ap-flag-muscles-ui', '0');
     const html = renderHexagonRadar({ bench: 110 }, 80, 'm', 30, WORKOUTS, 'ru');
+    store.clear();
     assert.equal(html.split('class="radar-lbl"').length - 1, 6);
     assert.ok(!html.includes('data-action="radar-axis"'));
     assert.ok(!html.includes('pp-radar-card'));

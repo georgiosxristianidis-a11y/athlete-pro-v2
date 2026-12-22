@@ -16,8 +16,8 @@ const js = stripJs(read('js/plate-calc.js'));
 const flags = stripJs(read('js/flags.js'));
 const block = js.slice(js.indexOf("if (flag('plate-toy'))"), js.indexOf("q('down')"));
 
-test('plate-toy: флаг объявлен и выключен по умолчанию', () => {
-  assert.match(flags, /'plate-toy':\s*false/);
+test('plate-toy: флаг объявлен и включён по умолчанию', () => {
+  assert.match(flags, /'plate-toy':\s*true/);
 });
 
 test('plate-toy: тап по грифу за флагом, вибро через haptic(), пружина через Spring', () => {

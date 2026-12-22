@@ -207,8 +207,8 @@ const DEFAULTS = {
 
   // PLATE-2: тап по грифу в калькуляторе блинов — пружинный отскок (Spring, только
   // transform) + мягкое вибро через Haptic Gate. Логика расчёта не затронута.
-  // Default OFF до поля Gio; тумблер в Лаборатории (LAB-2). Kill switch: Flags.setFlag('plate-toy', false)
-  'plate-toy': false,
+  // Default ON с 22.12 (поле Gio); тумблер в Лаборатории (LAB-2). Kill switch: Flags.setFlag('plate-toy', false)
+  'plate-toy': true,
   // DATA-1: реестр упражнений (js/shared/exercise-registry.js, таблица семейств Gio 01.11).
   // ON: lift-map и exercise-identity узнают движение по реестру — гантели и тренажёр не
   // считаются жимом штанги, «жим лежа»/«жим штанги стоя» распознаны, расколы имён склеены
@@ -232,9 +232,9 @@ const DEFAULTS = {
   // карточки — лейблы семейства и мышц в тоне PPL (js/workout.view/picker-muscles.js); оси
   // радара силы тапаются и открывают карточку оси: «Мой максимум», 1ПМ, уровень, мышцы, «График»
   // (js/profile.view/radar-axis-card.js). IDB, выбор myMax и второй пикер (замена) не меняются.
-  // OFF — пикер и радар побитно прежние. Default OFF до поля Gio; тумблер в Лаборатории.
+  // OFF — пикер и радар побитно прежние. Default ON с 22.12 (поле Gio); тумблер в Лаборатории.
   // Kill switch: Flags.setFlag('muscles-ui', false)
-  'muscles-ui': false,
+  'muscles-ui': true,
   // SWAP-1 (выбор Gio 07.11, вариант A мокапа): быстрая замена упражнения на аналог в карточке
   // сет-логгера. ON: под названием полоса сегментов `Bench | Incline | Machine` (только если у
   // упражнения есть аналог, js/shared/swap-groups.js), тап = swapExercise: невыполненные подходы
@@ -245,8 +245,8 @@ const DEFAULTS = {
   'swap-quick': false,
   // HINT-1 (выбор Gio 15.11, вариант A): подсказка «какой тренажёр и движение» — полоса с
   // силуэтом мышц в раскрытой карточке + шторка «Техника» и пункт в меню ⋮
-  // (js/workout.view/exercise-hint.js). Default OFF до поля Gio. Kill switch: Flags.setFlag('exercise-hint', false)
-  'exercise-hint': false,
+  // (js/workout.view/exercise-hint.js). Default ON с 22.12 (поле Gio). Kill switch: Flags.setFlag('exercise-hint', false)
+  'exercise-hint': true,
   // CORE-03 (макет P.A.N.D.A., сценарий 03): на экране Core пилюля статуса уходит из
   // потока — журнал потока открывается листом из иконки в шапке, а быстрые модули
   // (Сводка/Анализ/Биометрия) закреплены над композером в зоне большого пальца и не
