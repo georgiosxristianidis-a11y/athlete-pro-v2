@@ -165,9 +165,10 @@ async function openStats(page) {
   await page.locator('button[data-s="s-stats"]').click();
   await expect(page.locator('#s-stats')).toHaveClass(/active/);
   await expect(page.locator('#an-period-btn')).toBeVisible();
-  // Пока идёт View Transition смены экрана (~300 мс), elementFromPoint отдаёт
-  // <html>, и shell не видит лист перекрывающим.
-  await page.waitForFunction(() => document.elementFromPoint(206, 457) !== document.documentElement);
+  // Пока идёт View Transition смены экрана, elementFromPoint отдаёт <html>, и shell
+  // не видит лист перекрывающим. Ждём конца самого перехода, а не точки: в WebKit
+  // между классом active и заморозкой ~200 мс, и проверка точки проскакивала.
+  await page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'));
 }
 
 const onStats = (page) => expect(page.locator('#s-stats')).toHaveClass(/active/);
