@@ -6,6 +6,7 @@ import { loadProfile, toCoachProfile } from './profile.store.js';
 import { collectCoachSnapshot } from './coach-snapshot.store.js';
 import { safeFetch, getAiEnabled, getPrivacyMode } from './privacy.store.js';
 import { buildLocalInsights } from './shared/local-insights.js';
+import { outboundSnapshot, pickProfile, summarizeWorkouts } from './shared/coach-snapshot.js';
 import { aiAuth, getTone } from './ai-settings.store.js';
 import { probeAiStatus } from './shared/ai-status.js';
 import { getLang } from './locale.store.js';
@@ -243,8 +244,9 @@ export async function streamCoachReply({ text, door = 'intel', image = null, onT
           },
           body: JSON.stringify({
             messages: [..._memoryFor(anon), { role: 'user', content: question }],
-            images: image ? [image] : [],
-            snapshot,
+            // PRIV-2: в «Анониме» фото не уходит ни из какой двери, и при повторе тоже.
+            images: image && !anon ? [image] : [],
+            snapshot: outboundSnapshot(snapshot, anon),
             ...auth,
             tone,
           }),
@@ -413,6 +415,9 @@ export async function fetchWeeklyReport() {
   const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const recentWorkouts = workouts.filter((w) => Number(w.timestamp) >= sevenDaysAgo);
   const profile = await _coachProfile();
+  const auth = await aiAuth();
+  // Режим — после всех await, как в чате.
+  const anon = getPrivacyMode() === 'anon';
 
   const response = await safeFetch(
     '/api/coach/weekly-report',
@@ -420,10 +425,10 @@ export async function fetchWeeklyReport() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        workouts: recentWorkouts,
-        profile,
+        workouts: summarizeWorkouts(recentWorkouts, anon),
+        profile: pickProfile(profile, anon),
         lang: getLang(),
-        ...(await aiAuth()),
+        ...auth,
       }),
     },
     'ai'
@@ -445,6 +450,8 @@ export async function fetchWeeklyReport() {
 export async function fetchBiometricsScan() {
   const workouts = await DB.Workouts.getLast(10);
   const profile = await _coachProfile();
+  const auth = await aiAuth();
+  const anon = getPrivacyMode() === 'anon';
 
   const response = await safeFetch(
     '/api/coach/biometrics-scan',
@@ -452,10 +459,10 @@ export async function fetchBiometricsScan() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        workouts,
-        profile,
+        workouts: summarizeWorkouts(workouts, anon),
+        profile: pickProfile(profile, anon),
         lang: getLang(),
-        ...(await aiAuth()),
+        ...auth,
       }),
     },
     'ai'

@@ -26,9 +26,12 @@ export const SNAPSHOT_KEYS = Object.freeze([
   'v', 'lang', 'door', 'readiness', 'cns', 'fatigue', 'insights', 'e1rm', 'sessions', 'profile',
 ]);
 
-/** Белый список профиля — тот же, что уходил в `_coachProfile()` (CORE-1). */
+/**
+ * Белый список профиля. `name` всегда null (PRIV-2): ключ остаётся ради схемы
+ * старых клиентов. Новое поле в запросе к ИИ = решение Gio и новая версия согласия.
+ */
 export const PROFILE_KEYS = Object.freeze([
-  'name', 'age', 'sex', 'goal', 'equipment', 'experienceYears', 'injuries',
+  'name', 'age', 'ageRange', 'sex', 'goal', 'equipment', 'experienceYears', 'injuries',
   'limitationsText', 'mode', 'timeMin',
 ]);
 
@@ -42,6 +45,16 @@ export const LIMITS = Object.freeze({
   /** Окно сдвига e1RM. */
   shiftDays: 28,
 });
+
+/**
+ * «Аноним»: из выводов движка уходят только эти виды. 'recovery' и 'consistency'
+ * называют дни с последней тренировки и вес тела, 'symmetry' — замеры тела.
+ * Список разрешающий: новый вид не уходит, пока его сюда не вписали.
+ */
+const ANON_INSIGHT_KINDS = Object.freeze(['streak', 'imbalance', 'pr', 'rest']);
+
+/** «Аноним»: давность сессии — шагом окна усталости, а не часом тренировки. */
+const ANON_HOURS_STEP = 72;
 
 /**
  * Потолки значений. Схема на сервере отвергает выход за них, а не подрезает,
@@ -132,28 +145,90 @@ export function compressSessions(workouts, now) {
     }));
 }
 
+/** @param {number|null} age @returns {string|null} «30-39» */
+function ageRange(age) {
+  if (!age) return null;
+  const lo = Math.floor(age / 10) * 10;
+  return `${lo}-${lo + 9}`;
+}
+
 /**
  * Профиль — поля вписаны явно, порядок и состав те же, что `PROFILE_KEYS`.
+ * «Аноним» (PRIV-2): цель, стаж, оборудование и возраст диапазоном.
  * @param {Record<string, any>} p
+ * @param {boolean} [anon]
  */
-function pickProfile(p) {
+export function pickProfile(p, anon = false) {
   const text = (/** @type {unknown} */ v, /** @type {number} */ n) => (v == null ? null : str(v, n));
   const int = (/** @type {unknown} */ v, /** @type {number} */ hi) =>
     v == null ? null : Math.round(clamp(v, 0, hi));
+  const age = int(p?.age, CAPS.age);
+  const injuries = Array.isArray(p?.injuries)
+    ? p.injuries.slice(0, CAPS.injuries).map((/** @type {unknown} */ i) => str(i, CAPS.injury))
+    : null;
   return {
-    name: text(p?.name, CAPS.name),
-    age: int(p?.age, CAPS.age),
-    sex: p?.sex === 'm' || p?.sex === 'f' ? p.sex : null,
+    name: null,
+    age: anon ? null : age,
+    ageRange: anon ? ageRange(age) : null,
+    sex: !anon && (p?.sex === 'm' || p?.sex === 'f') ? p.sex : null,
     goal: text(p?.goal, CAPS.shortText),
     equipment: text(p?.equipment, CAPS.shortText),
     experienceYears: int(p?.experienceYears, CAPS.years),
-    injuries: Array.isArray(p?.injuries)
-      ? p.injuries.slice(0, CAPS.injuries).map((/** @type {unknown} */ i) => str(i, CAPS.injury))
-      : null,
-    limitationsText: text(p?.limitationsText, CAPS.limitations),
-    mode: text(p?.mode, CAPS.shortText),
-    timeMin: int(p?.timeMin, CAPS.timeMin),
+    injuries: anon ? null : injuries,
+    limitationsText: anon ? null : text(p?.limitationsText, CAPS.limitations),
+    mode: anon ? null : text(p?.mode, CAPS.shortText),
+    timeMin: anon ? null : int(p?.timeMin, CAPS.timeMin),
   };
+}
+
+/**
+ * Снимок в том виде, в каком он уходит модели. Режим приходит аргументом и
+ * читается вызывающим прямо перед отправкой: `buildSnapshot` кормит ещё и
+ * офлайн-подсказки, там данные не урезаются.
+ * @param {ReturnType<typeof buildSnapshot>} snapshot
+ * @param {boolean} anon
+ */
+export function outboundSnapshot(snapshot, anon) {
+  if (!anon) return snapshot;
+  return {
+    ...snapshot,
+    insights: snapshot.insights.filter((i) => ANON_INSIGHT_KINDS.includes(i.kind)),
+    sessions: snapshot.sessions.map((s) => ({
+      ...s,
+      hoursAgo: Math.max(1, Math.ceil(s.hoursAgo / ANON_HOURS_STEP)) * ANON_HOURS_STEP,
+    })),
+    profile: pickProfile(snapshot.profile, true),
+  };
+}
+
+/**
+ * Сводка тренировок для недельного отчёта и биометрического скана — вместо
+ * сырых записей БД. Запись на КАЖДУЮ тренировку и ключ `tonnage`: по ним
+ * сервер считает балл и офлайн-фолбэк. В «Анониме» нет и давности.
+ * @param {Array<any>} workouts
+ * @param {boolean} anon
+ * @param {number} [now]
+ */
+export function summarizeWorkouts(workouts, anon, now = Date.now()) {
+  return (Array.isArray(workouts) ? workouts : []).map((w) => ({
+    type: str(w?.type, CAPS.kind),
+    ...(anon ? {} : { daysAgo: Math.floor(clamp((now - w?.timestamp) / DAY, 0, CAPS.hours)) }),
+    tonnage: Math.round(clamp(w?.tonnage, 0, CAPS.tonnageKg)),
+    durationMin: Math.round(clamp(Number(w?.duration) / 60000, 0, CAPS.minutes)),
+    exercises: (w?.exercises || [])
+      .map((/** @type {any} */ e) => {
+        const done = (e?.sets || []).filter((/** @type {any} */ s) => s?.done !== false)
+          .slice(0, CAPS.setsPerExercise);
+        return {
+          name: str(e?.name, CAPS.exercise),
+          sets: done.length,
+          reps: done.reduce((/** @type {number} */ n, /** @type {any} */ s) => n + clamp(s?.reps, 0, 1000), 0),
+          topKg: Math.max(0, ...done.map((/** @type {any} */ s) => clamp(s?.weight, 0, CAPS.kg))),
+        };
+      })
+      .filter((/** @type {{ name: string, sets: number }} */ e) => e.name && e.sets > 0)
+      .slice(0, LIMITS.exercisesPerSession),
+  }));
 }
 
 /**

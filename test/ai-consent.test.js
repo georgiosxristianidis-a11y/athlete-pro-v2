@@ -95,7 +95,7 @@ describe('P0-AI-CONSENT — молчаливых путей включения �
     assert.equal(P.getAiEnabled(), false);
     await P.grantAiConsent();
     assert.equal(P.getAiEnabled(), true);
-    assert.equal(_ls.get(P.AI_CONSENT_KEY), '1');
+    assert.equal(_ls.get(P.AI_CONSENT_KEY), P.AI_CONSENT_VERSION);
   });
 });
 

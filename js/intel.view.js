@@ -30,7 +30,7 @@ import { on, onChange, onKeydown } from './events.js';
 import { openAiSettings, closeAiSettings } from './ai-settings.view.js';
 import { startVoiceWave, stopVoiceWave } from './intel.voice-wave.js';
 import { requestAiConsent, aiConsentDoor, aiLocalBannerHtml } from './ai-consent.view.js';
-import { onDeviceMode, keyBadge, onDeviceCardHtml, renderOnDevice, localizedMuscleName, mountBiometricLumenHud, teardownBiometricOverlay } from './intel.on-device.js';
+import { onDeviceMode, keyBadge, onDeviceCardHtml, renderOnDevice, localizedMuscleName, mountBiometricLumenHud, teardownBiometricOverlay, readVisionPhoto } from './intel.on-device.js';
 
 // A7: was a hard Nav.go('s-home') — broke "where I came from" whenever Intel
 // was opened from anywhere but Home. Intel is only ever entered via
@@ -461,13 +461,8 @@ export const IntelView = (() => {
     if (!file) return;
     IntelStore.addLog('SYS', `Packet formed: ${file.name} (${Math.round(file.size / 1024)}KB)`);
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64 = event.target.result;
-      _pendingImage = base64;
-      _showVisionPreview(base64);
-    };
-    reader.readAsDataURL(file);
+    _pendingImage = await readVisionPhoto(file, document.getElementById('intel-vision-preview-wrap'));
+    if (_pendingImage) _showVisionPreview(_pendingImage);
   }
 
   function _showVisionPreview(base64) {

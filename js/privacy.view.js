@@ -44,7 +44,13 @@ const MODES = [
   {
     id: 'anon',
     label: 'Anonymous',
-    desc: 'AI works, but identifiers are stripped before sending.',
+    get desc() {
+      return tri(
+        'ИИ получает цель, стаж, оборудование, возраст диапазоном и тренировки без дат. Фото не уходят.',
+        'AI gets your goal, experience, equipment, age range and workouts without dates. No photos.',
+        'Το AI λαμβάνει στόχο, εμπειρία, εξοπλισμό, εύρος ηλικίας και προπονήσεις χωρίς ημερομηνίες. Χωρίς φωτογραφίες.',
+      );
+    },
   },
   { id: 'airgap', label: 'Air-Gapped', desc: 'Zero data leaves this device. AI is disabled.' },
 ];
