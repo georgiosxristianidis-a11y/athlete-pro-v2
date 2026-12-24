@@ -26,15 +26,46 @@ const SHEET_MS = 350;
  */
 const copy = () => ({
   title: tri('Включить ИИ-коуча?', 'Turn on the AI coach?', 'Ενεργοποίηση του AI προπονητή;'),
+  // Кто получает данные, называется прямо в подзаголовке (PRIV-2).
   leadChat: tri(
-    'Ответ на вопрос уйдёт на сервер вместе с:',
-    'Your question will be sent to the server along with:',
-    'Η ερώτησή σου θα σταλεί στον διακομιστή μαζί με:'
+    'Вопрос уйдёт на сервер, а с него в Google (Gemini) или Anthropic (Claude), вместе с данными:',
+    'Your question goes to our server and from there to Google (Gemini) or Anthropic (Claude), along with:',
+    'Η ερώτησή σου πάει στον διακομιστή και από εκεί στη Google (Gemini) ή στην Anthropic (Claude), μαζί με:'
   ),
-  lead: tri('Запросы к ИИ уйдут на сервер вместе с:', 'The server will receive:', 'Στον διακομιστή θα σταλούν:'),
-  itemHistory: tri('историей тренировок и замерами', 'workout history and measurements', 'ιστορικό προπονήσεων και μετρήσεις'),
-  itemText: tri('текстом сообщений', 'the text of your messages', 'το κείμενο των μηνυμάτων σου'),
-  itemPhoto: tri('фото, если приложено', 'a photo, if attached', 'φωτογραφία, αν επισυναφθεί'),
+  lead: tri(
+    'Данные уйдут на сервер, а с него в Google (Gemini) или Anthropic (Claude):',
+    'Data goes to our server and from there to Google (Gemini) or Anthropic (Claude):',
+    'Τα δεδομένα πάνε στον διακομιστή και από εκεί στη Google (Gemini) ή στην Anthropic (Claude):'
+  ),
+  // Список полей = белые списки `js/shared/coach-snapshot.js`. Новое поле в запросе
+  // к ИИ = строка здесь и новая `AI_CONSENT_VERSION`.
+  historyHead: tri('Тренировки', 'Workouts', 'Προπονήσεις'),
+  historySub: tri(
+    'Упражнения, подходы, веса, давность, расчёты формы и выводы из замеров (динамика веса, симметрия)',
+    'Exercises, sets, weights, how long ago, readiness estimates and conclusions from measurements (weight trend, symmetry)',
+    'Ασκήσεις, σετ, βάρη, πότε έγιναν, εκτιμήσεις ετοιμότητας και συμπεράσματα από μετρήσεις (τάση βάρους, συμμετρία)'
+  ),
+  profileHead: tri('Профиль', 'Profile', 'Προφίλ'),
+  profileSub: tri(
+    'Цель, стаж, оборудование, возраст, пол, травмы и ограничения, режим и время тренировки. Имя не уходит.',
+    'Goal, experience, equipment, age, sex, injuries and limitations, training mode and session time. Your name is not sent.',
+    'Στόχος, εμπειρία, εξοπλισμός, ηλικία, φύλο, τραυματισμοί και περιορισμοί, τύπος και διάρκεια προπόνησης. Το όνομα δεν στέλνεται.'
+  ),
+  textHead: tri('Сообщения', 'Messages', 'Μηνύματα'),
+  textSub: tri(
+    'Твой вопрос и недавняя переписка с коучем',
+    'Your question and the recent chat with the coach',
+    'Η ερώτησή σου και η πρόσφατη συνομιλία με τον προπονητή'
+  ),
+  photoHead: tri('Фото', 'Photo', 'Φωτογραφία'),
+  photoSub: tri('Только если приложишь', 'Only if you attach one', 'Μόνο αν την επισυνάψεις'),
+  // Согласие переживает смену режима, поэтому отличие «Анонима» сказано всегда.
+  anonHead: tri('В режиме «Аноним» меньше', 'Less in Anonymous mode', 'Λιγότερα στην ανώνυμη λειτουργία'),
+  anonSub: tri(
+    'Не уходят пол, точный возраст (только диапазон), травмы и ограничения, режим и время тренировки, точные даты, выводы из замеров и фото.',
+    'Sex, exact age (range only), injuries and limitations, training mode and session time, exact dates, measurement conclusions and photos are not sent.',
+    'Δεν στέλνονται φύλο, ακριβής ηλικία (μόνο εύρος), τραυματισμοί και περιορισμοί, τύπος και διάρκεια προπόνησης, ακριβείς ημερομηνίες, συμπεράσματα από μετρήσεις και φωτογραφίες.'
+  ),
   note: tri(
     'Выключить можно в Профиле. Без ИИ подсказки считаются на устройстве.',
     'You can turn it off in Profile. Without AI, tips are computed on this device.',
@@ -45,6 +76,10 @@ const copy = () => ({
 });
 
 const ICONS = {
+  profile:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>',
+  anon:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
   history:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
   text:
@@ -119,10 +154,10 @@ export function requestAiConsent({ context = 'general' } = {}) {
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'ai-consent-title');
     const L = copy();
-    const row = (icon, text) => html`
+    const row = (icon, head, sub) => html`
           <li class="ai-consent-row">
             <span class="ai-consent-ico">${raw(icon)}</span>
-            <span>${text}</span>
+            <span><span class="ai-consent-head">${head}</span><span class="ai-consent-sub">${sub}</span></span>
           </li>`;
     // html`` экранирует интерполяции сам; insertAdjacentHTML — пустой узел, AUD-1.
     overlay.insertAdjacentHTML(
@@ -135,7 +170,13 @@ export function requestAiConsent({ context = 'general' } = {}) {
         </div>
         <p class="ai-consent-lead">${context === 'chat' ? L.leadChat : L.lead}</p>
         <ul class="ai-consent-list">
-          ${raw(row(ICONS.history, L.itemHistory) + row(ICONS.text, L.itemText) + row(ICONS.photo, L.itemPhoto))}
+          ${raw(
+            row(ICONS.history, L.historyHead, L.historySub) +
+              row(ICONS.profile, L.profileHead, L.profileSub) +
+              row(ICONS.text, L.textHead, L.textSub) +
+              row(ICONS.photo, L.photoHead, L.photoSub) +
+              row(ICONS.anon, L.anonHead, L.anonSub)
+          )}
         </ul>
         <p class="ai-consent-note">${L.note}</p>
         <div class="confirm-actions ai-consent-actions">

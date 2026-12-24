@@ -297,6 +297,7 @@
        --fw-md    тело и вторичный текст
        --fw-bold  акцент внутри текста, заголовки строк
        --fw-black микро-капс, числа, hero */
+  --fw-reg: 400;
   --fw-md: 600;
   --fw-bold: 700;
   --fw-black: 800;
@@ -1291,10 +1292,18 @@
 /* Экран согласия на ИИ (js/ai-consent.view.js, P0-AI-CONSENT). Шторка — общий
    .confirm-overlay; кнопки равные, «Включить ИИ» хромом, не брендовым акцентом:
    согласие не должно продаваться цветом CTA. */
-.ai-consent-lead {
+.ai-consent-sheet .modal-title {
+  font-size: var(--fs-5);
+  font-weight: var(--fw-black);
+}
+.ai-consent-lead,
+.ai-consent-note {
   color: var(--c-text-2);
-  font-size: var(--fs-3);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-reg);
   line-height: 1.45;
+}
+.ai-consent-lead {
   margin: 0 0 var(--sp-2);
 }
 .ai-consent-list {
@@ -1303,32 +1312,36 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
 }
 .ai-consent-row {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  color: var(--c-text-1);
-  font-size: var(--fs-3);
-  font-weight: var(--fw-md);
 }
 .ai-consent-ico {
   flex: none;
   display: inline-flex;
-  align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r-s);
-  background: var(--c-bg-2);
-  border: 1px solid var(--c-border);
+  width: 24px;
   color: var(--c-text-2);
 }
-.ai-consent-note {
-  color: var(--c-text-3);
+.ai-consent-head,
+.ai-consent-sub {
+  display: block;
+  line-height: 1.35;
+}
+.ai-consent-head {
+  color: var(--c-text-1);
+  font-size: var(--fs-3);
+  font-weight: var(--fw-md);
+}
+.ai-consent-sub {
+  color: var(--c-text-2);
   font-size: var(--fs-2);
-  line-height: 1.45;
+  font-weight: var(--fw-reg);
+}
+.ai-consent-note {
   margin: 0 0 var(--sp-3);
 }
 .ai-consent-actions {
@@ -1336,6 +1349,7 @@
 }
 .ai-consent-btn {
   height: 52px;
+  font-family: var(--font-main);
   font-weight: var(--fw-bold);
 }
 .ai-consent-later {
