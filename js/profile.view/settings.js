@@ -12,7 +12,7 @@ import {
   isVariantOverridden,
   setLabFlag,
 } from '../flags.js';
-import { K_LAST_EXPORT } from '../db/backup.js';
+import { K_LAST_EXPORT, BACKUP_REMIND_EVERY } from '../db/backup.js';
 import { getThemePref } from '../shared/theme.js';
 import { EQUIPMENT_KINDS, equipLabelKey } from '../shared/gym-equipment.js';
 import '../ai-settings.view.js';
@@ -133,6 +133,7 @@ on('settings:syncToggle', async (el) => {
 });
 on('settings:setTheme', (el) => P().setTheme(el.dataset.theme));
 on('settings:exportData', () => P().exportData());
+on('settings:exportPlain', () => P().exportPlainData());
 on('settings:exportCsv', () => P().exportCsv());
 on('settings:exportTxt', () => P().exportTxt());
 on('settings:importData', () => P().importData());
@@ -546,6 +547,8 @@ export function renderLab(equipmentOff = []) {
  * @returns {string}
  */
 function _renderData(settings, syncStatus, syncStatusLabel, syncStatusColor, cloudConfigured) {
+  const locked = flag('backup-lock');
+  const stale = locked && Date.now() - (Number(settings[K_LAST_EXPORT]) || 0) > BACKUP_REMIND_EVERY;
   return `
     ${cloudConfigured ? _renderCloud(syncStatus, syncStatusLabel, syncStatusColor) : ''}
 
@@ -565,11 +568,12 @@ function _renderData(settings, syncStatus, syncStatusLabel, syncStatusColor, clo
         <div class="pref-info calm-dup">
           <div class="pref-title">${t('data.backup')}</div>
         </div>
-        <span id="backup-meta" style="font-size: var(--fs-1); font-weight: var(--fw-bold); color: var(--c-text-3); text-transform: uppercase; letter-spacing: 0.06em;">${esc(backupMetaLabel(settings[K_LAST_EXPORT]))}</span>
+        <span id="backup-meta" style="font-size: var(--fs-1); font-weight: var(--fw-bold); color: var(${stale ? '--c-amber' : '--c-text-3'}); text-transform: uppercase; letter-spacing: 0.06em;">${esc(backupMetaLabel(settings[K_LAST_EXPORT]))}</span>
       </div>
       <button class="btn btn-primary" data-action="settings:exportData"
               title="${esc(backupSubLabel(settings[K_LAST_EXPORT]))}"
-              style="width: 100%;">${t('backup.save')}</button>
+              style="width: 100%;">${locked ? tri('Сохранить с паролем', 'Save with password', 'Αποθήκευση με κωδικό') : t('backup.save')}</button>
+      ${locked ? `<button class="btn-text" data-action="settings:exportPlain" style="justify-content: center; min-height: 48px;">${tri('Сохранить без пароля (JSON)', 'Save without password (JSON)', 'Αποθήκευση χωρίς κωδικό (JSON)')}</button>` : ''}
       <button class="btn btn-soft" data-action="settings:importData" style="width: 100%;">${t('data.import')}</button>
     </div>
 

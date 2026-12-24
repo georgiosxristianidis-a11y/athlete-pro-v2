@@ -492,7 +492,17 @@ export const Profile = (() => {
   }
 
   async function exportData() {
-    const json = await exportBackupJson();
+    const { flag } = await import('./flags.js');
+    if (!flag('backup-lock')) return exportPlainData();
+    const { openLockSheet } = await import('./backup-lock.view.js');
+    openLockSheet({ getJson: exportBackupJson, save: _saveBackup });
+  }
+
+  async function exportPlainData() {
+    await _saveBackup(await exportBackupJson());
+  }
+
+  async function _saveBackup(json) {
     const { downloadText, exportFilename } = await import('./shared/download.js');
     downloadText(json, exportFilename('backup', 'json'), 'application/json');
     const now = Date.now();
@@ -503,7 +513,10 @@ export const Profile = (() => {
     // двух узлах сразу: видимая мета в шапке карточки и длинная подпись в
     // title кнопки (hover на десктопе) — патчим оба, иначе тултип соврёт.
     const meta = document.getElementById('backup-meta');
-    if (meta) meta.textContent = backupMetaLabel(now);
+    if (meta) {
+      meta.textContent = backupMetaLabel(now);
+      meta.style.color = 'var(--c-text-3)';
+    }
     const cta = document.querySelector('[data-action="settings:exportData"]');
     if (cta) cta.setAttribute('title', backupSubLabel(now));
   }
@@ -515,9 +528,22 @@ export const Profile = (() => {
   async function _onImportFile(e) {
     const file = e.target.files?.[0];
     if (!file) return;
+    // Без сброса повторный выбор того же файла (после отмены пароля) молчит.
+    e.target.value = '';
     try {
       const text = await file.text();
-      await importBackupJson(text);
+      const { isLockedBackup } = await import('./shared/backup-crypto.js');
+      if (!isLockedBackup(text)) return await _applyImport(text);
+      const { openUnlockSheet } = await import('./backup-lock.view.js');
+      openUnlockSheet(text, _applyImport);
+    } catch {
+      Toast.show(t('profile.import_fail'), 'error');
+    }
+  }
+
+  async function _applyImport(json) {
+    try {
+      await importBackupJson(json);
       // BOOT-1: импорт документ не перезагружает — без сброса барабан Home
       // докрутил бы разницу «до импорта → после» как будто это новая тренировка.
       clearSeen();
@@ -746,6 +772,7 @@ export const Profile = (() => {
     reinstallSw,
     setLang,
     exportData,
+    exportPlainData,
     exportCsv,
     exportTxt,
     importData,
