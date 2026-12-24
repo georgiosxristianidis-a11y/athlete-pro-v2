@@ -151,3 +151,50 @@ describe('P0-AI-CONSENT — центральный барьер safeFetch', () =
     assert.deepEqual(calls, ['/api/coach']);
   });
 });
+
+describe('экран согласия перечисляет всё, что уходит', () => {
+  /** Подпись каждого поля профиля на трёх языках; новое поле без подписи — красный. */
+  const FIELDS = /** @type {Record<string, [RegExp, RegExp, RegExp]>} */ ({
+    name: [/имя \(кроме режима «Аноним»\)/, /name \(except in Anonymous mode\)/, /όνομα \(εκτός από τη λειτουργία «Ανώνυμα»\)/],
+    age: [/возраст/, /\bage\b/, /ηλικία/],
+    sex: [/пол,/, /\bsex\b/, /φύλο/],
+    goal: [/цель/, /goal/, /στόχος/],
+    equipment: [/оборудование/, /equipment/, /εξοπλισμός/],
+    experienceYears: [/стаж/, /experience/, /εμπειρία/],
+    injuries: [/травмы/, /injuries/, /τραυματισμοί/],
+    limitationsText: [/ограничения/, /limitations/, /περιορισμοί/],
+    mode: [/режим и/, /training mode/, /τύπος/],
+    timeMin: [/время тренировки/, /session time/, /διάρκεια προπόνησης/],
+  });
+
+  test('ru, en, el: каждое поле профиля, выводы из замеров, сообщения и фото', async () => {
+    const { requestAiConsent } = await import('../js/ai-consent.view.js');
+    const { setLang } = await import('../js/locale.store.js');
+    const { PROFILE_KEYS } = await import('../js/shared/coach-snapshot.js');
+    assert.deepEqual(Object.keys(FIELDS).sort(), [...PROFILE_KEYS].sort());
+    await P.setPrivacyMode('cloud');
+
+    const extra = [
+      [/динамика веса/, /weight trend/, /τάση βάρους/],
+      [/текстом сообщений/, /text of your messages/, /κείμενο των μηνυμάτων/],
+      [/фото/, /photo/, /φωτογραφία/],
+    ];
+    const create = document.createElement;
+    try {
+      for (const [i, lang] of ['ru', 'en', 'el'].entries()) {
+        await setLang(/** @type {any} */ (lang));
+        let markup = '';
+        document.createElement = /** @type {any} */ (() => ({
+          ...node(),
+          insertAdjacentHTML(/** @type {string} */ _pos, /** @type {string} */ h) { markup += h; },
+        }));
+        // Заглушка DOM дальше разметки не ведёт: отказ после вставки не важен.
+        void requestAiConsent().catch(() => {});
+        document.createElement = create;
+        for (const re of [...Object.values(FIELDS), ...extra]) assert.match(markup, re[i], `${lang}: ${re[i]}`);
+      }
+    } finally {
+      document.createElement = create;
+    }
+  });
+});
