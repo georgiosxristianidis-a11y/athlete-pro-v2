@@ -274,3 +274,87 @@ describe('CORE-5 — один клиент на все двери', () => {
     assert.match(load, /_asked !== null/, 'load() обязан отправить вопрос, пришедший с другой двери');
   });
 });
+
+/* ── PRIV-2: белый список трёх запросов ИИ (решения Gio 24.12) ── */
+
+describe('PRIV-2 — в ИИ уходит только белый список', () => {
+  const MARK = 'LEAKMARK';
+  const age35 = `${new Date().getFullYear() - 35}-01-01`;
+
+  before(async () => {
+    await setPrivacyMode('cloud');
+    for (const [k, v] of Object.entries({
+      name: 'Zorbas', dob: age35, sex: 'm', goal: 'strength',
+      injuries: ['INJMARK'], limitationsText: 'LIMITMARK', brandNewField: MARK,
+    })) await DB.Settings.set(`profile.${k}`, v);
+    await DB.Workouts.save(/** @type {any} */ ({
+      timestamp: Date.now() - 1000,
+      type: 'pull',
+      tonnage: 500,
+      duration: 600000,
+      notes: 'NOTEMARK',
+      brandNewField: MARK,
+      exercises: [{ name: 'Row', brandNewField: MARK, sets: [{ weight: 50, reps: 10, done: true, brandNewField: MARK }] }],
+    }));
+  });
+
+  /** @returns {Promise<[string, any][]>} тела всех трёх запросов в заданном режиме */
+  async function allThree(/** @type {'cloud'|'anon'} */ mode) {
+    await setPrivacyMode(mode);
+    await grantAiConsent();
+    await ask('q');
+    const chat = last();
+    await fetchWeeklyReport();
+    const weekly = reports.at(-1);
+    await fetchBiometricsScan();
+    return [['chat', chat], ['weekly', weekly], ['scan', reports.at(-1)]];
+  }
+
+  const profileOf = (/** @type {any} */ b) => b.snapshot?.profile ?? b.profile;
+
+  for (const mode of /** @type {const} */ (['cloud', 'anon'])) {
+    test(`${mode}: неизвестное новое поле, имя, id и заметки не уходят`, async () => {
+      for (const [door, body] of await allThree(mode)) {
+        const sent = JSON.stringify(body);
+        for (const secret of [MARK, 'brandNewField', 'NOTEMARK', 'Zorbas']) {
+          assert.equal(sent.includes(secret), false, `${door}: ушло ${secret}`);
+        }
+        assert.equal(/"(id|userId|deviceId|device_id|email|updatedAt|timestamp|notes)":/.test(sent), false, `${door}: служебный ключ`);
+      }
+    });
+  }
+
+  test('anon: нет пола, точного возраста и ограничений; возраст диапазоном', async () => {
+    for (const [door, body] of await allThree('anon')) {
+      const p = profileOf(body);
+      assert.equal(p.goal, 'strength', door);
+      assert.equal(p.ageRange, '30-39', door);
+      for (const k of ['name', 'age', 'sex', 'injuries', 'limitationsText', 'mode', 'timeMin']) {
+        assert.equal(p[k] ?? null, null, `${door}: ${k}`);
+      }
+      assert.equal(/INJMARK|LIMITMARK/.test(JSON.stringify(body)), false, `${door}: текст об ограничениях`);
+    }
+    await setPrivacyMode('cloud');
+  });
+
+  test('cloud: возраст, пол и травмы остаются', async () => {
+    for (const [door, body] of await allThree('cloud')) {
+      const p = profileOf(body);
+      assert.deepEqual([p.age, p.sex, p.injuries], [35, 'm', ['INJMARK']], door);
+    }
+  });
+
+  test('anon: фото не уходит', async () => {
+    await setPrivacyMode('anon');
+    await grantAiConsent();
+    await streamCoachReply({ text: 'q', image: 'data:image/jpeg;base64,AAAA' });
+    assert.deepEqual(last().images, []);
+    await setPrivacyMode('cloud');
+  });
+
+  test('согласие на старый текст («1») не включает ИИ', async () => {
+    const { hasAiConsent } = await import('../js/privacy.store.js');
+    localStorage.setItem('ap-ai-consent', '1');
+    assert.equal(hasAiConsent(), false);
+  });
+});
