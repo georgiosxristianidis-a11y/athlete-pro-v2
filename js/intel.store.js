@@ -4,7 +4,7 @@ import { DB } from './db.js';
 import { readiness } from './intel.engine.js';
 import { loadProfile, toCoachProfile } from './profile.store.js';
 import { collectCoachSnapshot } from './coach-snapshot.store.js';
-import { safeFetch, getAiEnabled } from './privacy.store.js';
+import { safeFetch, getAiEnabled, getPrivacyMode } from './privacy.store.js';
 import { buildLocalInsights } from './shared/local-insights.js';
 import { aiAuth, getTone } from './ai-settings.store.js';
 import { probeAiStatus } from './shared/ai-status.js';
@@ -150,7 +150,7 @@ export const COACH_MAX_CONTENT_LEN = 12000;
 /** Ожидание заголовков ответа; сам поток таймаутом не режется. */
 const COACH_CLIENT_TIMEOUT_MS = 130000;
 
-/** @type {Array<{ role: 'user'|'assistant', content: string }>} */
+/** `anon` — обмен сделан в режиме «Аноним». @type {Array<{ role: 'user'|'assistant', content: string, anon: boolean }>} */
 let _memory = [];
 
 /**
@@ -167,13 +167,23 @@ export function getCoachMemory() {
  * обрезается: иначе следующий вопрос получил бы 400 за чужое сообщение.
  * @param {string} question
  * @param {string} answer
+ * @param {boolean} anon режим на момент вопроса
  */
-function _remember(question, answer) {
+function _remember(question, answer, anon) {
   _memory = [
     ..._memory,
-    { role: 'user', content: question.slice(0, COACH_MAX_CONTENT_LEN) },
-    { role: 'assistant', content: answer.slice(0, COACH_MAX_CONTENT_LEN) },
+    { role: 'user', content: question.slice(0, COACH_MAX_CONTENT_LEN), anon },
+    { role: 'assistant', content: answer.slice(0, COACH_MAX_CONTENT_LEN), anon },
   ].slice(-COACH_MEMORY_EXCHANGES * 2);
+}
+
+/**
+ * История для запроса. В «Анониме» уходят только обмены из «Анонима»: в ответах
+ * из cloud коуч мог назвать человека по имени.
+ * @param {boolean} anon
+ */
+function _memoryFor(anon) {
+  return _memory.filter((m) => !anon || m.anon).map((m) => ({ role: m.role, content: m.content }));
 }
 
 /**
@@ -215,8 +225,13 @@ export async function streamCoachReply({ text, door = 'intel', image = null, onT
     ac.abort();
   }, COACH_CLIENT_TIMEOUT_MS);
   let response;
+  let anon = false;
   try {
     try {
+      const auth = await aiAuth();
+      const tone = await getTone();
+      // Режим — после всех await: переключение по дороге не должно пронести старую историю.
+      anon = getPrivacyMode() === 'anon';
       response = await safeFetch(
         '/api/coach',
         {
@@ -227,11 +242,11 @@ export async function streamCoachReply({ text, door = 'intel', image = null, onT
             'X-Request-ID': globalThis.crypto?.randomUUID?.() || `ap-${Date.now()}`,
           },
           body: JSON.stringify({
-            messages: [..._memory, { role: 'user', content: question }],
+            messages: [..._memoryFor(anon), { role: 'user', content: question }],
             images: image ? [image] : [],
             snapshot,
-            ...(await aiAuth()),
-            tone: await getTone(),
+            ...auth,
+            tone,
           }),
         },
         'ai'
@@ -301,7 +316,7 @@ export async function streamCoachReply({ text, door = 'intel', image = null, onT
     }
 
     // Пустой ответ в память не идёт: схема требует content ≥ 1 символа.
-    if (fullText) _remember(question, fullText);
+    if (fullText) _remember(question, fullText, anon);
     return fullText;
   } finally {
     if (signal) signal.removeEventListener('abort', onExternalAbort);
