@@ -31,7 +31,7 @@ on('ob:setLang', (el) => {
   if (lang !== 'en' && lang !== 'ru' && lang !== 'el') return;
   setLang(lang).then(() => _render());
 });
-onInput('ob:setField', (el, e) => window._obSetData({ [el.dataset.key]: e.target.value }));
+onInput('ob:setField', (el, e) => _setField(el.dataset.key, e.target.value));
 onChange('ob:setDob', (el, e) => window._obSetDob(el.dataset.part, e.target.value));
 
 const SVG = {
@@ -578,6 +578,21 @@ window._obSelect = (key) => {
   _render();
   void persistOnboardingDraft();
 };
+
+/**
+ * Ввод с клавиатуры: шаг не перерисовывается — иначе поле пересоздаётся на каждой
+ * цифре, теряет фокус, и от «180» остаётся «1». Обновляем только кнопку «Продолжить».
+ */
+function _setField(key, value) {
+  _data = { ..._data, [key]: value };
+  const btn = /** @type {HTMLButtonElement|null} */ (document.getElementById('ob-next-btn'));
+  if (btn) {
+    const canNext = canAdvanceFromStep(_step, _data);
+    btn.disabled = !canNext;
+    btn.style.opacity = canNext ? '1' : '0.4';
+  }
+  void persistOnboardingDraft();
+}
 
 window._obSetData = (patch) => {
   _data = { ..._data, ...patch };
