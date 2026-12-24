@@ -1,13 +1,109 @@
 // @ts-check
 /* ════════════════════════════════════════════════════════
-   backup-lock.view.js — шторки «копия с паролем» (PRIV-3)
-   Грузится лениво из profile.js. Пароль живёт только в полях шторки.
+   shared/backup-lock.js — копия с паролем: крипта и две шторки (PRIV-3)
+   PBKDF2-SHA256 → AES-GCM-256. Пароль нигде не хранится: забытый не
+   восстановить. Файл остаётся `.json`, чтобы выбор файла на Android не менялся.
    ════════════════════════════════════════════════════════ */
 
-import { tri } from './locale.store.js';
-import { TextField } from './ui/factory.js';
-import { attachSheet } from './shared/sheet.js';
-import { lockBackup, unlockBackup, MIN_PASSWORD } from './shared/backup-crypto.js';
+export const LOCKED_FORMAT = 'athlete-pro-locked-backup';
+export const MIN_PASSWORD = 8;
+const LOCKED_VERSION = 1;
+const ITERATIONS = 600_000;
+/* Число итераций читается из файла: потолок не даёт чужому файлу повесить телефон. */
+const MAX_ITERATIONS = 2_000_000;
+
+/** @param {Uint8Array} bytes */
+function toB64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+/** @param {string} b64 */
+function fromB64(b64) {
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+}
+
+/** @param {string} password @param {Uint8Array<ArrayBuffer>} salt @param {number} iterations */
+async function deriveKey(password, salt, iterations) {
+  // NFC: один и тот же пароль с разных клавиатур даёт разные байты.
+  const raw = new TextEncoder().encode(password.normalize('NFC'));
+  const base = await crypto.subtle.importKey('raw', raw, 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
+    base,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+/** @param {string} text @returns {any} конверт или null (обычный JSON, мусор) */
+function readEnvelope(text) {
+  try {
+    const env = JSON.parse(text);
+    return env && env.format === LOCKED_FORMAT ? env : null;
+  } catch {
+    return null;
+  }
+}
+
+/** @param {string} text */
+export function isLockedBackup(text) {
+  return readEnvelope(text) !== null;
+}
+
+/** @param {string} json бэкап открытым текстом @param {string} password @returns {Promise<string>} */
+export async function lockBackup(json, password) {
+  if (password.length < MIN_PASSWORD) throw new Error('Password too short');
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(password, salt, ITERATIONS);
+  const data = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    new TextEncoder().encode(json)
+  );
+  return JSON.stringify({
+    format: LOCKED_FORMAT,
+    v: LOCKED_VERSION,
+    kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: ITERATIONS, salt: toB64(salt) },
+    iv: toB64(iv),
+    data: toB64(new Uint8Array(data)),
+  });
+}
+
+/**
+ * Неверный пароль и порча файла для AES-GCM неразличимы — ошибка одна.
+ * @param {string} text @param {string} password @returns {Promise<string>}
+ */
+export async function unlockBackup(text, password) {
+  const env = readEnvelope(text);
+  const iterations = env?.kdf?.iterations;
+  if (
+    env?.v !== LOCKED_VERSION ||
+    !Number.isInteger(iterations) ||
+    iterations < 1 ||
+    iterations > MAX_ITERATIONS
+  ) {
+    throw new Error('Unsupported locked backup');
+  }
+  try {
+    const key = await deriveKey(password, fromB64(env.kdf.salt), iterations);
+    const plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: fromB64(env.iv) },
+      key,
+      fromB64(env.data)
+    );
+    return new TextDecoder().decode(plain);
+  } catch {
+    throw new Error('Wrong password or damaged file');
+  }
+}
+
+/* Шторки. Пароль живёт только в их полях. */
 
 /** @param {string} tag @param {string} text @param {string} [style] */
 function _el(tag, text, style = '') {
@@ -24,7 +120,13 @@ function _el(tag, text, style = '') {
  *   ready: (v: string[]) => boolean,
  *   run: (v: string[], alive: () => boolean) => Promise<string> }} o
  */
-function _open(o) {
+async function _open(o) {
+  // Динамически: крипта выше остаётся чистой и импортируется в node без DOM.
+  const [{ tri }, { TextField }, { attachSheet }] = await Promise.all([
+    import('../locale.store.js'),
+    import('../ui/factory.js'),
+    import('./sheet.js'),
+  ]);
   const overlay = _el('div', '');
   overlay.className = 'modal-overlay backup-lock-overlay';
   // Паспорт данных (z-index 5000) зовёт экспорт поверх себя — лист выше него.
@@ -97,8 +199,9 @@ function _open(o) {
 }
 
 /** @param {{ getJson: () => Promise<string>, save: (file: string) => Promise<void> }} io */
-export function openLockSheet({ getJson, save }) {
-  _open({
+export async function openLockSheet({ getJson, save }) {
+  const { tri } = await import('../locale.store.js');
+  await _open({
     title: tri('Пароль для копии', 'Backup password', 'Κωδικός αντιγράφου'),
     note: tri(
       'Файл хранишь ты. Сервер не участвует.',
@@ -127,8 +230,9 @@ export function openLockSheet({ getJson, save }) {
 }
 
 /** @param {string} text зашифрованный файл @param {(json: string) => Promise<void>} apply */
-export function openUnlockSheet(text, apply) {
-  _open({
+export async function openUnlockSheet(text, apply) {
+  const { tri } = await import('../locale.store.js');
+  await _open({
     title: tri('Файл защищён паролем', 'This file is password-protected', 'Το αρχείο προστατεύεται με κωδικό'),
     submit: tri('Открыть', 'Open', 'Άνοιγμα'),
     autocomplete: 'current-password',

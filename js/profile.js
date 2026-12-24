@@ -494,7 +494,7 @@ export const Profile = (() => {
   async function exportData() {
     const { flag } = await import('./flags.js');
     if (!flag('backup-lock')) return exportPlainData();
-    const { openLockSheet } = await import('./backup-lock.view.js');
+    const { openLockSheet } = await import('./shared/backup-lock.js');
     openLockSheet({ getJson: exportBackupJson, save: _saveBackup });
   }
 
@@ -530,30 +530,29 @@ export const Profile = (() => {
     if (!file) return;
     // Без сброса повторный выбор того же файла (после отмены пароля) молчит.
     e.target.value = '';
+    const fail = () => Toast.show(t('profile.import_fail'), 'error');
+    const apply = async (json) => {
+      try {
+        await importBackupJson(json);
+        // BOOT-1: импорт документ не перезагружает — без сброса барабан Home
+        // докрутил бы разницу «до импорта → после» как будто это новая тренировка.
+        clearSeen();
+        Toast.show(t('profile.import_ok'), 'success');
+        // Import can rewrite everything — settings, workouts, language. This is
+        // the one case where a full rebuild is the honest answer; it's rare and
+        // heavy by nature, so the re-render cost doesn't matter.
+        load();
+      } catch {
+        fail();
+      }
+    };
     try {
       const text = await file.text();
-      const { isLockedBackup } = await import('./shared/backup-crypto.js');
-      if (!isLockedBackup(text)) return await _applyImport(text);
-      const { openUnlockSheet } = await import('./backup-lock.view.js');
-      openUnlockSheet(text, _applyImport);
+      const { isLockedBackup, openUnlockSheet } = await import('./shared/backup-lock.js');
+      if (isLockedBackup(text)) await openUnlockSheet(text, apply);
+      else await apply(text);
     } catch {
-      Toast.show(t('profile.import_fail'), 'error');
-    }
-  }
-
-  async function _applyImport(json) {
-    try {
-      await importBackupJson(json);
-      // BOOT-1: импорт документ не перезагружает — без сброса барабан Home
-      // докрутил бы разницу «до импорта → после» как будто это новая тренировка.
-      clearSeen();
-      Toast.show(t('profile.import_ok'), 'success');
-      // Import can rewrite everything — settings, workouts, language. This is
-      // the one case where a full rebuild is the honest answer; it's rare and
-      // heavy by nature, so the re-render cost doesn't matter.
-      load();
-    } catch {
-      Toast.show(t('profile.import_fail'), 'error');
+      fail();
     }
   }
 

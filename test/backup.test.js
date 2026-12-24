@@ -305,3 +305,41 @@ describe('BACKUP-SEC — BYOK-ключи не проходят через фай
     assert.equal(await DB.Settings.get('lang'), 'en');
   });
 });
+
+import { lockBackup, unlockBackup, isLockedBackup } from '../js/shared/backup-lock.js';
+
+const LOCKED_JSON = JSON.stringify({
+  version: 1,
+  workouts: [{ type: 'push', note: 'жим лёжа · πάγκος' }],
+  pad: 'x'.repeat(100_000),
+});
+const LOCKED_PASSWORD = 'пароль-12345';
+
+test('копия с паролем: зашифровал и расшифровал - данные те же, открытого текста в файле нет', async () => {
+  const file = await lockBackup(LOCKED_JSON, LOCKED_PASSWORD);
+  assert.equal(isLockedBackup(file), true);
+  assert.equal(file.includes('workouts'), false);
+  assert.equal(await unlockBackup(file, LOCKED_PASSWORD), LOCKED_JSON);
+});
+
+test('копия с паролем: неверный пароль и порча файла отклонены', async () => {
+  const file = await lockBackup(LOCKED_JSON, LOCKED_PASSWORD);
+  await assert.rejects(unlockBackup(file, LOCKED_PASSWORD + '!'), /Wrong password or damaged file/);
+
+  const env = JSON.parse(file);
+  const flipped = (env.data[0] === 'A' ? 'B' : 'A') + env.data.slice(1);
+  await assert.rejects(
+    unlockBackup(JSON.stringify({ ...env, data: flipped }), LOCKED_PASSWORD),
+    /Wrong password or damaged file/
+  );
+  await assert.rejects(
+    unlockBackup(JSON.stringify({ ...env, kdf: { ...env.kdf, iterations: 1e9 } }), LOCKED_PASSWORD),
+    /Unsupported/
+  );
+});
+
+test('копия с паролем: короткий пароль не принимается, обычный бэкап не считается зашифрованным', async () => {
+  await assert.rejects(lockBackup(LOCKED_JSON, '1234567'), /too short/);
+  assert.equal(isLockedBackup(LOCKED_JSON), false);
+  assert.equal(isLockedBackup('не json'), false);
+});
