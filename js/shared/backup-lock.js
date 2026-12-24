@@ -170,6 +170,7 @@ async function _open(o) {
   const values = () => inputs.map((i) => i.value);
   const sync = () => {
     submit.disabled = busy || !o.ready(values());
+    submit.style.opacity = submit.disabled ? '0.5' : '';
   };
   const sheet = attachSheet(overlay, { id: 'backup-lock', onClose: () => { alive = false; } });
   cancel.addEventListener('click', sheet.close);
