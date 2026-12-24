@@ -1548,3 +1548,49 @@
 .hint-tech p { margin: 0 0 var(--sp-1); }
 .hint-tech .hint-tech-line { font-size: var(--fs-3); font-weight: var(--fw-bold); color: var(--c-text-1); }
 .hint-close { width: 100%; margin-top: var(--sp-1); }
+
+/* TAP-1: зона касания 48px невидимым ::after — рисунок и раскладка не меняются.
+   Соседние зоны не пересекаются (сторожит test/e2e/skip-exercise.spec.js).
+   inset считается от padding-box, поэтому у кнопок с рамкой запас на 1.5px больше. */
+.ex-header-actions .ex-action-btn,
+.set-check,
+.drag-handle,
+[id='add-ex-close'],
+[data-action='wo:planClose'],
+#s-train .section-header .btn-text {
+  position: relative;
+}
+.ex-header-actions .ex-action-btn::after,
+.set-check::after,
+.drag-handle::after,
+[id='add-ex-close']::after,
+[data-action='wo:planClose']::after,
+#s-train .section-header .btn-text::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--sp-1));
+}
+/* Пара «блины + ⋮»: зазор 4px делится пополам, остальное добирается наружу —
+   слева в имя упражнения, справа до шеврона. */
+.ex-header-actions .ex-action-btn:first-child::after {
+  inset: calc(-1 * var(--sp-1)) calc(var(--sp-0-5) / -2) calc(-1 * var(--sp-1)) calc(-1 * var(--sp-2));
+}
+.ex-header-actions .ex-action-btn:last-child::after {
+  inset: calc(-1 * var(--sp-1)) calc(var(--sp-0-5) / 2 - var(--sp-2)) calc(-1 * var(--sp-1))
+    calc(var(--sp-0-5) / -2);
+}
+.ex-header-actions .ex-action-btn:only-child::after {
+  inset: calc(-1 * var(--sp-1));
+}
+.set-check::after {
+  inset: calc(-1 * var(--sp-0-5));
+}
+/* Ручка 12x22: touch-action не трогаем — свайп с неё по-прежнему листает экран. */
+.drag-handle::after {
+  inset: calc(-1px - var(--sp-1-5)) calc(-1 * (var(--sp-2) + var(--sp-0-5)))
+    calc(-1px - var(--sp-1-5)) calc(-1 * var(--sp-2));
+}
+/* Снизу под кнопкой сразу список кора — зона растёт только вверх. */
+#s-train .section-header .btn-text::after {
+  inset: calc(-1 * var(--sp-1-5)) calc(-1 * var(--sp-1)) 0;
+}

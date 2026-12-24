@@ -539,3 +539,14 @@
   color: var(--c-accent);
   flex-shrink: 0;
 }
+
+/* TAP-1: чипы RPE 27px стоят в ряд с зазором 4px — вширь расти некуда без
+   наложения, добираем только высоту зоны (~48px); вширь — половина зазора. */
+.summ-rpe-chip {
+  position: relative;
+}
+.summ-rpe-chip::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--sp-1-5)) calc(-1px - var(--sp-0-5) / 2);
+}
