@@ -9,12 +9,15 @@
 
 - Исходник `~/.gemini/antigravity/scratch/panda-mesh-rive`: добавлен boolean `showDock` (id `0:75`, false). При false `draw()` не рисует док, `findPill()` возвращает nil, взгляд ловится по всей морде. `--verify` 0/0, `inspect` problems пуст.
 - Подпись: Workspace Gio_Design (1774432) закреплён в `rive.yaml`, `rive . --publish --format=json` = 0, 114488 байт, `watermarked` не сообщалось, все 8 картинок внутри файла. Потрачена одна публикация из лимита; без правки исходника не повторять.
-- Подписанный файл лежит в `build/panda-mesh-rive.riv` исходника. **В репо ещё не скопирован** -> `assets/panda-rive/panda-coach.riv`.
+- Подписанный файл лежит в `build/panda-mesh-rive.riv` исходника. В репо скопирована вторая подпись, см. шаг 0.
 
-## Не проверено
+## Шаг 0 закрыт 25.12: движения узлов доходят до веба
 
-- Морда на подписанном файле в браузере (СТОП-условие, проверить первым). Скрытый док глазами. canvas или webgl2 не выбран.
-- Кода приложения, гейтов и PR нет.
+- Причина: `--publish` вырезает имена узлов, `ab:node(...)` в скрипте получал nil и молча пропускал запись. Лечение: `exportName="true"` на 23 узлах `scene.rml` (менялось только это). Новый узел в `ab:node` = тот же атрибут.
+- Повторная подпись: 114735 байт, лежит в `assets/panda-rive/panda-coach.riv`. Потрачены две публикации.
+- Кадры из браузера (GPU): взгляд влево и вправо, прищур, осуждение, радость видны в `canvas` и `webgl2`, внешних запросов нет. Радость = голова и брови вверх, подскок; улыбки нет, рот на фото грустный.
+- Рантайм: `@rive-app/canvas`, 1,18 МБ gzip против 1,36 МБ у `webgl2`. Параметр `stateMachine`, не `stateMachines` (устарел); `shouldDisableRiveListeners: true`.
+- Не проверено: скрытая вкладка, телефон, 64/140px. Кода приложения, гейтов и PR нет.
 
 ## Решения Gio
 
@@ -24,7 +27,7 @@
 
 ## Дальше
 
-1. Скопировать `.riv`. Рантайм 2.61.0: `@rive-app/canvas` (~1,17 МБ gzip) или `webgl2`, меньший из работающих с Luau + ViewModel + Mesh. Вендорить по образцу `scripts/vendor-supabase.mjs`; задать `setWasmUrl` И `setWasmFallbackUrl`, иначе идёт на unpkg/jsdelivr. WebGL в headless: `--use-angle=swiftshader`. `rive --screenshot` на этом ноуте Mesh не рисует.
+1. Рантайм 2.61.0: `@rive-app/canvas` (~1,17 МБ gzip) или `webgl2`, меньший из работающих с Luau + ViewModel + Mesh. Вендорить по образцу `scripts/vendor-supabase.mjs`; задать `setWasmUrl` И `setWasmFallbackUrl`, иначе идёт на unpkg/jsdelivr. WebGL в headless: `--use-angle=swiftshader`. `rive --screenshot` на этом ноуте Mesh не рисует.
 2. `js/shared/panda-rive.js`: лениво, только DOM API, canvas `.panda-rive-canvas`, контракт `attachPandaRig` целиком.
 3. FAB, Core, онбординг, флаг, вариант `'rive'` в `panda-renderer`, `locale.lab.js` (EN/RU/EL), `js/profile.js`.
 4. CSP; `.riv`, `.wasm` и JS рантайма вон из прекеша (`PANDA_RIG_ASSET_RE` в `scripts/build-sw.mjs`), `npm run build:sw`; версия, CHANGELOG.
@@ -45,7 +48,7 @@
 
 ## ГДЕ СТОП (спросить Gio, не мёржить)
 
-- Морда не рисуется в браузере; `--publish` сообщил `watermarked`, упёрся в тариф или вход.
+- `--publish` сообщил `watermarked`, упёрся в тариф или вход.
 - Нужен подъём потолка бюджета или CSP сверх `wasm-unsafe-eval`; чек красный по причине вне задачи.
 
 НЕ ТРОГАТЬ: `panda-rig.js`, `panda-rig-physics.js`, `panda-video.js`, `panda-mood.js`, `panda-atlas.js` (`js/shared/`), `assets/panda-rig/*`, видео панды, дефолт флага.
