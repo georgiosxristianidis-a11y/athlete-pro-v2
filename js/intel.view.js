@@ -461,7 +461,7 @@ export const IntelView = (() => {
     if (!file) return;
     IntelStore.addLog('SYS', `Packet formed: ${file.name} (${Math.round(file.size / 1024)}KB)`);
 
-    _pendingImage = await readVisionPhoto(file, document.getElementById('intel-vision-preview-wrap'));
+    _pendingImage = await readVisionPhoto(file);
     if (_pendingImage) _showVisionPreview(_pendingImage);
   }
 

@@ -625,16 +625,12 @@ export function mountBiometricLumenHud(overlay, { readinessData, rawScores, heat
  * PRIV-2: фото для коуча. В «Анониме» не берём; перерисовка через canvas стирает
  * скрытые данные файла (место, время, камеру). Не вышло — не шлём и говорим об этом.
  * @param {Blob} file
- * @param {HTMLElement|null} wrap куда написать отказ
  * @returns {Promise<string|null>} JPEG data URL, длинная сторона не больше 1600
  */
-export async function readVisionPhoto(file, wrap) {
-  const refuse = (/** @type {string} */ text) => {
-    const note = document.createElement('p');
-    note.className = 'intel-vision-preview';
-    note.setAttribute('role', 'status');
-    note.textContent = text;
-    wrap?.replaceChildren(note);
+export async function readVisionPhoto(file) {
+  // Toast, а не узел в wrap: тот лежит под панелью ввода и навигацией, отказ не видно.
+  const refuse = async (/** @type {string} */ text) => {
+    (await import('./shell.js')).Toast.show(text);
     return null;
   };
   if (getPrivacyMode() === 'anon') {
