@@ -23,7 +23,9 @@ import { flag } from './flags.js';
 
 /* ── Lazy-loaded modules ── */
 async function _loadWorkout() {
-  if (window.Workout) return window.Workout;
+  // workout.view.js сам ставит window.Workout, поэтому одного его мало: признак
+  // отработавшего загрузчика — RestTimer (REST-HOME: «+15»/«Пропустить» молчали).
+  if (window.Workout && window.RestTimer) return window.Workout;
   const [WorkoutMod, { RestTimer }, { PlateCalc }] = await Promise.all([
     import('./workout.view.js'),
     import('./rest-timer.js'),

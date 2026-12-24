@@ -108,3 +108,69 @@ test.describe('UX-1e — остров на концах сессии', () => {
     await expect(island).not.toHaveClass(/timer-mode/);
   });
 });
+
+/**
+ * REST-HOME — старт с Главной («Начать») шёл мимо `_loadWorkout()`: модуль
+ * тренировки сам ставил `window.Workout`, загрузчик выходил на первой строке, и
+ * `window.RestTimer` не появлялся. «+15» и «Пропустить» молча ничего не делали.
+ * Важен холодный путь: заход на вкладку Train до старта ставит глобал и прячет баг.
+ */
+test.describe('REST-HOME — отдых после старта с Главной', () => {
+  test.beforeEach(async ({ page }) => {
+    await openApp(page);
+    // Пустая база ведёт «Начать» через вкладку Train — нужна одна запись в истории.
+    await page.evaluate(async () => {
+      const { DB } = await import('/js/db.js');
+      const sets = [1, 2, 3].map(() => ({ weight: 100, reps: 8, done: true }));
+      await DB.Workouts.save({
+        type: 'push',
+        timestamp: Date.now() - 2 * 86_400_000,
+        tonnage: 2400,
+        duration: 3_600_000,
+        exercises: [{ name: 'Bench Press', sets }],
+      });
+    });
+    await page.reload();
+    await waitForBoot(page);
+    await page.locator('#s-home [data-action="dash:directLaunch"]:visible').first().click();
+    await expect(page.locator('#s-train')).toHaveClass(/active/, { timeout: 10000 });
+    await page.locator('#chk-0-0').click();
+    await expect(page.locator('#dynamic-island')).toHaveClass(/timer-mode/, { timeout: 3000 });
+  });
+
+  test('«+15» продлевает отдых', async ({ page }) => {
+    await page.evaluate(() => {
+      const DI = window.DynamicIsland;
+      const orig = DI.setRestProgress;
+      DI.setRestProgress = (rem, total) => {
+        window.__restTotal = total;
+        return orig.call(DI, rem, total);
+      };
+    });
+    const total = () => page.evaluate(() => window.__restTotal);
+    await expect.poll(total, { timeout: 3000 }).toBeGreaterThan(0); // тик 1 Гц
+    const before = await total();
+    await page.locator('#di-rest-plus').click();
+    await expect.poll(total, { timeout: 3000 }).toBe(before + 15);
+  });
+
+  test('«Пропустить» снимает отдых', async ({ page }) => {
+    const island = page.locator('#dynamic-island');
+    await page.locator('#di-rest-skip').click();
+    await expect(island).not.toHaveClass(/timer-mode/, { timeout: 3000 });
+    await page.waitForTimeout(1500); // тик 1 Гц не возвращает отсчёт
+    await expect(island).not.toHaveClass(/timer-mode/);
+  });
+
+  test('«Отменить тренировку» гасит отдых', async ({ page }) => {
+    const island = page.locator('#dynamic-island');
+    await page.evaluate(() => {
+      void window.Workout.cancelSession();
+    });
+    await page.locator('.confirm-ok').click();
+    await expect(island).toHaveClass(/mode-idle/, { timeout: 3000 });
+    await page.waitForTimeout(1500);
+    // mode-idle остаётся и при вернувшемся отсчёте — судить только по timer-mode.
+    await expect(island).not.toHaveClass(/timer-mode/);
+  });
+});
