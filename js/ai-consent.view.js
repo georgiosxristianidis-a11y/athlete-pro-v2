@@ -32,19 +32,7 @@ const copy = () => ({
     'Η ερώτησή σου θα σταλεί στον διακομιστή μαζί με:'
   ),
   lead: tri('Запросы к ИИ уйдут на сервер вместе с:', 'The server will receive:', 'Στον διακομιστή θα σταλούν:'),
-  // Сырые замеры не уходят, но `insights.engine.js` шлёт выводы из них: тренд веса и симметрию.
-  itemHistory: tri(
-    'историей тренировок и выводами из неё и из замеров (динамика веса, симметрия)',
-    'workout history, plus conclusions drawn from it and from your measurements (weight trend, symmetry)',
-    'ιστορικό προπονήσεων και συμπεράσματα από αυτό και από τις μετρήσεις σου (τάση βάρους, συμμετρία)'
-  ),
-  // Поля — `toCoachProfile` (`js/profile.store.js`). Согласие переживает смену режима,
-  // поэтому про «Аноним» сказано всегда, а не только когда он включён.
-  itemProfile: tri(
-    'профилем: имя (кроме режима «Аноним»), возраст, пол, цель, стаж, оборудование, травмы и ограничения, режим и время тренировки',
-    'your profile: name (except in Anonymous mode), age, sex, goal, experience, equipment, injuries and limitations, training mode and session time',
-    'το προφίλ σου: όνομα (εκτός από τη λειτουργία «Ανώνυμα»), ηλικία, φύλο, στόχος, εμπειρία, εξοπλισμός, τραυματισμοί και περιορισμοί, τύπος και διάρκεια προπόνησης'
-  ),
+  itemHistory: tri('историей тренировок и замерами', 'workout history and measurements', 'ιστορικό προπονήσεων και μετρήσεις'),
   itemText: tri('текстом сообщений', 'the text of your messages', 'το κείμενο των μηνυμάτων σου'),
   itemPhoto: tri('фото, если приложено', 'a photo, if attached', 'φωτογραφία, αν επισυναφθεί'),
   note: tri(
@@ -57,8 +45,6 @@ const copy = () => ({
 });
 
 const ICONS = {
-  profile:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>',
   history:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
   text:
@@ -149,7 +135,7 @@ export function requestAiConsent({ context = 'general' } = {}) {
         </div>
         <p class="ai-consent-lead">${context === 'chat' ? L.leadChat : L.lead}</p>
         <ul class="ai-consent-list">
-          ${raw(row(ICONS.history, L.itemHistory) + row(ICONS.profile, L.itemProfile) + row(ICONS.text, L.itemText) + row(ICONS.photo, L.itemPhoto))}
+          ${raw(row(ICONS.history, L.itemHistory) + row(ICONS.text, L.itemText) + row(ICONS.photo, L.itemPhoto))}
         </ul>
         <p class="ai-consent-note">${L.note}</p>
         <div class="confirm-actions ai-consent-actions">
