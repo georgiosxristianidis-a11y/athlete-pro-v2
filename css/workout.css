@@ -1570,6 +1570,11 @@
   position: absolute;
   inset: calc(-1 * var(--sp-1));
 }
+/* У крестика рамка 1px: inset считается от внутреннего края, 8px дают лишь 46. */
+[id='add-ex-close']::after,
+[data-action='wo:planClose']::after {
+  inset: calc(-1 * var(--sp-1) - var(--sp-0-5) / 2);
+}
 /* Пара «блины + ⋮»: зазор 4px делится пополам, остальное добирается наружу —
    слева в имя упражнения, справа до шеврона. */
 .ex-header-actions .ex-action-btn:first-child::after {
