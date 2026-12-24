@@ -37,19 +37,26 @@ globalThis.window = /** @type {any} */ ({
 });
 
 const { setPrivacyMode, grantAiConsent } = await import('../js/privacy.store.js');
-const { streamCoachReply, COACH_MEMORY_EXCHANGES, COACH_MAX_CONTENT_LEN } = await import(
-  '../js/intel.store.js'
-);
+const {
+  streamCoachReply, fetchWeeklyReport, fetchBiometricsScan, COACH_MEMORY_EXCHANGES, COACH_MAX_CONTENT_LEN,
+} = await import('../js/intel.store.js');
+const { DB } = await import('../js/db.js');
 const { coachSchema } = await import('../routes/coach.js');
 
 /** @type {any[]} тела запросов к /api/coach по порядку */
 const bodies = [];
+/** @type {any[]} тела недельного отчёта и скана */
+const reports = [];
 /** @type {(n: number) => string} */
 let reply = (n) => `answer ${n}`;
 let status = 200;
 
 globalThis.fetch = /** @type {any} */ (
   async (/** @type {string} */ url, /** @type {any} */ opts) => {
+    if (/weekly-report|biometrics-scan/.test(url)) {
+      reports.push(JSON.parse(String(opts.body)));
+      return new Response('{"report":{}}', { status: 200 });
+    }
     // Счётчик установок и прочий фон — мимо: считаем только коуча.
     if (url !== '/api/coach') return new Response('{}', { status: 200 });
     const body = JSON.parse(String(opts.body));
@@ -135,6 +142,70 @@ describe('CORE-5 — память диалога: 3 обмена, потолок
     assert.equal(Number(src.match(/const COACH_MAX_CONTENT_LEN = (\d+)/)?.[1]), COACH_MAX_CONTENT_LEN);
     const maxMessages = Number(src.match(/const COACH_MAX_MESSAGES = (\d+)/)?.[1]);
     assert.ok(COACH_MEMORY_EXCHANGES * 2 + 1 <= maxMessages, 'память не влезает в схему сервера');
+  });
+});
+
+describe('режим «Аноним» — личность не уходит ни в одном запросе ИИ', () => {
+  const NAME = 'Zorbas';
+  const IDENTITY = /"(userId|user_id|deviceId|device_id|email)"/;
+
+  before(async () => {
+    await DB.Settings.set('profile.name', NAME);
+    await DB.Settings.set('profile.goal', 'strength');
+    await DB.Workouts.save(/** @type {any} */ ({
+      timestamp: Date.now() - 3600000,
+      type: 'push',
+      tonnage: 800,
+      duration: 3600000,
+      exercises: [{ name: 'Bench Press', sets: [{ weight: 80, reps: 10, done: true }] }],
+    }));
+  });
+
+  test('чат: имя null, схема сервера проходит, упражнения на месте', async () => {
+    await setPrivacyMode('cloud');
+    await ask('cloud control');
+    assert.equal(last().snapshot.profile.name, NAME, 'в cloud имя уходит — иначе тест ничего не доказывает');
+
+    await setPrivacyMode('anon');
+    await ask('anon question');
+    const parsed = coachSchema.safeParse(last());
+    assert.ok(parsed.success, JSON.stringify(parsed.error?.issues?.[0]));
+    assert.equal(last().snapshot.profile.name, null);
+    assert.equal(last().snapshot.profile.goal, 'strength');
+    assert.equal(last().snapshot.sessions[0].exercises[0].name, 'Bench Press');
+    assert.doesNotMatch(JSON.stringify(last()), new RegExp(NAME));
+  });
+
+  test('недельный отчёт и скан: ни имени, ни deviceId в записях', async () => {
+    await setPrivacyMode('cloud');
+    await fetchWeeklyReport();
+    assert.match(JSON.stringify(reports.at(-1)), IDENTITY, 'в cloud deviceId в записи есть');
+
+    await setPrivacyMode('anon');
+    for (const send of [fetchWeeklyReport, fetchBiometricsScan]) {
+      await send();
+      const body = reports.at(-1);
+      assert.equal(body.workouts[0].exercises[0].name, 'Bench Press');
+      assert.equal(body.profile.name, null);
+      assert.doesNotMatch(JSON.stringify(body), IDENTITY);
+      assert.doesNotMatch(JSON.stringify(body), new RegExp(NAME));
+    }
+  });
+
+  test('память: обмен из cloud не уходит после переключения в «Аноним»', async () => {
+    await setPrivacyMode('cloud');
+    reply = () => `Well done, ${NAME}!`;
+    await ask('cloud exchange');
+    reply = (n) => `answer ${n}`;
+
+    await setPrivacyMode('anon');
+    await ask('anon one');
+    assert.doesNotMatch(JSON.stringify(last()), new RegExp(NAME));
+    await ask('anon two');
+    const content = last().messages.map((/** @type {any} */ m) => m.content);
+    assert.equal(content.at(-3), 'anon one', 'обмены внутри «Анонима» память держит');
+    assert.ok(coachSchema.safeParse(last()).success);
+    await setPrivacyMode('cloud');
   });
 });
 

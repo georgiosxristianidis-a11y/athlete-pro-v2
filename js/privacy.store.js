@@ -262,6 +262,28 @@ function _isStaticAsset(url) {
   }
 }
 
+const IDENTITY_KEYS = new Set(['userId', 'user_id', 'deviceId', 'device_id', 'email']);
+
+/**
+ * Убирает идентификаторы на любой глубине. `name` здесь не трогаем: так зовутся и
+ * упражнения. Имя человека живёт в объекте `profile` — там оно становится null, а не
+ * пропадает: `coachSnapshotSchema` требует ключ, без него сервер отвечает 400.
+ * @param {any} value
+ * @returns {any}
+ */
+function _anonymize(value) {
+  if (Array.isArray(value)) return value.map(_anonymize);
+  if (!value || typeof value !== 'object') return value;
+  /** @type {Record<string, any>} */
+  const out = {};
+  for (const [key, v] of Object.entries(value)) {
+    if (IDENTITY_KEYS.has(key)) continue;
+    out[key] = _anonymize(v);
+    if (key === 'profile' && out[key] && 'name' in out[key]) out[key].name = null;
+  }
+  return out;
+}
+
 function _stripIdentifiers(opts) {
   const next = { ...opts };
   if (next.headers) {
@@ -275,10 +297,7 @@ function _stripIdentifiers(opts) {
   // If body is JSON with known identifying fields, strip them
   if (next.body && typeof next.body === 'string') {
     try {
-      const parsed = JSON.parse(next.body);
-      delete parsed.userId;
-      delete parsed.deviceId;
-      delete parsed.email;
+      const parsed = _anonymize(JSON.parse(next.body));
       delete parsed.name;
       next.body = JSON.stringify(parsed);
     } catch { /* leave as-is */ }
