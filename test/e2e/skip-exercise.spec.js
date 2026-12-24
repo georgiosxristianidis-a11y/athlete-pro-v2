@@ -286,3 +286,80 @@ test.describe('UX-2f — kill switch sheet-gestures=0', () => {
     await expect(menu(page)).toBeVisible();
   });
 });
+
+// TAP-1: зона касания на экране тренировки — судит elementFromPoint, а не CSS.
+for (const width of [375, 360]) {
+  test(`TAP-1: зоны касания не меньше нормы и без наложений, ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await openApp(page);
+    await page.locator('button[data-s="s-train"]').click();
+    await page.waitForFunction(() => typeof window.Workout?.selectType === 'function');
+    await page.evaluate(() => window.Workout.selectType('push'));
+    await expect(page.locator('#chk-0-0')).toBeVisible();
+
+    // Пока идёт View Transition, elementFromPoint отдаёт <html> — зона выходит 1px.
+    const settled = () =>
+      page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'));
+
+    const measure = async (selector) => {
+      await settled();
+      return page.evaluate((selector) => {
+        const el = document.querySelector(selector);
+        el.scrollIntoView({ block: 'center' });
+        const r = el.getBoundingClientRect();
+        const cx = r.x + r.width / 2;
+        const cy = r.y + r.height / 2;
+        const hit = (x, y) => el.contains(document.elementFromPoint(x, y));
+        const run = (dx, dy) => {
+          let n = 0;
+          while (n < 60 && hit(cx + dx * (n + 1), cy + dy * (n + 1))) n++;
+          return n;
+        };
+        // Весь нарисованный прямоугольник принадлежит своей кнопке — сосед не наехал.
+        let stolen = 0;
+        for (let x = r.x + 2; x < r.right - 1; x += 3)
+          for (let y = r.y + 2; y < r.bottom - 1; y += 3) if (!hit(x, y)) stolen++;
+        return { w: run(-1, 0) + run(1, 0) + 1, h: run(0, -1) + run(0, 1) + 1, stolen };
+      }, selector);
+    };
+
+    // [селектор, мин. ширина, мин. высота]; 46 у «⋮» — справа шеврон, дальше не растём.
+    const expected = [
+      ['#chk-0-0', 48, 48],
+      ['#chk-0-1', 48, 48],
+      ['#ex-card-0 [data-action="wo:plates"]', 48, 48],
+      ['#ex-card-0 [data-action="wo:exMenu"]', 46, 48],
+      ['#ex-card-0 .drag-handle', 48, 48],
+      ['#s-train [data-action="wo:addCore"]', 48, 48],
+    ];
+    for (const [selector, w, h] of expected) {
+      const zone = await measure(selector);
+      expect(zone.w, `${selector} ширина`).toBeGreaterThanOrEqual(w);
+      expect(zone.h, `${selector} высота`).toBeGreaterThanOrEqual(h);
+      expect(zone.stolen, `${selector} перекрыт соседом`).toBe(0);
+    }
+
+    for (const [open, close] of [
+      [() => page.locator('[data-action="wo:addLiveEx"]').click(), '#add-ex-close'],
+      [() => page.evaluate(() => window.Workout.openPlanEditor()), '[data-action="wo:planClose"]'],
+    ]) {
+      await open();
+      await expect(page.locator(close)).toBeVisible();
+      await page.waitForTimeout(700); // въезд листа
+      const zone = await measure(close);
+      expect(zone.w, `${close} ширина`).toBeGreaterThanOrEqual(48);
+      expect(zone.h, `${close} высота`).toBeGreaterThanOrEqual(48);
+      expect(zone.stolen, `${close} перекрыт соседом`).toBe(0);
+      await page.locator(close).click();
+      await expect(page.locator(close)).toHaveCount(0);
+    }
+
+    await page.locator('#chk-0-0').click();
+    await page.locator('#s-train [data-action="wo:complete"]').click();
+    await expect(page.locator('.summ-rpe-chip').first()).toBeVisible();
+    await page.waitForTimeout(700); // въезд шторки итогов
+    const chip = await measure('.summ-rpe-chip[data-rpe="5"]');
+    expect(chip.h, 'RPE высота').toBeGreaterThanOrEqual(48);
+    expect(chip.stolen, 'RPE перекрыт соседом').toBe(0);
+  });
+}
