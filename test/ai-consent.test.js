@@ -151,3 +151,58 @@ describe('P0-AI-CONSENT — центральный барьер safeFetch', () =
     assert.deepEqual(calls, ['/api/coach']);
   });
 });
+
+describe('экран согласия перечисляет всё, что уходит', () => {
+  /** Подпись каждого поля профиля на трёх языках; новое поле без подписи — красный. */
+  const FIELDS = /** @type {Record<string, [RegExp, RegExp, RegExp]>} */ ({
+    age: [/возраст/i, /\bage\b/i, /ηλικία/i],
+    sex: [/пол,/i, /\bsex\b/i, /φύλο/i],
+    goal: [/цель/i, /goal/i, /στόχος/i],
+    equipment: [/оборудование/i, /equipment/i, /εξοπλισμός/i],
+    experienceYears: [/стаж/i, /experience/i, /εμπειρία/i],
+    injuries: [/травмы/i, /injuries/i, /τραυματισμοί/i],
+    limitationsText: [/ограничения/i, /limitations/i, /περιορισμοί/i],
+    mode: [/режим и/i, /training mode/i, /τύπος/i],
+    timeMin: [/время тренировки/i, /session time/i, /διάρκεια προπόνησης/i],
+  });
+
+  test('ru, en, el: поля профиля, получатели, имя, «Аноним», замеры, фото', async () => {
+    const { requestAiConsent } = await import('../js/ai-consent.view.js');
+    const { setLang } = await import('../js/locale.store.js');
+    const { PROFILE_KEYS } = await import('../js/shared/coach-snapshot.js');
+    // name не уходит никогда, ageRange — замена age в «Анониме».
+    assert.deepEqual(
+      Object.keys(FIELDS).sort(),
+      PROFILE_KEYS.filter((k) => k !== 'name' && k !== 'ageRange').sort()
+    );
+    await P.setPrivacyMode('cloud');
+
+    const extra = [
+      [/Google/, /Google/, /Google/],
+      [/Anthropic/, /Anthropic/, /Anthropic/],
+      [/Имя не уходит/, /name is not sent/, /όνομα δεν στέλνεται/],
+      [/«Аноним»/, /Anonymous mode/, /ανώνυμη λειτουργία/],
+      [/только диапазон/, /range only/, /μόνο εύρος/],
+      [/динамика веса/, /weight trend/, /τάση βάρους/],
+      [/переписка с коучем/, /chat with the coach/, /συνομιλία με τον προπονητή/],
+      [/Фото/, /Photo/, /Φωτογραφία/],
+    ];
+    const create = document.createElement;
+    try {
+      for (const [i, lang] of ['ru', 'en', 'el'].entries()) {
+        await setLang(/** @type {any} */ (lang));
+        let markup = '';
+        document.createElement = /** @type {any} */ (() => ({
+          ...node(),
+          insertAdjacentHTML(/** @type {string} */ _pos, /** @type {string} */ h) { markup += h; },
+        }));
+        // Заглушка DOM дальше разметки не ведёт: отказ после вставки не важен.
+        void requestAiConsent().catch(() => {});
+        document.createElement = create;
+        for (const re of [...Object.values(FIELDS), ...extra]) assert.match(markup, re[i], `${lang}: ${re[i]}`);
+      }
+    } finally {
+      document.createElement = create;
+    }
+  });
+});
