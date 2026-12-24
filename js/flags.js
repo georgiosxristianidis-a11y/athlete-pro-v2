@@ -290,6 +290,10 @@ const DEFAULTS = {
   // close(), что и «назад». OFF — ручка декоративна, как раньше.
   // Default ON с 13.12 (решение Gio). Kill switch: Flags.setFlag('sheet-gestures', false)
   'sheet-gestures': true,
+  // PRIV-3: «Сохранить копию» просит пароль и шифрует файл; копия без пароля — ссылкой.
+  // Чтение зашифрованного файла работает при любом значении флага.
+  // Kill switch: Flags.setFlag('backup-lock', false)
+  'backup-lock': false,
   // ANL-HERO (Мокап 1 v2 из mockups-v2.html): премиальная шапка вкладки Stats —
   // степпер периода + быстрый переход к календарю, скульптурный Hero KPI с дельтой к
   // прошлому периоду, скользящий сегмент Все/Push/Pull/Legs на пружине, monotoneCubic
@@ -417,6 +421,7 @@ export const LAB_FLAGS = Object.freeze([
   'ppl-capsule',
   'cmd-pill',
   'core-local-chip',
+  'backup-lock',
 ]);
 
 /**
