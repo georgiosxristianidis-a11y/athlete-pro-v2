@@ -30,6 +30,8 @@ const KEY_AUDIT = 'privacy.audit'; // last 50 fetch events (in-memory + persiste
  * `KEEP_ON_WIPE` — «удалить мои данные» стирает его вместе со всем.
  */
 export const AI_CONSENT_KEY = 'ap-ai-consent';
+/** Версия текста согласия. Расширил список уходящих данных — подними: ИИ спросит снова. */
+export const AI_CONSENT_VERSION = '2';
 
 /* ── In-memory cache (sync access) ── */
 let _mode = 'airgap';
@@ -110,7 +112,7 @@ export function getAiEnabled() { return _mode !== 'airgap' && _aiEnabled && hasA
 /* ── Согласие на ИИ (маркер устройства) ── */
 export function hasAiConsent() {
   try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem(AI_CONSENT_KEY) === '1';
+    return typeof localStorage !== 'undefined' && localStorage.getItem(AI_CONSENT_KEY) === AI_CONSENT_VERSION;
   } catch {
     return false;
   }
@@ -119,7 +121,7 @@ export function hasAiConsent() {
 function _writeConsent(on) {
   try {
     if (typeof localStorage === 'undefined') return;
-    if (on) localStorage.setItem(AI_CONSENT_KEY, '1');
+    if (on) localStorage.setItem(AI_CONSENT_KEY, AI_CONSENT_VERSION);
     else localStorage.removeItem(AI_CONSENT_KEY);
   } catch {
     /* private mode / storage disabled — без маркера ИИ остаётся выключен */

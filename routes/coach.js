@@ -153,6 +153,8 @@ export const coachSnapshotSchema = z.object({
   profile: z.object({
     name: _prof(CAPS.name),
     age: _int(CAPS.age),
+    // PRIV-2: только в «Анониме»; старый клиент ключа не шлёт.
+    ageRange: _prof(CAPS.shortText).optional(),
     sex: z.enum(['m', 'f']).nullable(),
     goal: _prof(CAPS.shortText),
     equipment: _prof(CAPS.shortText),

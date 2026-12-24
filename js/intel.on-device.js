@@ -17,6 +17,7 @@ import { Heatmap } from './claude.store.js';
 import { fatiguePercent } from './shared/coach-snapshot.js';
 import { html, raw, haptic } from './shared/utils.js';
 import { tri, getLang } from './locale.store.js';
+import { getPrivacyMode } from './privacy.store.js';
 import { canAskAiConsent } from './ai-consent.view.js';
 import {
   LUMEN_MUSCLES,
@@ -618,4 +619,47 @@ export function mountBiometricLumenHud(overlay, { readinessData, rawScores, heat
       if (activeFilter !== 'all') inst.setWeights?.(baseWeights, filterLumenWeights(baseWeights, activeFilter));
     })
     .catch(fallback);
+}
+
+/**
+ * PRIV-2: фото для коуча. В «Анониме» не берём; перерисовка через canvas стирает
+ * скрытые данные файла (место, время, камеру). Не вышло — не шлём и говорим об этом.
+ * @param {Blob} file
+ * @param {HTMLElement|null} wrap куда написать отказ
+ * @returns {Promise<string|null>} JPEG data URL, длинная сторона не больше 1600
+ */
+export async function readVisionPhoto(file, wrap) {
+  const refuse = (/** @type {string} */ text) => {
+    const note = document.createElement('p');
+    note.className = 'intel-vision-preview';
+    note.setAttribute('role', 'status');
+    note.textContent = text;
+    wrap?.replaceChildren(note);
+    return null;
+  };
+  if (getPrivacyMode() === 'anon') {
+    return refuse(tri(
+      'В режиме «Аноним» фото не отправляется.',
+      'Photos are not sent in Anonymous mode.',
+      'Στην ανώνυμη λειτουργία οι φωτογραφίες δεν στέλνονται.',
+    ));
+  }
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('canvas unavailable');
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } catch {
+    return refuse(tri(
+      'Не удалось обработать фото, оно не будет отправлено.',
+      'Could not process the photo, it will not be sent.',
+      'Η φωτογραφία δεν μπορεί να υποστεί επεξεργασία και δεν θα σταλεί.',
+    ));
+  }
 }

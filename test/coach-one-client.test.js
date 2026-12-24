@@ -164,7 +164,8 @@ describe('режим «Аноним» — личность не уходит н�
   test('чат: имя null, схема сервера проходит, упражнения на месте', async () => {
     await setPrivacyMode('cloud');
     await ask('cloud control');
-    assert.equal(last().snapshot.profile.name, NAME, 'в cloud имя уходит — иначе тест ничего не доказывает');
+    assert.equal(last().snapshot.profile.name, null, 'имя не уходит и в cloud');
+    assert.doesNotMatch(JSON.stringify(last().snapshot), new RegExp(NAME));
 
     await setPrivacyMode('anon');
     await ask('anon question');
@@ -179,7 +180,7 @@ describe('режим «Аноним» — личность не уходит н�
   test('недельный отчёт и скан: ни имени, ни deviceId в записях', async () => {
     await setPrivacyMode('cloud');
     await fetchWeeklyReport();
-    assert.match(JSON.stringify(reports.at(-1)), IDENTITY, 'в cloud deviceId в записи есть');
+    assert.doesNotMatch(JSON.stringify(reports.at(-1)), IDENTITY, 'deviceId не уходит и в cloud');
 
     await setPrivacyMode('anon');
     for (const send of [fetchWeeklyReport, fetchBiometricsScan]) {
@@ -315,7 +316,7 @@ describe('PRIV-2 — в ИИ уходит только белый список',
   for (const mode of /** @type {const} */ (['cloud', 'anon'])) {
     test(`${mode}: неизвестное новое поле, имя, id и заметки не уходят`, async () => {
       for (const [door, body] of await allThree(mode)) {
-        const sent = JSON.stringify(body);
+        const sent = JSON.stringify({ ...body, messages: undefined }); // messages — слова человека и ответы прошлых тестов
         for (const secret of [MARK, 'brandNewField', 'NOTEMARK', 'Zorbas']) {
           assert.equal(sent.includes(secret), false, `${door}: ушло ${secret}`);
         }
