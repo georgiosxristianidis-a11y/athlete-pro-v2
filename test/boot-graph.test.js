@@ -156,6 +156,17 @@ describe('BOOT-TRIM: static imports off the critical path', () => {
       /^\s*window\.RestTimer\s*=\s*RestTimer/m,
       'глобал window.RestTimer больше не ставится: тап по +15 с и по пропуску отдыха умрёт молча'
     );
+
+    // REST-HOME: присваивание было на месте, но Главная грузила модуль мимо
+    // загрузчика. Живой путь держит e2e island-session-end, здесь — вход один.
+    assert.match(loader, /if \(window\.Workout && window\.RestTimer\) return/);
+    const bypass = /import\(\s*['"][^'"]*workout\.view\.js['"]\s*\)/;
+    assert.match(loader, bypass, 'шаблон импорта не узнаёт сам загрузчик — проверка ниже пуста');
+    const jsFiles = fs.readdirSync(path.join(ROOT, 'js'), { recursive: true }).map(String);
+    const offenders = jsFiles
+      .filter((f) => f.endsWith('.js') && f !== 'app.js')
+      .filter((f) => bypass.test(code(`js/${f}`)));
+    assert.deepEqual(offenders, [], 'workout.view.js грузить только через window._loadWorkout()');
   });
 
   test('rest-timer.js has no static import of panda-*', () => {

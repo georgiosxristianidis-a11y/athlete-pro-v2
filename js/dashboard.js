@@ -871,8 +871,8 @@ ${feedCta}
     if (window.haptic) window.haptic(15);
     window.Toast?.show(t('dash.launching', { type: typeLabel(type) }), 'success');
 
-    // We need to ensure Workout logic is loaded
-    const { Workout } = await import('./workout.view.js');
+    // Только через загрузчик: прямой import() не ставит window.RestTimer (остров)
+    const Workout = await window._loadWorkout();
     await Workout.selectType(type);
     window.Nav.go('s-train', { force: true });
   }
