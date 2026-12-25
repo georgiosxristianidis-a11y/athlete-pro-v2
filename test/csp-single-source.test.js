@@ -82,6 +82,11 @@ describe('CSP: заголовок сервера отдаёт то, чем пр�
     assert.ok(d.get('img-src')?.includes('blob:'), 'blob:-картинки заблокированы');
   });
 
+  test("script-src: ровно 'self' и 'wasm-unsafe-eval' (Rive-панда), JS eval закрыт", async () => {
+    const d = await directives();
+    assert.deepEqual(d.get('script-src'), ["'self'", "'wasm-unsafe-eval'"]);
+  });
+
   test("script-src-attr остаётся 'none' — завоевание Phase 2", async () => {
     const d = await directives();
     assert.deepEqual(
