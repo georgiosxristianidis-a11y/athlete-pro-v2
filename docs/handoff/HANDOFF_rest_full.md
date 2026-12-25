@@ -42,3 +42,7 @@
 - Весь код, версия (на 26.12 свободна 1.27.305), `npm run build:sw`, CHANGELOG.
 - Тесты: `test/rest-full.test.js` (арифметика, флаги OFF, проводка, три языка) и `test/e2e/rest-full.spec.js`. Образец e2e: `test/e2e/island-session-end.spec.js`, отдых там 30 с через `DB.Settings.set('rest-duration', …)`.
 - Скриншоты трёх фаз: 360px и светлая тема. Гейт, PR с флагами OFF, зелёные чеки.
+
+## Чекпоинт 2 (код есть, 1.27.305)
+
+Unit: 2 красных — `dynamic-island.js` длиннее 895 строк (вынести REST-FULL-проводку в модуль) и храповик AUD-1 (`innerHTML` в `rest-full.js` → `createElement`). Потолки не поднимать. E2e: 6 из 8 зелёные, в тесте фаз поправлен локатор «Закрыть», не перепрогнан. Скриншоты фаз (`test-results/`) не просмотрены. Дальше: гейт, PR.
