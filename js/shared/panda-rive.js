@@ -14,8 +14,11 @@ export const RUNTIME_VERSION = '2.61.0';
 export const PANDA_RIVE_DIR = 'assets/panda-rive/';
 const LOAD_TIMEOUT_MS = 15000;
 const POSTER_SRC = 'assets/panda-rig/face-1x1-rest.webp';
-/** Настроение физики -> булев вход PandaCoachVM. */
-const VM_MOODS = Object.freeze({ chew: 'chew', cheer: 'cheer', watch: 'watch', squint: 'squint_watch', judge: 'judge' });
+/** Настроение физики -> булев вход PandaCoachVM. `chew` в физике = покой, а в файле Rive
+ * это жевание с качанием головы: вход держим в false, тогда скрипт сам уходит в `idle`. */
+const VM_MOODS = Object.freeze({ cheer: 'cheer', watch: 'watch', squint: 'squint_watch', judge: 'judge' });
+/** Полный взгляд вбок тянет за собой голову: наклон и сдвиг читаются как качание. */
+const LOOK_X_GAIN = 0.5;
 
 /** @type {Promise<any>|null} */
 let _runtimeP = null;
@@ -86,8 +89,9 @@ export async function attachPandaRive(host, opts = {}) {
 
   function pushInputs() {
     const put = (kind, name, value) => { const p = vm?.[kind](name); if (p && p.value !== value) p.value = value; };
+    put('boolean', 'chew', false);
     for (const [mood, input] of Object.entries(VM_MOODS)) put('boolean', input, physics.activeMood === mood);
-    put('number', 'lookX', physics.gaze);
+    put('number', 'lookX', physics.gaze * LOOK_X_GAIN);
     put('number', 'lookY', Math.max(-1, Math.min(1, physics.smoothPtrY + nudgeY)));
   }
 

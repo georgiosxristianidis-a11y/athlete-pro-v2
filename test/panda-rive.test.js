@@ -162,6 +162,62 @@ describe('panda-rive: контроллер', () => {
     ctrl.destroy();
   });
 
+  /** Прокрутка кадров подменными часами: физика идёт шагами по 50 мс, не по реальному времени. */
+  function player(log) {
+    const real = performance.now;
+    let now = 1000;
+    performance.now = () => now;
+    return {
+      run(ms, each = () => {}) { for (let t = 0; t < ms; t += 50) { now += 50; log.opts.onAdvance(); each(); } },
+      restore() { performance.now = real; },
+    };
+  }
+  const MOOD_INPUTS = ['chew', 'cheer', 'watch', 'squint_watch', 'judge'];
+  const lit = (log) => MOOD_INPUTS.filter((n) => log.inputs[n]?.value === true);
+
+  test('покой: ни один вход настроения не включён, chew явно false', async () => {
+    const { log, loadRuntime } = fakeRive();
+    const ctrl = await attachPandaRive(/** @type {any} */ (new El()), { loadRuntime });
+    const play = player(log);
+    try {
+      const seen = new Set();
+      play.run(12000, () => lit(log).forEach((n) => seen.add(n)));
+      assert.equal(ctrl.getState().activeMood, 'chew');
+      assert.deepEqual([...seen], []);
+      assert.equal(log.inputs.chew.value, false);
+    } finally { play.restore(); ctrl.destroy(); }
+  });
+
+  test('взгляд: lookX = половина gaze физики', async () => {
+    const { log, loadRuntime } = fakeRive();
+    const ctrl = await attachPandaRive(/** @type {any} */ (new El()), { loadRuntime });
+    const play = player(log);
+    try {
+      let peak = 0;
+      play.run(12000, () => {
+        const { gaze } = ctrl.getState();
+        peak = Math.max(peak, Math.abs(gaze));
+        assert.equal(log.inputs.lookX.value, gaze * 0.5);
+      });
+      assert.ok(peak > 0.9, `взгляд не ушёл в сторону: ${peak}`);
+    } finally { play.restore(); ctrl.destroy(); }
+  });
+
+  test('настроения включают свой вход и после удержания возвращаются в покой', async () => {
+    const { log, loadRuntime } = fakeRive();
+    const ctrl = await attachPandaRive(/** @type {any} */ (new El()), { loadRuntime });
+    const play = player(log);
+    try {
+      for (const [mood, input] of [['cheer', 'cheer'], ['watch', 'watch'], ['squint', 'squint_watch'], ['judge', 'judge']]) {
+        ctrl.set(mood, { hold: 600 });
+        play.run(300);
+        assert.deepEqual(lit(log), [input], mood);
+        play.run(600);
+        assert.deepEqual(lit(log), [], `${mood}: после удержания`);
+      }
+    } finally { play.restore(); ctrl.destroy(); }
+  });
+
   test('destroy: cleanup один раз, узлы сняты, после него события молчат', async () => {
     const host = new El();
     const { log, loadRuntime } = fakeRive();
