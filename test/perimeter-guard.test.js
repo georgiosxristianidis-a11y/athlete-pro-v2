@@ -213,7 +213,7 @@ describe('Периметр сервера: лимит тела и script-src', (
   }
 
   /** Сторонние origin в script-src — только эти. Новый требует решения, а не строки в конфиге. */
-  const SCRIPT_SRC_ALLOWED = new Set(["'self'"]);
+  const SCRIPT_SRC_ALLOWED = new Set(["'self'", "'wasm-unsafe-eval'"]); // wasm: только Rive-панда, решение Gio 25.12
 
   test('script-src не пускает новые сторонние origin', async () => {
     const d = await directives();
