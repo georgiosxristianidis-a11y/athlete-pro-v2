@@ -3,6 +3,8 @@
 import { test, expect } from '@playwright/test';
 
 const BASE = process.env.E2E_BASE || 'http://localhost:3000';
+// WebKit: запросы через service worker идут мимо page.route, перехват рантайма не срабатывал.
+test.use({ serviceWorkers: 'block' });
 const LIVE = '.panda-rive-canvas:not([style*="hidden"])';
 
 async function boot(page, { sessions = 0 } = {}) {
@@ -27,6 +29,8 @@ async function boot(page, { sessions = 0 } = {}) {
     }
   }, sessions);
   await page.reload();
+  // Перезагрузка обрывает импорты первой, подготовительной страницы; WebKit пишет это как ошибку.
+  problems.length = 0;
   await page.waitForFunction(() => document.getElementById('nav')?.offsetHeight, null, { timeout: 12000 });
   return problems;
 }
