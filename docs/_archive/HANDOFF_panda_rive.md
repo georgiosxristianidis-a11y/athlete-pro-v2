@@ -25,17 +25,11 @@
 - Workspace 1774432. Только `--publish` (локальный файл), не `--publish=web` и не `rive push`.
 - PR; мёрж `gh pr merge --rebase --match-head-commit <полный SHA>` при 100% зелёных, без `--auto`.
 
-## Состояние 26.12: код написан, в браузере не запускался
+## Состояние 26.12: закрыто PR с версией 1.27.305
 
-Ветка `claude/panda-rive-4` (ворктри `.claude/worktrees/panda-rive-4`), версия 1.27.305, PR нет.
-
-Написано: вендор 2.61.0 (`npm run vendor:rive`), `js/shared/panda-rive.js`, ветка `'rive'` в `mascot-host.js`, `js/home-panda.js` (одна строка в `_hydrateMascot`, `dashboard.js` ровно 1303), Core в `intel.air-hero.js`, флаг OFF + Лаборатория на трёх языках, CSP `'wasm-unsafe-eval'`, исключение из прекеша, CSS в трёх файлах.
-
-Осталось:
-1. Прогон 26.12: `build:sw` прошёл, `lint` 0 ошибок (64 предупреждения), **`npm test` = exit 1, какие тесты красные, не разобрано** (лимит контекста). Первым делом перегнать `npm test` в файл и найти `not ok`/`✖`. Записи в CHANGELOG ещё нет.
-2. Тесты `test/panda-rive.test.js`: дефолт OFF; `RUNTIME_VERSION` = версии пакета и именам файлов; матрица `resolvePandaRenderer`; откат Rive -> риг -> SVG; pause/resume/destroy (`opts.loadRuntime` подменяет рантайм); `mountHomePanda` успех и откат (`attach` подменяется). CSP: ровно `'self' 'wasm-unsafe-eval'` в `test/csp-single-source.test.js`. Playwright с ON: canvas не пустой, 0 ошибок консоли, 0 внешних запросов.
-3. Глазами с ON: морда в 64px (нужен ли зум), знак `lookY`, базовое настроение `chew`, reduced-motion (`settle()`), зеркало 44px, два Rive сразу, уход с главного и возврат.
-4. Гейт целиком, PR, premerge, кадры Gio, мёрж.
+- Проверено в браузере с ON: кнопка 62px (морда читается, зум не нужен), Core 140px и зеркало, пустой главный, reduced-motion, возврат на главный. `lookY` -1 вверх, +1 вниз.
+- Осталось поле Gio: телефон, расход батареи. У «радости» улыбки нет: рот на исходном фото грустный.
+- Playwright: фильтр `panda-rive` совпадает с путём ворктри и запускает всю сюиту, указывать файл целиком.
 
 ## Карта кода
 
