@@ -10,6 +10,7 @@ import { on } from '../events.js';
 import { flag } from '../flags.js';
 import { getIslandProfile } from '../island-profile.store.js';
 import { islandLabel } from './exercise-shorthand.js';
+import { ranOut } from './rest-full-math.js';
 
 /** PiP is Train-only — parse and canvas init stay off the Home boot graph. */
 /** @type {null | { init: () => void, drawFrame: (s: object) => void, requestPiP: () => void }} */
@@ -73,6 +74,11 @@ export const DynamicIsland = (() => {
   let _timerActive = false;
   let _timerSecs = 0;
   let _timerMax = 0;
+  /** REST-FULL: расчётный конец отдыха (epoch-ms), ленивый экран, отложенное закрытие. */
+  let _timerEnd = 0;
+  /** @type {typeof import('./rest-full.js') | null} */
+  let _full = null;
+  let _fullClosing = false;
   let _setCompleteTimeout = null;
   let _syncStatus = 'idle'; // mirrors SyncManager._status via 'ap-sync-status'
 
@@ -291,6 +297,11 @@ export const DynamicIsland = (() => {
       // Finish HUD owns the whole pill — its button handles the tap; never expand.
       if (_island?.classList.contains('finish-mode')) return;
       if (_isLongPress) return;
+      if (_timerActive && flag('rest-fullscreen')) {
+        haptic(5);
+        _openFull();
+        return;
+      }
       toggleExpand();
     });
 
@@ -325,6 +336,7 @@ export const DynamicIsland = (() => {
     // RestTimer раз в секунду возвращал timer-mode на пустой остров.
     // @ts-ignore
     window.RestTimer?.stop();
+    _full?.close();
     _expanded = false;
     _timerActive = false;
     _disarmFinish();
@@ -618,8 +630,41 @@ export const DynamicIsland = (() => {
     // on the compositor with zero JS per frame, re-armed only on start / jump.
     if (starting || jump) _armRestProgress(secs, max);
 
+    // Конец двигает только «+N»: max растёт вместе с ним.
+    _timerEnd = starting ? Date.now() + secs * 1000 : _timerEnd + (max - _timerMax) * 1000;
     _timerSecs = secs;
     _timerMax = max;
+    if (starting) _fullClosing = false;
+    _full?.tick(secs, max, starting);
+    if (starting && flag('rest-fullscreen') && flag('rest-fullscreen-auto')) _openFull();
+  }
+
+  /** REST-FULL: полноэкранный отсчёт; модуль не загрузился — прежняя карточка. */
+  function _openFull() {
+    import('./rest-full.js')
+      .then((m) => {
+        _full = m;
+        return m.open(() => (_timerActive ? { secs: _timerSecs, max: _timerMax } : null));
+      })
+      .catch(() => {
+        if (_timerActive && !_expanded) toggleExpand();
+      });
+  }
+
+  /**
+   * REST-FULL: stopTimer зовут и ноль, и пропуск — перебор только после нуля.
+   * Закрытие отложено: новый подход сперва снимает старый отдых, потом стартует.
+   */
+  function _stopFull() {
+    if (!_full) return;
+    if (_timerActive && ranOut(_timerSecs, _timerEnd, Date.now())) {
+      _full.overrun(Math.min(_timerEnd, Date.now()));
+      return;
+    }
+    _fullClosing = true;
+    queueMicrotask(() => {
+      if (_fullClosing) _full?.close();
+    });
   }
 
   /**
@@ -709,6 +754,7 @@ export const DynamicIsland = (() => {
   }
 
   function stopTimer() {
+    _stopFull();
     _timerActive = false;
     _island?.classList.remove('timer-mode', 'rest-count', 'rest-has-next', 'rest-has-set');
     if (_timerProg) {
@@ -735,6 +781,7 @@ export const DynamicIsland = (() => {
    */
   function showFinishReady() {
     if (!_island) init();
+    _full?.close();
     _timerActive = false;
     _expanded = false;
     _disarmFinish();
