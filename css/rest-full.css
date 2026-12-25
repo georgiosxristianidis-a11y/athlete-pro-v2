@@ -1,0 +1,93 @@
+/* REST-FULL: экран отдыха. Тёмные токены для светлой темы — в base.css. */
+.rest-full {
+  --rf-hue: var(--c-secondary);
+
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--safe-top) + var(--sp-3)) var(--sp-3) calc(var(--safe-bottom) + var(--sp-3));
+  background: var(--c-bg);
+  color: var(--c-text-1);
+  overflow: hidden;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: transform var(--t-enter), opacity var(--t-enter);
+}
+.rest-full.is-in { opacity: 1; transform: none; }
+.rest-full.is-out { pointer-events: none; }
+.rest-full[data-phase='last'] { --rf-hue: var(--c-amber); }
+.rest-full[data-phase='over'] { --rf-hue: var(--c-red); }
+.rf-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(80vw, 320px);
+  aspect-ratio: 1;
+  margin: auto 0 var(--sp-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.rf-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rf-glow {
+  --rf-halo: var(--c-secondary);
+
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--rf-halo) 20%, transparent) 0%,
+    color-mix(in srgb, var(--rf-halo) 8%, transparent) 55%,
+    transparent 100%
+  );
+  transition: opacity var(--t-normal);
+}
+.rf-glow-over { --rf-halo: var(--c-red); }
+.rest-full:not([data-phase='over']) .rf-glow-over,
+.rest-full[data-phase='over'] .rf-glow:not(.rf-glow-over) { opacity: 0; }
+.rf-tick {
+  fill: var(--c-text-1);
+  opacity: 0.75;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  transition: transform var(--t-normal), opacity var(--t-normal);
+}
+.rf-tick.is-off { opacity: 0.14; }
+.rf-tick.is-near { fill: var(--rf-hue); opacity: 1; transform: scaleY(1.3); }
+.rf-tick.is-now { fill: var(--rf-hue); opacity: 1; transform: scaleY(1.8); }
+.rest-full[data-phase='over'] .rf-tick { fill: var(--rf-hue); opacity: 0.75; transform: none; }
+.rf-num {
+  position: relative;
+  font-size: var(--fs-rest);
+  font-weight: var(--fw-black);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.rf-info { max-width: 100%; margin-bottom: auto; text-align: center; }
+.rf-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-2);
+  color: var(--c-text-2);
+}
+.rf-set { margin-top: var(--sp-1); font-size: var(--fs-3); font-weight: var(--fw-md); }
+.rf-actions { display: flex; gap: var(--sp-4); }
+.rf-btn {
+  min-width: 96px;
+  min-height: 48px;
+  border: 0;
+  background: none;
+  color: var(--c-text-2);
+  font-size: var(--fs-3);
+  font-weight: var(--fw-md);
+}
+.rf-btn[hidden] { display: none; }

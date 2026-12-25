@@ -180,6 +180,11 @@ const DEFAULTS = {
   // пальцем больше не теряет отдых. Возврат ведёт отсчёт к прежнему концу.
   // Default OFF до поля Gio; тумблер в Лаборатории. Kill switch: Flags.setFlag('rest-skip-undo', false)
   'rest-skip-undo': false,
+  // REST-FULL: тап по острову в отдыхе — полноэкранный отсчёт (js/shared/rest-full.js).
+  // Default OFF до поля Gio; тумблер в Лаборатории. Kill switch: Flags.setFlag('rest-fullscreen', false)
+  'rest-fullscreen': false,
+  // REST-FULL: экран открывается сам на старте отдыха, только вместе с rest-fullscreen. Default OFF.
+  'rest-fullscreen-auto': false,
   // UX-1c (аудит 14.11, №3): вес, поставленный барабаном, протягивается вниз по подряд
   // идущим незакрытым подходам, которых рука не касалась (js/workout.view/weight-fill.js).
   // Default OFF до поля Gio. Kill switch: Flags.setFlag('weight-fill', false)
@@ -394,6 +399,8 @@ export const LAB_FLAGS = Object.freeze([
   'rest-next-set',
   'rest-island-count',
   'rest-skip-undo',
+  'rest-fullscreen',
+  'rest-fullscreen-auto',
   'gym-equipment',
   'exercise-registry',
   'history-records',

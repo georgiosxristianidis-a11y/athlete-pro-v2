@@ -15,6 +15,10 @@ import { getLang, t } from './locale.store.js';
 /** @type {Record<'en'|'ru'|'el', Record<string, string>>} */
 export const LAB_DICT = {
   en: {
+    'lab.rest-fullscreen': 'Rest: full-screen countdown',
+    'lab.rest-fullscreen_sub': 'Tap the island during rest: dark screen, ring and a large number; swipe down to minimise',
+    'lab.rest-fullscreen-auto': 'Rest: open full screen automatically',
+    'lab.rest-fullscreen-auto_sub': 'At the start of every rest; needs the full-screen countdown',
     'lab.core-ready-strip': 'Core: compact readiness strip',
     'lab.core-ready-strip_sub': 'Collapses readiness into a 64px strip; tap opens gauges over the feed',
     'lab.core-composer-dock': 'Core: thumb dock above composer',
@@ -69,6 +73,10 @@ export const LAB_DICT = {
     'lab.core-local-chip_sub': 'The local-mode banner folds into a small chip; tap to expand it',
   },
   ru: {
+    'lab.rest-fullscreen': 'Пауза: отсчёт на весь экран',
+    'lab.rest-fullscreen_sub': 'Тап по острову в отдыхе: тёмный экран, кольцо и крупная цифра; свайп вниз сворачивает',
+    'lab.rest-fullscreen-auto': 'Пауза: экран открывается сам',
+    'lab.rest-fullscreen-auto_sub': 'На старте каждого отдыха; нужен отсчёт на весь экран',
     'lab.core-ready-strip': 'Core: полоса готовности',
     'lab.core-ready-strip_sub': 'Сворачивает виджет готовности в полосу 64 px; тап раскрывает шкалы поверх ленты',
     'lab.core-composer-dock': 'Core: док модулей над вводом',
@@ -123,6 +131,10 @@ export const LAB_DICT = {
     'lab.core-local-chip_sub': 'Плашка локального режима сворачивается в маленький чип, раскрывается по тапу',
   },
   el: {
+    'lab.rest-fullscreen': 'Διάλειμμα: μέτρηση σε πλήρη οθόνη',
+    'lab.rest-fullscreen_sub': 'Πάτημα στο νησί: σκούρα οθόνη, δακτύλιος και μεγάλος αριθμός· σύρε κάτω για ελαχιστοποίηση',
+    'lab.rest-fullscreen-auto': 'Διάλειμμα: αυτόματο άνοιγμα οθόνης',
+    'lab.rest-fullscreen-auto_sub': 'Στην αρχή κάθε διαλείμματος· χρειάζεται τη μέτρηση σε πλήρη οθόνη',
     'lab.core-ready-strip': 'Core: λωρίδα ετοιμότητας',
     'lab.core-ready-strip_sub': 'Συμπτύσσει την ετοιμότητα σε λωρίδα 64 px· το πάτημα ανοίγει τις μπάρες πάνω από τη ροή',
     'lab.core-composer-dock': 'Core: μπάρα πάνω από την εισαγωγή',
