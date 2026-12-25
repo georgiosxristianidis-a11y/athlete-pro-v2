@@ -45,4 +45,6 @@
 
 ## Чекпоинт 2 (код есть, 1.27.305)
 
+**Коллизия версии:** 1.27.305 взяла и локальная `claude/panda-rive-4` (`819b85d6`, 26.12). Перед пушем: `git fetch origin`, сверить `js/version.js` в `origin/main` и `git log --all -G"1\.27\.30[5-9]" -- js/version.js`; кто вливается вторым, берёт следующий свободный номер (version.js, package.json+lock, CHANGELOG, `build:sw`).
+
 Unit: 2 красных — `dynamic-island.js` длиннее 895 строк (вынести REST-FULL-проводку в модуль) и храповик AUD-1 (`innerHTML` в `rest-full.js` → `createElement`). Потолки не поднимать. E2e: 6 из 8 зелёные, в тесте фаз поправлен локатор «Закрыть», не перепрогнан. Скриншоты фаз (`test-results/`) не просмотрены. Дальше: гейт, PR.
