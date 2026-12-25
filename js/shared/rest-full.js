@@ -20,21 +20,43 @@ let _over;
 
 const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (_host?.querySelector(s));
 
+/** @param {Element} parent @param {string} tag @param {string} cls @param {string} [label] */
+function _el(parent, tag, cls, label) {
+  const el = document.createElement(tag);
+  el.className = cls;
+  if (tag === 'button') el.setAttribute('type', 'button');
+  if (label) el.setAttribute('aria-label', label);
+  return parent.appendChild(el);
+}
+
+/** @param {Element} parent @param {string} tag @param {Record<string, string|number>} attrs */
+function _svg(parent, tag, attrs) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  return parent.appendChild(el);
+}
+
 function _build() {
   const host = document.createElement('div');
   host.className = host.id = ID;
   host.tabIndex = -1;
   host.setAttribute('role', 'dialog');
   host.setAttribute('aria-label', tri('Отдых', 'Rest', 'Ξεκούραση'));
-  const ticks = Array.from({ length: TICKS }, (_, i) =>
-    `<g transform="rotate(${i * 6} 150 150)"><rect class="rf-tick" x="149" y="16" width="2" height="12" rx="1"/></g>`).join('');
-  // Данных пользователя в разметке нет: имя и вес ставятся через textContent.
-  host.innerHTML = `<button type="button" class="rf-ring" aria-label="${tri('Свернуть отсчёт', 'Minimise countdown', 'Ελαχιστοποίηση')}">
-    <span class="rf-glow"></span><span class="rf-glow rf-glow-over"></span>
-    <svg viewBox="0 0 300 300" aria-hidden="true">${ticks}</svg><span class="rf-num" aria-hidden="true"></span></button>
-    <div class="rf-info"><div class="rf-name"></div><div class="rf-set"></div></div>
-    <div class="rf-actions"><button type="button" class="rf-btn rf-plus" aria-label="${t('island.add_rest_15')}">+15</button>
-    <button type="button" class="rf-btn rf-skip"></button></div>`;
+  const ring = _el(host, 'button', 'rf-ring', tri('Свернуть отсчёт', 'Minimise countdown', 'Ελαχιστοποίηση'));
+  _el(ring, 'span', 'rf-glow');
+  _el(ring, 'span', 'rf-glow rf-glow-over');
+  const svg = _svg(ring, 'svg', { viewBox: '0 0 300 300', 'aria-hidden': 'true' });
+  for (let i = 0; i < TICKS; i++) {
+    const g = _svg(svg, 'g', { transform: `rotate(${i * 6} 150 150)` });
+    _svg(g, 'rect', { class: 'rf-tick', x: 149, y: 16, width: 2, height: 12, rx: 1 });
+  }
+  _el(ring, 'span', 'rf-num').setAttribute('aria-hidden', 'true');
+  const info = _el(host, 'div', 'rf-info');
+  _el(info, 'div', 'rf-name');
+  _el(info, 'div', 'rf-set');
+  const actions = _el(host, 'div', 'rf-actions');
+  _el(actions, 'button', 'rf-btn rf-plus', t('island.add_rest_15')).textContent = '+15';
+  _el(actions, 'button', 'rf-btn rf-skip');
   return host;
 }
 
