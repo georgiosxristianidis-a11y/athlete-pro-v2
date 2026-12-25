@@ -234,10 +234,26 @@ test.describe('PLATE-1c — кинетика грифа', () => {
     await expect
       .poll(() => host(page).evaluate((el) => el.getAnimations()[0].playState), { timeout: 3000 })
       .toBe('finished');
+    // Отскок длится 260 мс: опрос playState снаружи под нагрузкой приходит уже после
+    // конца и видит только `finished`. Поэтому старт ловит подписка внутри страницы.
+    await host(page).evaluate((el) => {
+      const w = /** @type {any} */ (window);
+      w.__kick = el.getAnimations()[0];
+      w.__kickStarts = 0;
+      el.addEventListener('animationstart', (e) => {
+        // вход блинов всплывает сюда же, считаем только сам гриф
+        if (e.target === el && e.animationName === 'pc-kick') w.__kickStarts++;
+      });
+    });
     await sheet(page).locator('[data-pc="down"]').tap();
-    await expect
-      .poll(() => host(page).evaluate((el) => el.getAnimations()[0].playState))
-      .toBe('running');
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__kickStarts)).toBe(1);
+    // драйвер тот же и по-прежнему один: перемотка, а не новая анимация
+    expect(
+      await host(page).evaluate((el) => {
+        const all = el.getAnimations();
+        return all.length === 1 && all[0] === /** @type {any} */ (window).__kick;
+      })
+    ).toBe(true);
   });
 
   test('быстрая серия тапов: анимации не копятся, блинов ровно по весу', async ({ page }) => {
