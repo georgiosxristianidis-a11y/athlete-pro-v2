@@ -71,6 +71,9 @@ test('автооткрытие, последние секунды, перебо�
   await rest(page, { secs: 13, auto: true, theme: 'light' });
   await expect(full(page)).toHaveClass(/is-in/);
   await expect(full(page)).toHaveCSS('background-color', 'rgb(5, 5, 7)');
+  // <button> не наследует шрифт сам: на WebKit цифра была антиквой.
+  const font = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+  for (const c of ['.rf-num', '.rf-skip']) await expect(page.locator(c)).toHaveCSS('font-family', font);
   const shot = (/** @type {string} */ n) => page.screenshot({ path: info.outputPath(`${n}.png`), scale: 'css' });
   await page.waitForTimeout(400);
   await shot('rest');
