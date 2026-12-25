@@ -5,7 +5,7 @@
    by short-circuiting all /api/* requests with 503.
 ════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'athlete-pro-v121-183d03e2';
+const CACHE_NAME = 'athlete-pro-v121-ee502be9';
 
 /* ── Two-phase precache (card PRECACHE-1) ──
    ASSETS — бут-замыкание: то, что index.html просит сам на холодном старте
@@ -106,6 +106,7 @@ const ASSETS_WARM = [
   '/js/db/progression-cache.js',
   '/js/features/pip.js',
   '/js/features/wake-lock.js',
+  '/js/home-panda.js',
   '/js/insights.engine.js',
   '/js/intel.air-hero.js',
   '/js/intel.air.js',
@@ -173,6 +174,7 @@ const ASSETS_WARM = [
   '/js/shared/panda-mood.js',
   '/js/shared/panda-rig-physics.js',
   '/js/shared/panda-rig.js',
+  '/js/shared/panda-rive.js',
   '/js/shared/panda-video.js',
   '/js/shared/plate-math.js',
   '/js/shared/ppl-capsule.js',
