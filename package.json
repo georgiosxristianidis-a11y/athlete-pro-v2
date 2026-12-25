@@ -33,6 +33,7 @@
     "postinstall": "node scripts/fix-hooks-path.mjs || exit 0",
     "build:sw": "node scripts/build-sw.mjs",
     "vendor:supabase": "node scripts/vendor-supabase.mjs",
+    "vendor:rive": "node scripts/vendor-rive.mjs",
     "build": "npm run build:sw"
   },
   "dependencies": {
@@ -57,6 +58,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.0",
+    "@rive-app/canvas": "2.61.0",
     "eslint": "^10.16.0",
     "eslint-plugin-security": "^4.2.1",
     "fake-indexeddb": "^6.2.9",
