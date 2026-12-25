@@ -65,7 +65,7 @@ const PANDA_V2_ASSET_RE = /\/assets\/panda-v2\//i;
 
 // PANDA 2.5D Rig FAB assets (behind Lab flag 'panda-rig-fab', default false).
 // Runtime-cached via cacheFirst on first mount without spending OFFLINE_BUDGET_BYTES.
-const PANDA_RIG_ASSET_RE = /\/assets\/panda-rig\//i;
+const PANDA_RIG_ASSET_RE = /\/assets\/panda-ri(?:g|ve)\//i; // риг и Rive (рантайм, wasm, .riv)
 
 /**
  * The precache manifest as web paths, exactly as it lands in ASSETS.

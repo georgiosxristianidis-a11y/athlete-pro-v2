@@ -2237,6 +2237,16 @@
   object-fit: cover;
   display: block;
 }
+.panda-rive-canvas,
+.panda-rive-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+  pointer-events: none;
+}
 .intel-orb-media .panda-rig-canvas {
   position: absolute;
   inset: 0;

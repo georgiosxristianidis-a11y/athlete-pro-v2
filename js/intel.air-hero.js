@@ -11,6 +11,7 @@
  */
 import { getLang, isRu } from './locale.store.js';
 import { haptic, listenerGroup } from './shared/utils.js';
+import { flag } from './flags.js';
 import { pauseFabMascot } from './shared/mascot-host.js';
 import {
   SEG_KEYS,
@@ -532,17 +533,29 @@ export async function mountB1Hero(mount, data, opts) {
   // ── Mount Single 2.5D WebGL Rig (140px Hero mirrored to 44px Compact Header Orb) ──
   pauseFabMascot(document.getElementById('claude-fab-container'));
   try {
-    const rigMod = await import('./shared/panda-rig.js');
-    const assets = await rigMod.loadRigAssets();
+    /** @type {any} */
+    let ctrl = null;
+    if (flag('panda-rive')) {
+      try {
+        const { attachPandaRive } = await import('./shared/panda-rive.js');
+        ctrl = await attachPandaRive(orbSlot, { stageContainer: orbMedia, fallbackSize: 140, listenGlobalBus: false });
+      } catch (err) {
+        console.warn('[Core] Rive failed, back to rig:', err);
+      }
+    }
+    const rigMod = ctrl ? null : await import('./shared/panda-rig.js');
+    const assets = await rigMod?.loadRigAssets();
     // Guard against fast navigation off s-intel or re-mount during async asset load (<= 1 WebGL ctx).
     const intelEl = document.getElementById('s-intel');
     if (!isCoreMountCurrent(gen) || !orbMedia.isConnected || (intelEl && !intelEl.classList.contains('active'))) {
+      ctrl?.destroy();
       return;
     }
     const compactCanvas = /** @type {HTMLCanvasElement|null} */ (
       document.getElementById('intel-compact-canvas')
     );
-    const ctrl = rigMod.attachPandaRig(orbSlot, assets, {
+    ctrl?.setMirrorCanvas(compactCanvas);
+    ctrl ??= rigMod?.attachPandaRig(orbSlot, assets, {
       stageContainer: orbMedia,
       mirrorCanvas: compactCanvas,
       fallbackSize: 140,
