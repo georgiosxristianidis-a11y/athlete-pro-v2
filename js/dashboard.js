@@ -421,6 +421,7 @@ ${feedCta}
    * @param {HTMLElement} wrap
    */
   async function _hydrateMascot(wrap) {
+    if (flag('panda-rive') && (await import('./home-panda.js').then((m) => m.mountHomePanda(wrap)).catch(() => false))) return;
     const videoEl = wrap.querySelector('video');
     try {
       if (videoEl instanceof HTMLVideoElement) {

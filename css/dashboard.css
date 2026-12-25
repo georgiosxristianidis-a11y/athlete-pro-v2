@@ -361,6 +361,19 @@
     var(--elev-2);
 }
 
+.empty-dash-mascot {
+  position: relative;
+}
+.panda-rive-canvas,
+.panda-rive-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+  pointer-events: none;
+}
 .empty-dash-mascot video {
   width: 100%;
   height: 100%;

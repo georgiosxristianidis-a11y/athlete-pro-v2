@@ -175,6 +175,16 @@
   opacity: 0;
   transition: none;
 }
+.panda-rive-canvas,
+.panda-rive-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+  pointer-events: none;
+}
 /* ── PANDA 2.5D eye/eyelid/nose/whisker rig (flag 'panda-rig-fab') ── */
 .panda-rig-canvas {
   width: 100%;

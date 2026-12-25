@@ -131,6 +131,7 @@ describe('VARIANT_DEFAULTS и многовариантные флаги', () => 
       'video-linear',
       'video-moods',
       'video-atlas',
+      'rive',
     ]);
     assert.equal(variant('panda-renderer'), 'auto');
     assert.equal(isVariantOverridden('panda-renderer'), false);

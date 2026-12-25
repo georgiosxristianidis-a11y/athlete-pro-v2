@@ -443,7 +443,7 @@ export const Profile = (() => {
         .then((r) => r.active?.postMessage({ type: 'sw-cache-first', on: next }))
         .catch(() => {});
     }
-    if (name === 'panda-rig-fab') {
+    if (name === 'panda-rig-fab' || name === 'panda-rive') {
       haptic(10);
       await _rebuildFab();
     } else {

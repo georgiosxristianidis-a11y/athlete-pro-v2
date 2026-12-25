@@ -184,7 +184,7 @@ export const Claude = (() => {
     let screenId = document.querySelector('.screen.active')?.id || 's-home';
     const shouldHide = () => {
       screenId = document.querySelector('.screen.active')?.id || screenId;
-      const mascotAlive = !!document.querySelector('.empty-dash-mascot video');
+      const mascotAlive = !!document.querySelector('.empty-dash-mascot :is(video, .panda-rive-canvas)');
       return screenId === 's-intel' || screenId === 's-train' || (screenId === 's-home' && mascotAlive);
     };
     const initialHide = shouldHide();

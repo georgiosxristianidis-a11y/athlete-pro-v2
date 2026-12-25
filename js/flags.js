@@ -310,6 +310,8 @@ const DEFAULTS = {
   // При panda-renderer === 'auto' перекрывает видео-маскота; OFF — легаси побитно.
   // Default ON (P.A.N.D.A. Core AIR x2). Kill switch в Лаборатории: Flags.setFlag('panda-rig-fab', false)
   'panda-rig-fab': true,
+  // PANDA-RIVE: Rive-панда в FAB, P.A.N.D.A. Core и на пустом главном (js/shared/panda-rive.js).
+  'panda-rive': false,
   // PROF-S1: спокойные настройки (вариант A), язык и единицы листом выбора.
   'settings-calm': false,
   // OB-LANG-SEG (UX-2o, вариант A — решение Gio 15.12): переключатель языка в онбординге
@@ -411,6 +413,7 @@ export const LAB_FLAGS = Object.freeze([
   'stats-premium-header',
   'cal-sheet',
   'panda-rig-fab',
+  'panda-rive',
   'settings-calm',
   'ob-lang-seg',
   'gym-time',
@@ -434,7 +437,7 @@ export const VARIANT_DEFAULTS = Object.freeze({
   // 'auto' сохраняет прежнее поведение булевых флагов fab-video + panda-moods.
   'panda-renderer': Object.freeze({
     default: 'auto',
-    options: Object.freeze(['auto', 'svg', 'video-linear', 'video-moods', 'video-atlas']),
+    options: Object.freeze(['auto', 'svg', 'video-linear', 'video-moods', 'video-atlas', 'rive']),
   }),
 });
 
