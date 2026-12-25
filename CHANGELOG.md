@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### PANDA-RIVE: Rive-панда за флагом `panda-rive` (1.27.305, дефолт OFF)
+
+- С флагом ON панду рисует Rive: кнопка, P.A.N.D.A. Core с зеркалом в шапке и пустой главный экран вместо видео. Сбой загрузки возвращает прежний вид: риг, затем SVG; на главном видео.
+- Рантайм `@rive-app/canvas` 2.61.0 лежит в `assets/panda-rive/`, грузится лениво и вне прекеша, внешних запросов нет.
+- CSP: в `script-src` добавлен только `'wasm-unsafe-eval'` (решение Gio), JS eval закрыт.
+- Гарды: `test/panda-rive.test.js`, `test/e2e/panda-rive.spec.js`, точный список в `test/csp-single-source.test.js`.
+
 ### TAP-1: зоны касания на тренировке (1.27.304)
 
 - Галочка, «⋮», блины, ручка, «+ Кор», крестики и чипы RPE: зона касания увеличена невидимым слоем, рисунок тот же.
