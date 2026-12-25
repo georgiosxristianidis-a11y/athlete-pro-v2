@@ -25,39 +25,17 @@
 - Workspace 1774432. Только `--publish` (локальный файл), не `--publish=web` и не `rive push`.
 - PR; мёрж `gh pr merge --rebase --match-head-commit <полный SHA>` при 100% зелёных, без `--auto`.
 
-## Проект решения (третья сессия 25.12, код прочитан, НЕ написан)
+## Состояние 26.12: код написан, в браузере не запускался
 
-> Ветка `claude/panda-rive-3-7a9e9f` от `8d2b9ae5`. Сессия ушла в лимит 140k на чтении. Файлы целиком не перечитывать: всё нужное ниже, открывать только строки под правку. Ничего из этого раздела не запускалось.
+Ветка `claude/panda-rive-4` (ворктри `.claude/worktrees/panda-rive-4`), версия 1.27.305, PR нет.
 
-**Вендор.** `npm i -D -E @rive-app/canvas@2.61.0`, сверить `cmp` с `%TEMP%\rive-pkgs-devil\canvas\package`. `scripts/vendor-rive.mjs` + `npm run vendor:rive` кладёт в `assets/panda-rive/` три файла с версией в имени: `rive-2.61.0.js` (без строки `sourceMappingURL`), `rive-2.61.0.wasm`, `rive_fallback-2.61.0.wasm`. Не в `js/vendor`: wasm 2,4 МБ, гигиена пускает файлы больше 1 МБ только в `assets/`; ESLint `assets/**` игнорирует. Версия в имени: ETag в `/assets` считается по mtime и размеру. UMD, грузить тегом `<script>`, глобал `window.rive`. Файлов в git 643 из 700.
+Написано: вендор 2.61.0 (`npm run vendor:rive`), `js/shared/panda-rive.js`, ветка `'rive'` в `mascot-host.js`, `js/home-panda.js` (одна строка в `_hydrateMascot`, `dashboard.js` ровно 1303), Core в `intel.air-hero.js`, флаг OFF + Лаборатория на трёх языках, CSP `'wasm-unsafe-eval'`, исключение из прекеша, CSS в трёх файлах.
 
-**`js/shared/panda-rive.js`**, `export async function attachPandaRive(host, opts)`, `opts` как у `attachPandaRig` (`stageContainer`, `mirrorCanvas`, `fallbackSize`, `listenGlobalBus`, `startPaused`).
-- Отдаёт контроллер после `onLoad`; `onLoadError` или таймаут 15 с = reject, тогда вызывающий ставит старый рендер. Промис рантайма при ошибке сбросить.
-- Логику не писать заново: импорт из `panda-rig-physics.js` (`createRigPhysics`, `applyRigMood`, `stepRigPhysics`, `setRigHoverLook`, `clearRigHoverLook`, `trigger*State`, `MOOD_EVENT`), `listenerGroup` из `./utils.js`. На `EventType.Advance`: шаг физики, `physics.gaze` в `lookX`, `physics.activeMood` в булевы VM (`squint` = `squint_watch`), копия кадра в `mirrorCanvas`. `trigger*` дополнительно дают короткий сдвиг `lookY`.
-- Пауза: `stopRendering()` / `startRendering()`. Перед стартом `r.lastRenderTime = 0`, иначе первый кадр получит всё время паузы одним шагом. Условие паузы как `isPaused` в `panda-rig.js:447` (`reduceMotion` = один кадр и стоп).
-- `ResizeObserver` зовёт `resizeDrawingSurfaceToCanvas(min(dpr, 2.5))`. `IntersectionObserver` при `!host.isConnected` зовёт destroy. `destroy()` = `r.cleanup()`, слушатели, наблюдатели, canvas, `.panda-rig-talk`; повторный вызов безопасен.
-- Методы: `set`, `setReduceMotion`, `pause`, `resume`, `isPaused`, `setHoverLook`, `clearHoverLook`, `triggerBlink`, `triggerSniff`, `triggerBreathPulse`, `setMirrorCanvas`, `setPointer`, `getState`, `canvas`, `lifeWarp`, `destroy`.
-- Пока грузится: `<img>` `assets/panda-rig/face-1x1-rest.webp`, canvas скрыт до `onLoad`.
-
-**Подключение.**
-- `js/shared/mascot-host.js`: `resolvePandaRenderer` понимает `'rive'`; при `auto` флаг `panda-rive` проверять раньше `panda-rig-fab` (`opts.pandaRive` для тестов). Ветка `'rive'` в `mountFabMascot` по образцу `rig-25d`; ошибка = повторный mount с `resolvePandaRenderer({ renderer: 'auto', pandaRive: false })`. `syncFabEngineVisual`: добавить `.panda-rive-canvas`.
-- `js/claude.view.js` `shouldHide`: `.empty-dash-mascot :is(video, .panda-rive-canvas)`.
-- `js/intel.air-hero.js:534`: при флаге сперва Rive, после `await` повторить проверку `isCoreMountCurrent` (устарело = destroy и return), при ошибке прежний `attachPandaRig`.
-- `js/dashboard.js` стоит на потолке гиганта (1302 из 1303): логику пустого экрана держать в новом модуле (`mountHomePanda(wrap)`), в `_hydrateMascot` одна строка. Модуль прячет видео и `.mascot-sound-btn`, при успехе убирает видео и шлёт `ap-mascot-video`, при ошибке возвращает как было. Экран прячется через opacity, поэтому пауза по `ap-nav-change` (не `s-home`).
-- `js/flags.js`: `panda-rive: false`, `LAB_FLAGS`, вариант `'rive'` в `VARIANT_DEFAULTS`. `js/profile.js:446`: `_rebuildFab()` и для `panda-rive`. `locale.lab.js`: `lab.panda-rive`, `lab.panda-rive_sub`, `lab.panda_renderer_rive` на трёх языках.
-- CSS `.panda-rive-canvas` в трёх файлах (`claude.css`, `dashboard.css`, `intel.css`): они грузятся лениво и порознь.
-- Обновить тест списка вариантов `test/flag-safety-harness.test.js:128`; CSP проверять в `test/csp-single-source.test.js`.
-
-**Проверить глазами:** в 64px морда мельче, чем у рига (артборд показывает уши и грудь), возможно нужен зум. Цикл Rive крутит кадры постоянно, расход батареи на телефоне не мерили.
-
-## Дальше
-
-1. Рантайм 2.61.0: `@rive-app/canvas` (~1,17 МБ gzip) или `webgl2`, меньший из работающих с Luau + ViewModel + Mesh. Вендорить по образцу `scripts/vendor-supabase.mjs`; задать `setWasmUrl` И `setWasmFallbackUrl`, иначе идёт на unpkg/jsdelivr. WebGL в headless: `--use-angle=swiftshader`. `rive --screenshot` на этом ноуте Mesh не рисует.
-2. `js/shared/panda-rive.js`: лениво, только DOM API, canvas `.panda-rive-canvas`, контракт `attachPandaRig` целиком.
-3. FAB, Core, онбординг, флаг, вариант `'rive'` в `panda-renderer`, `locale.lab.js` (EN/RU/EL), `js/profile.js`.
-4. CSP; `.riv`, `.wasm` и JS рантайма вон из прекеша (`PANDA_RIG_ASSET_RE` в `scripts/build-sw.mjs`), `npm run build:sw`; версия, CHANGELOG.
-5. Тесты: дефолт OFF, матрица `resolvePandaRenderer` прежняя, pause/resume/destroy, откат, онбординг OFF/ON. Playwright с ON: canvas не пустой, 0 ошибок консоли, 0 внешних запросов.
-6. Гейт: `build:sw`, `lint`, `npm test`, `test:e2e`, `security:check`; PR; `npm run premerge -- <PR>` = 0; кадры Gio: кнопка, Core, онбординг.
+Осталось:
+1. Прогон 26.12: `build:sw` прошёл, `lint` 0 ошибок (64 предупреждения), **`npm test` = exit 1, какие тесты красные, не разобрано** (лимит контекста). Первым делом перегнать `npm test` в файл и найти `not ok`/`✖`. Записи в CHANGELOG ещё нет.
+2. Тесты `test/panda-rive.test.js`: дефолт OFF; `RUNTIME_VERSION` = версии пакета и именам файлов; матрица `resolvePandaRenderer`; откат Rive -> риг -> SVG; pause/resume/destroy (`opts.loadRuntime` подменяет рантайм); `mountHomePanda` успех и откат (`attach` подменяется). CSP: ровно `'self' 'wasm-unsafe-eval'` в `test/csp-single-source.test.js`. Playwright с ON: canvas не пустой, 0 ошибок консоли, 0 внешних запросов.
+3. Глазами с ON: морда в 64px (нужен ли зум), знак `lookY`, базовое настроение `chew`, reduced-motion (`settle()`), зеркало 44px, два Rive сразу, уход с главного и возврат.
+4. Гейт целиком, PR, premerge, кадры Gio, мёрж.
 
 ## Карта кода
 
