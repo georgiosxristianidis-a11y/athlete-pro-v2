@@ -1,6 +1,6 @@
 ---
 name: agent-brief
-description: Шаблон брифа для агента-исполнителя (ЦЕЛЬ / ГДЕ СТОП / ФАЙЛЫ / ГЕЙТ / НЕ ТРОГАТЬ + старт-финиш ритуал). Использовать при постановке задачи субагенту или новой сессии.
+description: Шаблон брифа для агента-исполнителя (МОДЕЛЬ / ЦЕЛЬ / ГДЕ СТОП / ФАЙЛЫ / ГЕЙТ / НЕ ТРОГАТЬ + старт-финиш ритуал, маршрутизация моделей и цветовая семантика Mermaid-планов). Использовать при постановке задачи субагенту или новой сессии.
 ---
 
 # Ритуал агента (копировать в бриф, не пересказывать)
@@ -8,6 +8,7 @@ description: Шаблон брифа для агента-исполнителя 
 > Агент не помнит правил между сессиями — значит ритуал живёт в брифе, а не в надежде на память. Шаблон ниже вставляется в задачу целиком.
 
 ```text
+МОДЕЛЬ / TIER: <Opus 5.6 🟠 | Sonnet 5.6 🔵 | Helium 🟣 | Neon 🟢 | Carbon ⚫ | Flash 🩵>
 ЦЕЛЬ: <одна фраза, что должно работать после>
 ГДЕ СТОП: <признак готовности, проверяемый глазами или командой>
 ФАЙЛЫ: <globs, которые наряд открывает на запись; генерируемое сюда не пишут>
@@ -40,3 +41,26 @@ git switch --detach origin/main && git branch -D <ветка>
 - **Префикс ветки называет инструмент, и это гард, а не вкус** (AGENT-8). Имя ветки читают `npm run inventory`, гард дрейфа и человек в списке PR — до того, как кто-нибудь откроет коммиты. `scripts/check-branch-prefix.mjs` сверяет имя с трейлером `Co-Authored-By:` в pre-push и в CI; ветка `cursor/*` — блок (Cursor отключён, CURSOR-OFF). Владельца назначает ПЕРВЫЙ подписанный коммит, поэтому бамп версии от LEAD поверх готовой работы имя не меняет. Обход — `PREFIX_OK=1`.
 - **База уехала — не спорить и не угадывать, спросить гард:** `node scripts/check-branch-drift.mjs`. Зелено («твои файлы в main не менялись») = отставание неважно, пушь. Блок = он перечислит файлы и коммиты, которые их переписали.
 - **При блоке решает объём, а не принцип.** Конфликт мельче правки → `git rebase origin/main` и **перегнать гейт заново** (в main могли приехать новые тесты, старый зелёный не считается). Конфликт больше самой правки (кейс PP-6: 90 из 126 строк) → ветка от свежего `main` и переложить подход на актуальный файл. Идея переиспользуется, выбрасывается только приземление.
+
+## Маршрутизация по сложности и цветовая семантика планов
+
+Запрещено сжигать флагманские модели (`Opus 5.6` / `Carbon` / `Neon`) на рутине. Каждая кодовая карточка делегируется по уровню сложности и обязательно доводится до `worktree → гейт (exit 0) → commit → PR`:
+
+| Модель / Карточка | Роль и порог задачи | Цвет в плане | Mermaid `classDef` |
+|---|---|---|---|
+| **Opus 5.6** 🟠 | `Lead Claude` — архитектура, RLS/Auth, критичные ворота и инварианты | **Оранжевый** | `fill:#fff7ed,stroke:#ea580c,stroke-width:2px,color:#9a3412` |
+| **Sonnet 5.6** 🔵 | `Worker Claude` — рабочая карточка фич, UI и тестов по готовому контракту | **Синий** | `fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#1e40af` |
+| **Helium** 🟣 | `Mid-Tier Subagent` (`Antigravity`) — 2–3 файла, конфиги, SCA, тесты, smoke-workflows | **Фиолетовый** | `fill:#f5f3ff,stroke:#7c3aed,stroke-width:2px,color:#5b21b6` |
+| **Neon** 🟢 | `Flagship Critic / #devil` — независимый read-only аудит безопасности и диффа до PR | **Неоновый изумруд** | `fill:#ecfdf5,stroke:#10b981,stroke-width:2px,color:#065f46` |
+| **Carbon** ⚫ | `Lead Orchestrator` — тонкая оркестрация, `L0 gh api` governance, приёмка и merge PR | **Графитовый** | `fill:#f1f5f9,stroke:#334155,stroke-width:2px,color:#0f172a` |
+| **Hydrogen / Flash** 🩵 | `Fast Recon & Fan-Out` — read-only поиск/триаж веток и параллельная чистка доков | **Бирюзовый** | `fill:#ecfeff,stroke:#0891b2,stroke-dasharray:4 2,color:#155e75` |
+
+Готовый блок `classDef` для `mermaid`-диаграмм планов:
+```mermaid
+  classDef opus fill:#fff7ed,stroke:#ea580c,stroke-width:2px,color:#9a3412
+  classDef sonnet fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#1e40af
+  classDef helium fill:#f5f3ff,stroke:#7c3aed,stroke-width:2px,color:#5b21b6
+  classDef neon fill:#ecfdf5,stroke:#10b981,stroke-width:2px,color:#065f46
+  classDef carbon fill:#f1f5f9,stroke:#334155,stroke-width:2px,color:#0f172a
+  classDef flash fill:#ecfeff,stroke:#0891b2,stroke-dasharray:4 2,color:#155e75
+```
