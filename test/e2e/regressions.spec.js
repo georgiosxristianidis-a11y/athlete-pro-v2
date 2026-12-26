@@ -882,6 +882,9 @@ test.describe('LUMEN-3 — Core Biometrics 2.5D map default ON & kill switch', (
     await page.evaluate(() => {
       localStorage.setItem('ap-flag-muscle-lumen', '0');
     });
+    // WebKit: reload обрывает ленивый import() уходящей страницы, и его отказ приходит
+    // как pageerror уже после старта reload. Считаем ошибки только новой страницы.
+    page.once('framenavigated', () => { errors.length = 0; });
     await page.reload();
     await waitForBoot(page);
 
