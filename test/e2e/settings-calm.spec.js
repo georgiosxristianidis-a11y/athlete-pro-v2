@@ -19,7 +19,7 @@ async function waitForBoot(page) {
 
 async function openProfile(page, calm) {
   await page.addInitScript((on) => {
-    if (on) localStorage.setItem('ap-flag-settings-calm', '1');
+    localStorage.setItem('ap-flag-settings-calm', on ? '1' : '0');
   }, calm);
   await page.goto(BASE);
   await waitForBoot(page);

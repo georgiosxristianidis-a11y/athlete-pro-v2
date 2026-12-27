@@ -308,8 +308,8 @@ const DEFAULTS = {
   'stats-premium-header': false,
   // ANL-CAL-SHEET: календарь Stats свёрнут — иконка в шапке открывает сетку в нижнем
   // листе (js/analytics.calendar.js). OFF — карточка календаря на экране, как раньше.
-  // Default OFF до поля Gio. Kill switch: Flags.setFlag('cal-sheet', false)
-  'cal-sheet': false,
+  // ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('cal-sheet', false)
+  'cal-sheet': true,
   // PANDA-RIG-FAB: 2.5D-риг глаз, век, носа и усов в FAB (js/shared/panda-rig.js)
   // с idle-саккадами влево-вправо, морганием и WebGL-микродвижением (fallback Canvas 2D).
   // При panda-renderer === 'auto' перекрывает видео-маскота; OFF — легаси побитно.
@@ -318,47 +318,52 @@ const DEFAULTS = {
   // PANDA-RIVE: Rive-панда в FAB, P.A.N.D.A. Core и на пустом главном (js/shared/panda-rive.js).
   'panda-rive': false,
   // PROF-S1: спокойные настройки (вариант A), язык и единицы листом выбора.
-  'settings-calm': false,
+  // ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('settings-calm', false)
+  'settings-calm': true,
   // OB-LANG-SEG (UX-2o, вариант A — решение Gio 15.12): переключатель языка в онбординге
   // становится нейтральным сегментом, как период графика на Главной (.dash-vol-seg):
   // активная — стекло --c-chrome-t + hairline --c-border-h, без зелёного Push.
-  // OFF — прежние ячейки с зелёной заливкой. Kill switch: Flags.setFlag('ob-lang-seg', false)
-  'ob-lang-seg': false,
+  // OFF — прежние ячейки с зелёной заливкой.
+  // ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('ob-lang-seg', false)
+  'ob-lang-seg': true,
   // UX-2i (решение Gio 15.12: 1A 2A 3A): карточка «Время в зале» под «Прогрессом объёма» на Stats —
   // «за тренировку» и «в неделю», столбцы часов по корзинам окна; окно и сегмент общие со
   // `stats-range`. duration 0/не число и > 4 ч никуда не входят, счёт в подписи. Чип «Ср. время»
   // и Профиль не трогает. OFF — побитно прежний Stats. Default OFF до поля Gio.
   // Kill switch: Flags.setFlag('gym-time', false)
   'gym-time': false,
-  // UX-ISL-C: logo yields the center to the island (css/dynamic-island.css). OFF until Gio.
-  'header-island-safe': false,
+  // UX-ISL-C: logo yields the center to the island (css/dynamic-island.css).
+  // ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('header-island-safe', false)
+  'header-island-safe': true,
   // HINT-2 (решение Gio 16.12, по референсу трекеров): к имени на карточке тренировки —
   // «(снаряд[, способ])»: «Hammer Curl (Dumbbells)», «Молотковые сгибания (гантели)».
   // Только отображение, ex.name/история не трогаются; снаряд, уже видный в имени, не дублируется.
-  // Default OFF до поля Gio. Kill switch: Flags.setFlag('exercise-eq-name', false)
-  'exercise-eq-name': false,
+  // ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('exercise-eq-name', false)
+  'exercise-eq-name': true,
   // MUSCLE-BADGE (вариант A — решение Gio 16.12): бейдж мышцы на карточке тренировки —
   // локализованная мышца («Грудь», «Quads») в тоне PPL-семейства, пилюля как .ex-lbl-fam.
   // Неизвестная мышца бейджа не получает и без флага. OFF — прежний серый ключ заглавными.
-  // Default OFF до поля Gio. Kill switch: Flags.setFlag('muscle-badge-ds', false)
-  'muscle-badge-ds': false,
+  // ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('muscle-badge-ds', false)
+  'muscle-badge-ds': true,
   // ROOM-JOURNAL (вариант A — решение Gio 17.12): во вкладке «Профиль» Athlete Room строка
   // «Журнал тренировок» со счётчиком и датой последней записи; тап — экран s-journal.
   // Причина: home-feed-a прячет «Недавние → Все», журнал остался только за днём календаря.
-  // Легаси-входы не тронуты. Default OFF до поля Gio. Kill switch: Flags.setFlag('room-journal', false)
-  'room-journal': false,
+  // Легаси-входы не тронуты. ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('room-journal', false)
+  'room-journal': true,
   // PPL-CAPSULE (вариант A — решение Gio 17.12, по референсу Live Activity): гейдж PPL
   // на Главной и в Stats — толстые капсулы со скруглением и иконкой внутри; лидер в цвете
   // со свечением, остальные приглушены; разрыв лидера со вторым < 5 п.п. — «Баланс ровный»,
   // без приглушения. Легенда с % та же. OFF — прежний полудонат побитно.
-  // Default OFF до поля Gio. Kill switch: Flags.setFlag('ppl-capsule', false)
-  'ppl-capsule': false,
-  // CMD-PILL: композер и поиск упражнений пилюлей с ореолом. OFF до поля Gio.
-  'cmd-pill': false,
+  // ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('ppl-capsule', false)
+  'ppl-capsule': true,
+  // CMD-PILL: композер и поиск упражнений пилюлей с ореолом.
+  // ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('cmd-pill', false)
+  'cmd-pill': true,
   // Clean-UI: «Локальный разбор» при открытии — тумблер в Настройках (ИИ). Не лаб.
   'core-local-insights': false,
-  // Clean-UI: плашка локального режима — чип <details>. OFF до поля Gio.
-  'core-local-chip': false,
+  // Clean-UI: плашка локального режима — чип <details>.
+  // ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('core-local-chip', false)
+  'core-local-chip': true,
 };
 
 /** @param {string} name @returns {boolean} */

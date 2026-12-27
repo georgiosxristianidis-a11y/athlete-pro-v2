@@ -77,8 +77,8 @@ describe('HINT-2: флаг OFF — имя прежнее', () => {
     }
   });
 
-  test('флаг по умолчанию OFF, тумблер в Лаборатории, подписи на 3 языках', () => {
-    assert.equal(flag('exercise-eq-name'), false);
+  test('флаг по умолчанию ON, тумблер в Лаборатории, подписи на 3 языках', () => {
+    assert.equal(flag('exercise-eq-name'), true);
     assert.ok(LAB_FLAGS.includes('exercise-eq-name'));
     const lab = read('js/locale.lab.js');
     assert.equal(lab.match(/'lab\.exercise-eq-name':/g)?.length, 3);

@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Флаги, пачка A: десять «только вид» включены по умолчанию (1.27.309)
+
+- ON: `ppl-capsule`, `muscle-badge-ds`, `exercise-eq-name`, `ob-lang-seg`, `cmd-pill`, `header-island-safe`, `room-journal`, `settings-calm`, `core-local-chip`, `cal-sheet`. Цифры и записи не меняются.
+- Откат любого: тумблер в Лаборатории или `Flags.setFlag('<имя>', false)`. Явно выставленное раньше значение сохраняется.
+- Греческие подписи `exercise-eq-name` и `muscle-badge-ds` не вычитаны.
+
 ### `/coach` не отдаёт клиенту сырой текст ошибки провайдера
 
 - Оба пути (JSON до первого байта и SSE-кадр) идут через `publicError()` в `lib/errors.js`: статус и «API key» остаются, сырой текст только в логе. Версия не меняется.
