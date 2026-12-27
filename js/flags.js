@@ -335,6 +335,11 @@ const DEFAULTS = {
   // UX-ISL-C: logo yields the center to the island (css/dynamic-island.css).
   // ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('header-island-safe', false)
   'header-island-safe': true,
+  // ISL-CARD-B (решение Gio 21.12, вариант B по мокапу): раскрытый остров без дорожки из 4 точек,
+  // чёрная компактная карточка с обводкой цвета тренировки: имя и «далее». Переход к блоку тапом
+  // по точке пропадает. Свёрнутая пилюля не меняется. Default OFF до поля Gio.
+  // Kill switch: Flags.setFlag('island-card-b', false)
+  'island-card-b': false,
   // HINT-2 (решение Gio 16.12, по референсу трекеров): к имени на карточке тренировки —
   // «(снаряд[, способ])»: «Hammer Curl (Dumbbells)», «Молотковые сгибания (гантели)».
   // Только отображение, ex.name/история не трогаются; снаряд, уже видный в имени, не дублируется.
@@ -430,6 +435,7 @@ export const LAB_FLAGS = Object.freeze([
   'ob-lang-seg',
   'gym-time',
   'header-island-safe',
+  'island-card-b',
   'exercise-eq-name',
   'muscle-badge-ds',
   'room-journal',
