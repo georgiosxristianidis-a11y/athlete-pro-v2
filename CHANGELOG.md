@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Настройки: шапка строки «Тема» снова в общей левой колонке (1.27.310)
+
+- Иконка и подпись уезжали в центр: `.pref-row-icon` перебивал выравнивание `.pref-col`.
+
 ### Флаги, пачка A: десять «только вид» включены по умолчанию (1.27.309)
 
 - ON: `ppl-capsule`, `muscle-badge-ds`, `exercise-eq-name`, `ob-lang-seg`, `cmd-pill`, `header-island-safe`, `room-journal`, `settings-calm`, `core-local-chip`, `cal-sheet`. Цифры и записи не меняются.
