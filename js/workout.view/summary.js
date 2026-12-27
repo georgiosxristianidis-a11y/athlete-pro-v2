@@ -42,6 +42,7 @@ import { blockTicks } from '../shared/block-ticks.js';
 import { t } from '../locale.store.js';
 import { flag } from '../flags.js';
 import { emitMood, ledgerVerdictKey } from '../shared/panda-mood.js';
+import { duelMarkup, wireDuel } from './ledger-duel.js';
 
 /* ── PPL colour map (semantic, not decorative) ─────────── */
 const PPL_COLOR = {
@@ -175,6 +176,7 @@ function _ledgerSection(data) {
   if (n <= 0) return '';
 
   const verdict = t(ledgerVerdictKey((data.prs || []).length));
+  if (flag('summ-ledger-duel')) return duelMarkup(n, verdict);
 
   // Лесенка живёт на СТРОКАХ, не на карточке: счёт заполняется на глазах, а
   // рамка стоит с первого кадра. Класс .stagger-item здесь был бы вторым
@@ -321,7 +323,9 @@ export function renderSummaryModal(data, onSave) {
       </div>
     </div>`;
 
+  const stopDuel = wireDuel(overlay, (data.prs || []).length > 0);
   const leave = () => {
+    setTimeout(stopDuel, 300);
     overlay.classList.add('animate-out');
     overlay.style.pointerEvents = 'none';
   };
