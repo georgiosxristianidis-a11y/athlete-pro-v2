@@ -906,9 +906,13 @@
 #an-legacy-chips[hidden] {
   display: none;
 }
+/* Верх героя заходит под статус-бар (margin) и держит воздух под PPL-свечение
+   (padding = обычный отступ + компенсация margin + sp-4). По бокам — во всю
+   ширину экрана, иначе overflow режет свечение прямоугольником. */
 .an-hero {
   position: relative;
-  padding: var(--sp-2) 0 var(--sp-1);
+  margin: calc(var(--sp-4) * -1) calc(var(--side-padding) * -1) 0;
+  padding: calc(var(--sp-2) + var(--sp-4) + var(--sp-4)) var(--side-padding) var(--sp-1);
   overflow: hidden;
 }
 .an-hero button:focus:not(:focus-visible) {
@@ -916,7 +920,7 @@
 }
 .an-hero-ambient {
   position: absolute;
-  top: calc(var(--sp-6) * -1);
+  top: 0;
   left: 0;
   right: 0;
   height: 220px;
