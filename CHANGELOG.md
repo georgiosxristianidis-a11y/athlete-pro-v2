@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### `/coach` не отдаёт клиенту сырой текст ошибки провайдера
+
+- Оба пути (JSON до первого байта и SSE-кадр) идут через `publicError()` в `lib/errors.js`: статус и «API key» остаются, сырой текст только в логе. Версия не меняется.
+
 ### REST-FULL: отсчёт отдыха на весь экран (1.27.308)
 
 - Флаги `rest-fullscreen` и `rest-fullscreen-auto` (OFF, Лаборатория): тап по острову в отдыхе открывает экран с кольцом и цифрой 72px, после нуля — перебор «+0:12».

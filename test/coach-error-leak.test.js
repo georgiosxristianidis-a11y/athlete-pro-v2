@@ -87,6 +87,16 @@ describe('/coach не отдаёт клиенту сырой текст пров
     assert.match(JSON.parse(body).error, /API key/i);
   });
 
+  it('ошибка с expose (тело больше лимита) доходит как есть', async () => {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pad: 'x'.repeat(200_000) }),
+    });
+    assert.equal(res.status, 413);
+    assert.equal((await res.json()).error, 'request entity too large');
+  });
+
   it('наш таймаут доходит как есть', async () => {
     const { status, body } = await ask(async () => {
       const err = new Error('AI stream timed out after 120s');
