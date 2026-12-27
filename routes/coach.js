@@ -3,7 +3,7 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { AIOrchestrator } from '../lib/aiOrchestrator.js';
 import { logInfo, logWarn } from '../lib/logger.js';
-import { asyncHandler } from '../lib/errors.js';
+import { asyncHandler, publicError } from '../lib/errors.js';
 import { stripSecrets } from '../js/shared/sync-secrets.js';
 import { DEFAULT_AI_ENGINE, keyLooksValid } from '../js/shared/ai-engine.js';
 import { SNAPSHOT_VERSION, DOORS, LIMITS, CAPS } from '../js/shared/coach-snapshot.js';
@@ -241,7 +241,7 @@ router.post('/', coachLimiter, asyncHandler(async (req, res) => {
       // Emit a structured SSE error frame the client can render instead of a silent drop.
       logWarn(req, 'coach_stream_failed', err.message, { code: err.code });
       if (canWrite()) {
-        res.write(`data: ${JSON.stringify({ error: err.message || 'AI stream failed', code: err.code || 'STREAM_ERROR' })}\n\n`);
+        res.write(`data: ${JSON.stringify({ error: publicError(err), code: err.code || 'STREAM_ERROR' })}\n\n`);
       }
     } else {
       // Failed before the first byte (e.g. missing API key): drop the staged stream
