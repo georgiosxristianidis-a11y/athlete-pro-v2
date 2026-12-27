@@ -206,6 +206,13 @@
   --c-border: rgba(255, 255, 255, 0.06);
   --c-border-h: rgba(255, 255, 255, 0.12);
   --c-black: #000; /* OLED-true black — Dynamic Island only */
+  /* Сцена панды: фон стиллов, тёмная в обеих темах — поэтому чернила свои. */
+  --c-stage: #141414;
+  --c-stage-ink: #fff;
+  --c-stage-ink-3: #8e8e97;
+  --c-stage-line: rgba(255, 255, 255, 0.08);
+  --c-stage-line-h: rgba(255, 255, 255, 0.12);
+  --c-stage-fill: #00e676;
 
   /* ════════════════════════════════════════════════════════
      ELITE PALETTE — two-tier system (calibrated for OLED/HDR).
