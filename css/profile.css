@@ -500,6 +500,10 @@ button.pref-row-icon:active,
   gap: var(--sp-2);
   padding: var(--sp-1-5) var(--sp-2);
 }
+/* .pref-row-icon ниже по файлу и перебивал align-items у .pref-col. */
+.pref-row-icon.pref-col {
+  align-items: stretch;
+}
 .pref-icon-box {
   width: 36px;
   height: 36px;
