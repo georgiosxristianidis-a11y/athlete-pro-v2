@@ -907,12 +907,13 @@
   display: none;
 }
 /* Верх героя заходит под статус-бар (margin) и держит воздух под PPL-свечение
-   (padding = обычный отступ + компенсация margin + sp-4). По бокам — во всю
-   ширину экрана, иначе overflow режет свечение прямоугольником. */
+   (padding = компенсация margin + sp-4). По бокам — во всю ширину экрана, иначе
+   overflow режет свечение прямоугольником. Ниже ритм: 32 после заголовка,
+   дальше по 24 между блоками. */
 .an-hero {
   position: relative;
   margin: calc(var(--sp-4) * -1) calc(var(--side-padding) * -1) 0;
-  padding: calc(var(--sp-2) + var(--sp-4) + var(--sp-4)) var(--side-padding) var(--sp-1);
+  padding: calc(var(--sp-4) + var(--sp-4)) var(--side-padding) var(--sp-1);
   overflow: hidden;
 }
 .an-hero button:focus:not(:focus-visible) {
@@ -1022,7 +1023,7 @@
 
 .an-hero-kpi {
   position: relative;
-  margin-top: var(--sp-3);
+  margin-top: var(--sp-4);
 }
 .an-hero-kpi-head {
   display: flex;
@@ -1104,7 +1105,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   padding: var(--sp-0-5);
-  margin-top: var(--sp-2);
+  margin-top: var(--sp-3);
   border-radius: var(--r-pill);
   background: var(--c-bg-2);
   border: 1px solid var(--c-border);
@@ -1197,7 +1198,7 @@
 }
 
 .an-hero-lifts {
-  margin-top: var(--sp-2);
+  margin-top: var(--sp-3);
   padding: var(--sp-2);
 }
 .an-hero-lifts-head {
