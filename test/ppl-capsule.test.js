@@ -48,8 +48,8 @@ describe('PPL-CAPSULE: длины сегментов', () => {
 
 describe('PPL-CAPSULE: флаг', () => {
   const flags = readFileSync(new URL('../js/flags.js', import.meta.url), 'utf8');
-  test('дефолт OFF и тумблер в Лаборатории', () => {
-    assert.match(flags, /'ppl-capsule': false,/);
+  test('дефолт ON и тумблер в Лаборатории', () => {
+    assert.match(flags, /'ppl-capsule': true,/);
     assert.match(flags, /LAB_FLAGS[\s\S]*'ppl-capsule',/);
   });
   test('легаси-путь цел: OFF рендерит прежний полудонат', () => {

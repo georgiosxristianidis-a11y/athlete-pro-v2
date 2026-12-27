@@ -13,8 +13,8 @@ const dock = read('js/intel.dock.js');
 const lab = read('js/locale.lab.js');
 const css = read('css/intel.css');
 
-test('cmd-pill: флаг OFF по умолчанию и стоит в LAB_FLAGS', () => {
-  assert.match(flags, /'cmd-pill':\s*false,/);
+test('cmd-pill: флаг ON по умолчанию и стоит в LAB_FLAGS', () => {
+  assert.match(flags, /'cmd-pill':\s*true,/);
   const labList = flags.slice(flags.indexOf('export const LAB_FLAGS'));
   assert.match(labList.slice(0, labList.indexOf(']);')), /'cmd-pill',/);
 });
@@ -49,8 +49,8 @@ test('core-local-insights: флаг OFF, не лаб, разбор при отк
   assert.match(settings, /import \{[^}]*\bsetLabFlag\b[^}]*\} from '\.\.\/flags\.js'/);
 });
 
-test('core-local-chip: флаг OFF, в LAB_FLAGS, подписи на en/ru/el', () => {
-  assert.match(flags, /'core-local-chip':\s*false,/);
+test('core-local-chip: флаг ON, в LAB_FLAGS, подписи на en/ru/el', () => {
+  assert.match(flags, /'core-local-chip':\s*true,/);
   const labList = flags.slice(flags.indexOf('export const LAB_FLAGS'));
   assert.match(labList.slice(0, labList.indexOf(']);')), /'core-local-chip',/);
   assert.equal(lab.match(/'lab\.core-local-chip':/g)?.length, 3);

@@ -12,8 +12,8 @@ const flags = read('js/flags.js');
 const onboarding = read('js/onboarding.js');
 const lab = read('js/locale.lab.js');
 
-test('ob-lang-seg: флаг OFF по умолчанию и стоит в LAB_FLAGS', () => {
-  assert.match(flags, /'ob-lang-seg':\s*false,/);
+test('ob-lang-seg: флаг ON по умолчанию и стоит в LAB_FLAGS', () => {
+  assert.match(flags, /'ob-lang-seg':\s*true,/);
   const labList = flags.slice(flags.indexOf('export const LAB_FLAGS'));
   assert.match(labList.slice(0, labList.indexOf(']);')), /'ob-lang-seg',/);
 });
