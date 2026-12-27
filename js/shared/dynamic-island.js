@@ -354,6 +354,7 @@ export const DynamicIsland = (() => {
     const prof = activeProfile();
     _island.classList.toggle('profile-minimal', prof === 'minimal');
     _island.classList.toggle('profile-apple', prof !== 'minimal');
+    _island.classList.toggle('card-b', flag('island-card-b'));
 
     // IDLE MODE: If no workout, act as the ONLINE button
     if (!State.plan || !State.plan.length) {
@@ -546,7 +547,16 @@ export const DynamicIsland = (() => {
     const exTotal = currentEx ? currentEx.sets.length : 0;
     const setsLabel = exTotal ? `${exDone}/${exTotal}` : '';
 
-    if (_sublabelEl && _restNextEl) {
+    if (_island.classList.contains('card-b')) {
+      // Карточка B и в отдых показывает то же, что вне его: текущее имя и следующее за ним.
+      // update() во время отдыха не рендерит, поэтому считаем здесь заново.
+      const nextEx = State.plan[activeIdx + 1];
+      if (_nameEl) _nameEl.textContent = islandLabel(currentEx);
+      if (_sublabelEl) {
+        _sublabelEl.textContent =
+          _sayText || (nextEx ? t('island.next', { name: islandLabel(nextEx) }) : t('island.complete'));
+      }
+    } else if (_sublabelEl && _restNextEl) {
       _sublabelEl.textContent = _restNextEl.textContent || '';
     }
     if (_setsEl) {
