@@ -107,11 +107,9 @@ export const Claude = (() => {
     return { engine, state, glow: fabGlowClass(state, engine) };
   }
 
-  function _applyFabVisual({ engine, state, glow }) {
+  function _applyFabVisual({ engine, glow }) {
     const fab = document.getElementById('claude-fab');
-    const dot = fab?.querySelector('.ai-indicator');
-    if (!fab || !dot) return;
-    dot.className = `ai-indicator ${state}`;
+    if (!fab) return;
     fab.classList.toggle('gemini-mode', engine === 'gemini');
     fab.classList.remove('ai-glow-error', 'ai-glow-selection', 'ai-glow-gemini');
     if (glow) fab.classList.add(glow);
@@ -144,7 +142,7 @@ export const Claude = (() => {
       return;
     }
 
-    const { engine, state, glow: glowClass } = await _fabVisual();
+    const { engine, glow: glowClass } = await _fabVisual();
     if (document.getElementById('claude-fab-container')) {
       await patchFabKeyState();
       return;
@@ -168,9 +166,6 @@ export const Claude = (() => {
         </div>
         ${videoMode ? `<button type="button" class="fab-sound-btn" data-action="claude:toggleSound" title="${esc(t('dash.sound'))}" aria-label="${esc(t('dash.sound'))}" aria-pressed="false" style="top:-10px; left:-10px">${ICON_SND_OFF}</button>` : ''}
         <button id="claude-fab" class="claude-fab ${isGemini ? 'gemini-mode' : ''} ${glowClass} ${videoMode ? 'video-mode' : ''}" aria-label="${esc(t('dash.open_coach'))}" style="margin:0">
-          <div class="ai-status-wrap">
-            <span class="ai-indicator ${state}"></span>
-          </div>
           <div class="fab-content">
           </div>
         </button>
