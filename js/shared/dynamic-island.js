@@ -355,6 +355,7 @@ export const DynamicIsland = (() => {
     _island.classList.toggle('profile-minimal', prof === 'minimal');
     _island.classList.toggle('profile-apple', prof !== 'minimal');
     _island.classList.toggle('card-b', flag('island-card-b'));
+    _island.classList.toggle('slot-a', flag('island-slot-a'));
 
     // IDLE MODE: If no workout, act as the ONLINE button
     if (!State.plan || !State.plan.length) {
@@ -490,7 +491,7 @@ export const DynamicIsland = (() => {
         // (abbreviated — field feedback 2026-07-31: chamber phase alone
         // wasn't actionable, "what am I doing right now" is). Sets badge
         // mirrors the dot on the opposite side of the strip.
-        _minLabelEl.textContent = islandLabel(currentEx, { compact: true });
+        _minLabelEl.textContent = islandLabel(currentEx, { compact: !flag('island-slot-a') });
         if (_minSetsEl) {
           _minSetsEl.textContent = setsLabel;
           _minSetsEl.style.color = _getSetsColor(exDone, exTotal);

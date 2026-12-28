@@ -348,6 +348,10 @@ const DEFAULTS = {
   // по точке пропадает. Свёрнутая пилюля не меняется. Default OFF до поля Gio.
   // Kill switch: Flags.setFlag('island-card-b', false)
   'island-card-b': false,
+  // ISL-SLOT-A (выбор Gio 28.12, вариант A по мокапу): на тренировке от логотипа только значок,
+  // капсула minimal стоит левее (между значком и замком), имя упражнения полностью, счётчик
+  // подходов только в раскрытом. Default OFF до поля Gio. Kill switch: Flags.setFlag('island-slot-a', false)
+  'island-slot-a': false,
   // HINT-2 (решение Gio 16.12, по референсу трекеров): к имени на карточке тренировки —
   // «(снаряд[, способ])»: «Hammer Curl (Dumbbells)», «Молотковые сгибания (гантели)».
   // Только отображение, ex.name/история не трогаются; снаряд, уже видный в имени, не дублируется.
@@ -445,6 +449,7 @@ export const LAB_FLAGS = Object.freeze([
   'gym-time',
   'header-island-safe',
   'island-card-b',
+  'island-slot-a',
   'exercise-eq-name',
   'muscle-badge-ds',
   'room-journal',

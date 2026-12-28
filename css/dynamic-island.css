@@ -888,3 +888,37 @@
   font-size: var(--fs-1);
   color: var(--c-text-2);
 }
+
+/* ── ISL-SLOT-A (флаг island-slot-a, только профиль minimal) ──
+   На тренировке от логотипа остаётся значок, свёрнутая капсула стоит в слоте
+   между значком и замком: поля 60/132 дают центр на 36px левее центра экрана.
+   Имя целиком, длинное — в две строки. Счётчик подходов — только в раскрытом. */
+#status-bar:has(.island.slot-a.profile-minimal:not(.mode-idle)) .status-logo-text { display: none; }
+#status-island-container:has(> .island.slot-a.profile-minimal:not(.mode-idle):not(.expanded):not(.timer-mode):not(.finish-mode)) {
+  padding: 0 132px 0 60px;
+}
+.island.slot-a.profile-minimal:not(.mode-idle):not(.expanded):not(.timer-mode):not(.finish-mode) {
+  height: auto;
+  min-height: 40px;
+  max-width: 100%;
+}
+/* Полоса в потоке — капсула берёт ширину по имени, а не держит min-width. */
+.island.slot-a.profile-minimal:not(.mode-idle):not(.expanded):not(.timer-mode):not(.finish-mode) .island-minimal-compact {
+  position: relative;
+  padding: var(--sp-0-5) 14px var(--sp-0-5) 26px;
+  min-height: 38px;
+}
+.island.slot-a.profile-minimal:not(.mode-idle):not(.expanded):not(.timer-mode) .island-dot { left: 14px; }
+.island.slot-a .island-min-track { gap: 1px; }
+.island.slot-a .island-min-label {
+  font-size: var(--fs-2);
+  color: var(--c-text-1);
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.island.slot-a .island-min-sets { display: none; }
+.island.slot-a.profile-minimal.expanded .island-sets-badge { display: inline-block; }
