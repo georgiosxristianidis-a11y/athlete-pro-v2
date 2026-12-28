@@ -51,7 +51,6 @@ export function openAllExercisesSheet(curves) {
   );
   const { close } = attachSheet(overlay, {
     id: 'all-exercises',
-    gestures: false,
     dismiss: () => dismissOverlay(overlay),
   });
   overlay.querySelector('[data-allex-close]')?.addEventListener('click', close);

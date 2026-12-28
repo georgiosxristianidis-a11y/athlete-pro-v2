@@ -217,7 +217,7 @@ export async function openHintSheet(ei) {
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-label', say(TEXT, 'title'));
   const overlay = node('div', 'modal-overlay animate-in hint-overlay', '', [sheet]);
-  attachSheet(overlay, { id: 'exercise-hint', gestures: false });
+  attachSheet(overlay, { id: 'exercise-hint' });
 
   // LUMEN-1 (flag 'muscle-lumen', default OFF): progressive WebGL2 enhancement with silent SVG fallback
   if (flag('muscle-lumen')) {
@@ -236,6 +236,7 @@ export async function openHintSheet(ei) {
           weights,
           view: preferredView,
           tone: tone(h.cat),
+          silhouette: false, // 2.5D по умолчанию (правка Gio 28.12); выбор тумблером запоминается
           lang: /** @type {'ru'|'en'|'el'} */ (getLang()),
           onFallback: restoreSvg,
         });
