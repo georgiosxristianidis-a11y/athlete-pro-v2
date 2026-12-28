@@ -2341,14 +2341,6 @@ button:focus-visible {
   background-color: var(--c-text-3);
 }
 
-.ai-status-wrap {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  z-index: 502;
-  pointer-events: none;
-}
-
 .ai-glow-selection {
   box-shadow: 0 0 15px var(--c-accent) !important;
 }
