@@ -19,7 +19,7 @@ import { entryLabels } from '../shared/exercise-labels.js';
 
 /** @type {Record<string, [string, string, string]>} */
 const TIER = {
-  untrained: ['Новичок', 'Untrained', 'Αγύμναστος'],
+  untrained: ['Новичок', 'Untrained', 'Νέος'],
   novice: ['Начинающий', 'Novice', 'Αρχάριος'],
   intermediate: ['Средний', 'Intermediate', 'Μέτριος'],
   advanced: ['Продвинутый', 'Advanced', 'Προχωρημένος'],

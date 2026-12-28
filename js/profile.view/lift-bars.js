@@ -20,7 +20,7 @@ const TIER_RU = {
 };
 
 const TIER_EL = {
-  untrained: 'Αγύμναστος',
+  untrained: 'Νέος',
   novice: 'Αρχάριος',
   intermediate: 'Μέτριος',
   advanced: 'Προχωρημένος',
