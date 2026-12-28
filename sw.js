@@ -5,7 +5,7 @@
    by short-circuiting all /api/* requests with 503.
 ════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'athlete-pro-v121-19feb9d9';
+const CACHE_NAME = 'athlete-pro-v121-8686a6c9';
 
 /* ── Two-phase precache (card PRECACHE-1) ──
    ASSETS — бут-замыкание: то, что index.html просит сам на холодном старте
@@ -129,6 +129,8 @@ const ASSETS_WARM = [
   '/js/profile.view/hexagon-radar.js',
   '/js/profile.view/lift-bars.js',
   '/js/profile.view/passport-hero.js',
+  '/js/profile.view/passport-v2.calc.js',
+  '/js/profile.view/passport-v2.js',
   '/js/profile.view/radar-axis-card.js',
   '/js/profile.view/settings.js',
   '/js/profile.view.js',
@@ -190,6 +192,7 @@ const ASSETS_WARM = [
   '/js/shared/sync-dot.js',
   '/js/shared/sync-merge.js',
   '/js/shared/tap-gesture.js',
+  '/js/shared/trophy-svg.js',
   '/js/shared/txt-export.js',
   '/js/shared/workout-dedupe-key.js',
   '/js/stale-session.store.js',

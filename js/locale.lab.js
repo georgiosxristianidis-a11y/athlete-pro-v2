@@ -80,6 +80,8 @@ export const LAB_DICT = {
     'lab.cmd-pill_sub': 'Assistant and exercise search: black pill with a soft glow and an icon on the left; no square ring on focus',
     'lab.core-local-chip': 'Assistant: compact local-mode chip',
     'lab.core-local-chip_sub': 'The local-mode banner folds into a small chip; tap to expand it',
+    'lab.passport-v2': 'Profile: Athlete Passport v2',
+    'lab.passport-v2_sub': '2×2 KPI card with All/year periods, 4-segment bamboo streak stem and 3 inline-SVG mini-trophies',
   },
   ru: {
     'lab.rest-fullscreen': 'Пауза: отсчёт на весь экран',
@@ -147,6 +149,8 @@ export const LAB_DICT = {
     'lab.cmd-pill_sub': 'Ассистент и поиск упражнений: чёрная пилюля с мягким ореолом и иконкой слева; без квадратной рамки при фокусе',
     'lab.core-local-chip': 'Ассистент: компактный чип локального режима',
     'lab.core-local-chip_sub': 'Плашка локального режима сворачивается в маленький чип, раскрывается по тапу',
+    'lab.passport-v2': 'Профиль: Паспорт атлета v2',
+    'lab.passport-v2_sub': 'Карточка 2×2 KPI с периодами «Всё / год», стебель недельной серии и 3 мини-кубка вместо бенто',
   },
   el: {
     'lab.rest-fullscreen': 'Διάλειμμα: μέτρηση σε πλήρη οθόνη',
@@ -214,6 +218,8 @@ export const LAB_DICT = {
     'lab.cmd-pill_sub': 'Βοηθός και αναζήτηση ασκήσεων: μαύρη κάψουλα με απαλή λάμψη και εικονίδιο αριστερά· χωρίς τετράγωνο πλαίσιο στην εστίαση',
     'lab.core-local-chip': 'Βοηθός: συμπαγές τσιπ τοπικής λειτουργίας',
     'lab.core-local-chip_sub': 'Η ένδειξη τοπικής λειτουργίας γίνεται μικρό τσιπ· πάτα για ανάπτυξη',
+    'lab.passport-v2': 'Προφίλ: Διαβατήριο αθλητή v2',
+    'lab.passport-v2_sub': 'Κάρτα 2×2 KPI με περιόδους Όλα/έτος, στέλεχος μπαμπού εβδομαδιαίου σερί και 3 μίνι κύπελλα',
   },
 };
 

@@ -381,6 +381,10 @@ const DEFAULTS = {
   // Clean-UI: плашка локального режима — чип <details>.
   // ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('core-local-chip', false)
   'core-local-chip': true,
+  // PASSPORT-V2 (PR-A): обновлённый Паспорт атлета 2×2 KPI с периодами «Всё ↔ год»,
+  // 4-линейным SVG-стеблем недельной серии и 3 inline-SVG мини-кубками без дубля bento.
+  // OFF по умолчанию до полевого чека.
+  'passport-v2': false,
 };
 
 /** @param {string} name @returns {boolean} */
@@ -458,6 +462,7 @@ export const LAB_FLAGS = Object.freeze([
   'core-local-chip',
   'backup-lock',
   'summ-ledger-duel',
+  'passport-v2',
 ]);
 
 /**

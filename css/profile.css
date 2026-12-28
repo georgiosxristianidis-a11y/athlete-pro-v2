@@ -1370,3 +1370,575 @@ button.pref-row-icon:active,
   content: ''; width: 6px; height: 12px; border: solid var(--c-text-1);
   border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
+
+/* ════════════════════════════════════════════════
+   PASSPORT-V2 (PR-A, флаг 'passport-v2' OFF)
+   Obsidian Tier-1 flat card (--c-bg-2 + hairline + --elev-2 в светлой теме),
+   концентрические радиусы R_outer = R_inner + padding, 0 backdrop-filter.
+   ════════════════════════════════════════════════ */
+.pp2-root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-top: var(--sp-2);
+}
+
+.pp2-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  border-radius: var(--r-xxl);
+  background: var(--c-bg-2);
+  border: 1px solid var(--c-border-h);
+  box-shadow: var(--elev-2);
+}
+
+.pp2-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.pp2-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+
+.pp2-head.ava-on .pp-avatar-v2.ava-ring {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: var(--ava-ring-w) solid transparent;
+  padding: var(--ava-gap);
+  background:
+    var(--ava-face) center / cover no-repeat content-box,
+    linear-gradient(var(--ava-gap-c, var(--c-bg-2)), var(--ava-gap-c, var(--c-bg-2))) padding-box,
+    var(--ava-ring-fill) border-box;
+  box-shadow: var(--elev-2);
+}
+
+.pp2-head.ava-on .pp-avatar-ring {
+  display: none;
+}
+
+.pp2-id {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.pp2-name {
+  font-family: var(--font-heading);
+  font-size: var(--fs-5);
+  font-weight: var(--fw-black);
+  color: var(--c-text-1);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pp2-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.pp2-pill-btn {
+  position: relative;
+  font-family: var(--font-main);
+  cursor: pointer;
+}
+
+.pp2-exp {
+  color: var(--c-text-3);
+}
+
+.pp2-hint-chip {
+  position: relative;
+  padding: var(--sp-0-5) var(--sp-1);
+  border-radius: var(--r-pill);
+  border: 1px dashed var(--c-border-h);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font-family: var(--font-main);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform var(--t-fast), background-color var(--t-fast);
+}
+
+.pp2-hint-chip::before {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+
+.pp2-hint-chip:active {
+  transform: scale(var(--press-scale));
+  background: var(--c-surface-h);
+}
+
+/* ── Переключатель периода (Всё ↔ 2026) на initSegPill ── */
+.pp2-scope-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1-5);
+}
+
+.pp2-scope-seg {
+  --seg-pill-inset: var(--sp-0-5);
+  display: inline-flex;
+  align-items: center;
+  padding: var(--sp-0-5);
+  border-radius: var(--r-m);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+}
+
+.pp2-scope-seg .seg-pill {
+  border-radius: var(--r-s);
+  background: var(--c-bg-3);
+  border: 1px solid var(--c-border-h);
+  box-shadow: var(--elev-1);
+}
+
+:root[data-theme='light'] .pp2-scope-seg .seg-pill {
+  background: var(--c-bg-2);
+}
+
+.pp2-scope-btn {
+  min-height: 44px;
+  min-width: 52px;
+  padding: 0 var(--sp-1-5);
+  border: none;
+  border-radius: var(--r-s);
+  background: transparent;
+  color: var(--c-text-3);
+  font-family: var(--font-main);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--t-fast), transform var(--t-fast);
+}
+
+.pp2-scope-btn.active {
+  color: var(--c-text-1);
+}
+
+.pp2-scope-btn:active {
+  transform: scale(var(--press-scale));
+}
+
+.pp2-pace {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-3);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── Сетка 2×2 KPI (R_inner = 24 - 16 = 8px = --r-sm) ── */
+.pp2-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-1);
+}
+
+.pp2-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--sp-0-5);
+  min-height: 76px;
+  padding: var(--sp-1-5) var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--t-fast), background-color var(--t-fast), border-color var(--t-fast);
+}
+
+.pp2-kpi:active {
+  transform: scale(var(--press-scale));
+  background: var(--c-surface-h);
+}
+
+.pp2-kpi--pr {
+  background: var(--c-accent-bg);
+  border-color: color-mix(in srgb, var(--c-accent) 18%, transparent);
+}
+
+.pp2-kpi-val {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-heading);
+  font-size: var(--fs-6);
+  font-weight: var(--fw-black);
+  color: var(--c-text-1);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pp2-kpi--pr .pp2-kpi-val {
+  color: var(--c-gold);
+}
+
+.pp2-kpi-unit {
+  margin-left: 2px;
+  font-family: var(--font-main);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-3);
+  letter-spacing: 0;
+}
+
+.pp2-kpi-lbl {
+  font-family: var(--font-main);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-black);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-text-3);
+}
+
+/* ── Строка коронного упражнения ── */
+.pp2-crown {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--sp-1) var(--sp-1-5);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text-1);
+  font-family: var(--font-main);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--t-fast), background-color var(--t-fast);
+}
+
+.pp2-crown[hidden] {
+  display: none;
+}
+
+.pp2-crown:active {
+  transform: scale(var(--press-scale));
+  background: var(--c-surface-h);
+}
+
+.pp2-crown-tag {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-black);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-text-3);
+  flex-shrink: 0;
+}
+
+.pp2-crown-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-2);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-1);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pp2-crown-val {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-black);
+  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.pp2-chev {
+  color: var(--c-text-3);
+  flex-shrink: 0;
+}
+
+/* ── Холодный старт («Чистый бланк паспорта», P1) ── */
+.pp2-blank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-2);
+  border-radius: var(--r-sm);
+  border: 1px dashed var(--c-border-h);
+  background: var(--c-surface);
+}
+
+.pp2-blank-seal {
+  color: var(--c-text-3);
+  opacity: 0.7;
+}
+
+.pp2-blank-title {
+  font-family: var(--font-heading);
+  font-size: var(--fs-4);
+  font-weight: var(--fw-black);
+  color: var(--c-text-1);
+  letter-spacing: -0.02em;
+}
+
+.pp2-blank-sub {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-md);
+  color: var(--c-text-3);
+  max-width: 260px;
+}
+
+.pp2-cta {
+  margin-top: var(--sp-1);
+  min-height: 44px;
+  padding: var(--sp-1-5) var(--sp-3);
+  border: 1px solid var(--c-border-h);
+  border-radius: var(--r-pill);
+  background: var(--c-surface-h);
+  color: var(--c-text-1);
+  font-family: var(--font-main);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-black);
+  cursor: pointer;
+  transition: transform var(--t-fast), background-color var(--t-fast);
+}
+
+.pp2-cta:active {
+  transform: scale(var(--press-scale));
+}
+
+/* ── Лента Кубков и Недельной серии (R_outer 22px - 12px = 10px --r-s) ── */
+.pp2-strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-1-5);
+  border-radius: var(--r-xl);
+  background: var(--c-bg-2);
+  border: 1px solid var(--c-border);
+  box-shadow: var(--elev-1);
+}
+
+.pp2-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1);
+}
+
+.pp2-strip-title {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-black);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-text-3);
+  padding-left: var(--sp-0-5);
+}
+
+.pp2-strip-body {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.pp2-streak-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 60px;
+  padding: var(--sp-1) var(--sp-1-5) var(--sp-1) var(--sp-1);
+  border-radius: var(--r-s);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--t-fast), background-color var(--t-fast);
+}
+
+.pp2-streak-chip:active {
+  transform: scale(var(--press-scale));
+  background: var(--c-surface-h);
+}
+
+.pp2-bam-svg {
+  flex-shrink: 0;
+}
+
+.pp2-bam-seg {
+  fill: var(--c-border-h);
+}
+
+.pp2-bam-seg.is-on {
+  fill: var(--c-accent);
+}
+
+.pp2-bam-seg.is-paused {
+  fill: var(--c-text-3);
+}
+
+.pp2-streak-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.05;
+}
+
+.pp2-streak-val {
+  font-family: var(--font-heading);
+  font-size: var(--fs-4);
+  font-weight: var(--fw-black);
+  color: var(--c-text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.pp2-streak-lbl {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.pp2-trophies {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-0-5);
+}
+
+.pp2-trophy-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 60px;
+  padding: var(--sp-0-5);
+  border: none;
+  border-radius: var(--r-s);
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--t-fast), background-color var(--t-fast);
+}
+
+.pp2-trophy-btn:active {
+  transform: scale(var(--press-scale));
+  background: var(--c-surface-h);
+}
+
+.pp2-trophy-ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+}
+
+.pp2-trophy-svg {
+  display: block;
+}
+
+.pp2-trophy-lbl {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-3);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pp2-vault-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0 var(--sp-1) 0 var(--sp-1-5);
+  border: none;
+  border-radius: var(--r-s);
+  background: transparent;
+  color: var(--c-text-2);
+  font-family: var(--font-main);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-black);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--t-fast), background-color var(--t-fast), color var(--t-fast);
+}
+
+.pp2-vault-btn:active {
+  transform: scale(var(--press-scale));
+  background: var(--c-surface-h);
+  color: var(--c-text-1);
+}
+
+.pp2-metrics {
+  cursor: pointer;
+  margin-bottom: var(--sp-2);
+  border: 1px solid var(--c-border);
+}
+
+.pp2-bmi {
+  color: var(--c-accent);
+}
+
+.pp2-bmi.is-warn {
+  color: var(--c-amber);
+}
+
+/* ── Обратный ход двунаправленного одометра (Всё → 2026) ──
+   Колонка вниз ставит хвост в ::after ниже целевой цифры и катится с -N*1em к 0.
+   Глобальный @media (prefers-reduced-motion: reduce) в base.css гасит длительность. */
+.dig-roll-col--down {
+  animation-name: dig-roll-down;
+}
+
+.dig-roll-col--down::before {
+  content: none;
+}
+
+.dig-roll-col--down::after {
+  content: attr(data-trail);
+  display: block;
+  white-space: pre;
+}
+
+@keyframes dig-roll-down {
+  from {
+    transform: translateY(calc(var(--roll-n, 1) * -1em));
+  }
+  to {
+    transform: translateY(0);
+  }
+}

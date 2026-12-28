@@ -67,6 +67,75 @@ export function chipValueHtml(prev, next, chip = 0) {
   return out;
 }
 
+/**
+ * Двунаправленный одометр для смены периода (Passport v2: «Всё ↔ 2026»).
+ * Крутятся только изменившиеся разряды при равной маске; направление задаётся
+ * сравнением строк (при равной маске оно совпадает с числовым).
+ * @param {string | null | undefined} prev
+ * @param {string | null | undefined} next
+ * @returns {{ dir: 'up' | 'down', indices: number[] } | null}
+ */
+export function rollDiffBi(prev, next) {
+  if (typeof prev !== 'string' || typeof next !== 'string') return null;
+  if (!/\d/.test(next) || maskOf(prev) !== maskOf(next)) return null;
+  if (next === prev) return null;
+  const dir = next > prev ? 'up' : 'down';
+  /** @type {number[]} */
+  const indices = [];
+  for (let i = 0; i < next.length; i++) {
+    if (next[i] !== prev[i] && next[i] >= '0' && next[i] <= '9') indices.push(i);
+  }
+  return indices.length ? { dir, indices } : null;
+}
+
+/**
+ * Обновляет числовой узел на месте без `innerHTML` (AUD-1 + закон Motion #6):
+ * при равной маске крутит изменившиеся разряды вверх или вниз; при смене маски
+ * просто ставит текст (хост остаётся живым в DOM).
+ * @param {HTMLElement | null | undefined} host
+ * @param {string | null | undefined} prev
+ * @param {string} next
+ * @param {number} [chip]
+ */
+export function applyBiRoll(host, prev, next, chip = 0) {
+  if (!host) return;
+  const diff = rollDiffBi(prev, next);
+  if (!diff || typeof prev !== 'string' || typeof document === 'undefined') {
+    host.textContent = next;
+    return;
+  }
+  /** @type {Array<Node>} */
+  const nodes = [];
+  let ord = 0;
+  for (let i = 0; i < next.length; i++) {
+    if (!diff.indices.includes(i)) {
+      nodes.push(document.createTextNode(next[i]));
+      continue;
+    }
+    const from = Number(prev[i]);
+    const to = Number(next[i]);
+    const steps = diff.dir === 'up' ? (to - from + 10) % 10 : (from - to + 10) % 10;
+    const trail =
+      diff.dir === 'up'
+        ? Array.from({ length: steps }, (_, k) => (from + k) % 10).join('\n')
+        : Array.from({ length: steps }, (_, k) => (to + k + 1) % 10).join('\n');
+
+    const wrap = document.createElement('span');
+    wrap.className = 'dig-roll';
+    const col = document.createElement('span');
+    col.className = diff.dir === 'down' ? 'dig-roll-col dig-roll-col--down' : 'dig-roll-col';
+    col.dataset.trail = trail;
+    col.style.setProperty('--roll-n', String(steps));
+    col.style.setProperty('--roll-i', String(ord));
+    col.style.setProperty('--roll-c', String(chip));
+    col.textContent = next[i];
+    wrap.append(col);
+    nodes.push(wrap);
+    ord++;
+  }
+  host.replaceChildren(...nodes);
+}
+
 /** @returns {{w: string, m: string, s: string} | null} */
 export function readSeen() {
   try {

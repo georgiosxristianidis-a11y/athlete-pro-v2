@@ -11,8 +11,9 @@ import { renderPassportHero } from './profile.view/passport-hero.js';
 import { renderBento }        from './profile.view/bento.js';
 import { renderHexagonRadar } from './profile.view/hexagon-radar.js';
 import { renderLiftBars }     from './profile.view/lift-bars.js';
+import { renderPassportV2, mountPassportV2 } from './profile.view/passport-v2.js';
 
-export { renderPassportHero, renderBento, renderHexagonRadar, renderLiftBars };
+export { renderPassportHero, renderBento, renderHexagonRadar, renderLiftBars, renderPassportV2 };
 
 /**
  * Render the full Passport UI into a container element.
@@ -46,10 +47,15 @@ export async function renderProfile(container, lang) {
   // цифры объясняет. Здесь остаётся радар: обзор, а не таблица. Тупика нет —
   // вход в детали держит пилюля скора (pp:openScore сразу открывает нужную
   // вкладку, см. profile.view/passport-hero.js).
+  const usePassportV2 = flag('passport-v2');
   container.innerHTML =
-    renderPassportHero(profile, metrics, oneRMs, resolvedLang) +
-    renderBento(workouts, resolvedLang) +
+    (usePassportV2
+      ? renderPassportV2(profile, metrics, oneRMs, workouts, resolvedLang)
+      : renderPassportHero(profile, metrics, oneRMs, resolvedLang) +
+        renderBento(workouts, resolvedLang)) +
     renderHexagonRadar(oneRMs, bw, profile.sex, age, workouts, resolvedLang);
+
+  if (usePassportV2) mountPassportV2(container);
 
   // Post-render: Apply AthleteRoom photo and colors
   _syncAvatar(container);

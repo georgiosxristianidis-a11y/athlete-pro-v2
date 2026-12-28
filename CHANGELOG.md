@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Паспорт атлета v2 за флагом `passport-v2`, System Unity и `trophy-svg.js` (1.27.321)
+
+- System Unity: исправлены 7 битых `font-family: var(--font)` в `css/athlete-room.css` на `--font-heading` и `--font-main`; добавлены токены `--tr-*` (Dark + Light) в `css/base.css`.
+- Добавлен единый `<3 КБ` inline-SVG модуль `js/shared/trophy-svg.js` (5 ступеней металлургии без PPL-цветов, `mini` с 3 гранёными ромбами и `hero` с 3 силуэтами лапы под офлайн-фолбэк).
+- Расширен `js/shared/digit-roll.js`: добавлены `rollDiffBi()` и DOM-хелпер `applyBiRoll()` для двунаправленной прокрутки чисел без `innerHTML`.
+- За флагом Лаборатории `passport-v2` (OFF) добавлен обновлённый Паспорт: 2×2 KPI с живым переключением периодов `Всё ↔ год`, холодный старт («Чистый бланк паспорта»), коронное упражнение, 4-линейный SVG-стебель недельной серии и 3 мини-кубка без дубля `renderBento`.
+
 ### «Мой профиль»: кнопка удаления фото (1.27.320)
 
 - Голый «×» под аватаром стал круглым бейджем в верхнем углу фото, зона касания 44px.

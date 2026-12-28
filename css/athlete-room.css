@@ -100,7 +100,7 @@
   line-height: 1;
   position: relative;
   z-index: 1;
-  font-family: var(--font);
+  font-family: var(--font-heading);
   pointer-events: none;
 }
 
@@ -222,7 +222,7 @@
   font-weight: var(--fw-black);
   color: var(--c-text-inverse);
   letter-spacing: -1px;
-  font-family: var(--font);
+  font-family: var(--font-heading);
   position: relative;
   z-index: 2;
   pointer-events: none;
@@ -370,7 +370,7 @@
   color: var(--c-text-1);
   font-size: var(--fs-3);
   font-weight: var(--fw-md);
-  font-family: var(--font);
+  font-family: var(--font-main);
   padding: 10px 14px;
   outline: none;
   transition: border-color 0.18s;
@@ -420,7 +420,7 @@
   font-size: var(--fs-3);
   font-weight: var(--fw-md);
   cursor: pointer;
-  font-family: var(--font);
+  font-family: var(--font-main);
   transition: opacity 0.15s;
   -webkit-tap-highlight-color: transparent;
 }
@@ -435,7 +435,7 @@
   font-size: var(--fs-3);
   font-weight: var(--fw-md);
   cursor: pointer;
-  font-family: var(--font);
+  font-family: var(--font-main);
   -webkit-tap-highlight-color: transparent;
 }
 .ar-btn-cancel:active { background: var(--c-border-h); }
@@ -563,7 +563,7 @@
 .ar-ach-icon {
   font-size: var(--fs-1);
   font-weight: var(--fw-black);
-  font-family: var(--font);
+  font-family: var(--font-heading);
   letter-spacing: 0.5px;
   color: var(--c-text-2);
   background: var(--c-surface-h);
@@ -748,7 +748,7 @@
   font-weight: var(--fw-md);
   color: var(--c-text-1);
   cursor: pointer;
-  font-family: var(--font);
+  font-family: var(--font-main);
   transition: background 0.18s, border-color 0.18s, color 0.18s, transform 0.1s;
   -webkit-tap-highlight-color: transparent;
 }

@@ -446,6 +446,9 @@ export const Profile = (() => {
     if (name === 'panda-rig-fab' || name === 'panda-rive') {
       haptic(10);
       await _rebuildFab();
+    } else if (name === 'passport-v2') {
+      haptic(10);
+      await _refreshPassport();
     } else {
       Toast.show(t('lab.restart'), 'success');
     }
@@ -487,6 +490,7 @@ export const Profile = (() => {
     for (const name of LAB_FLAGS) await _syncLabRow(name);
     for (const name of Object.keys(VARIANT_DEFAULTS)) await _syncLabVariant(name);
     await _rebuildFab();
+    await _refreshPassport();
     Toast.show(labT('lab.reset_done'), 'success');
     _refreshSettings();
   }
