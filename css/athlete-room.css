@@ -299,7 +299,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
-  padding: 24px 0 32px;
+  padding: 23px 0 30px;
 }
 .ar-stat {
   background: var(--c-surface);
@@ -1205,6 +1205,33 @@
   z-index: 3;
 }
 
+/* «Убрать фото»: пара к .ava-badge, угол напротив. Зона касания 44px через ::before. */
+.ar-remove-photo {
+  position: absolute;
+  top: -4px;
+  left: 50px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-bg-3);
+  border: 1px solid var(--c-border-h);
+  color: var(--c-text-2);
+  box-shadow: var(--elev-1);
+  cursor: pointer;
+  z-index: 4;
+}
+.ar-remove-photo::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+}
+.ar-remove-photo:active { transform: scale(var(--press-scale)); }
+
 /* Выбор цвета кольца: образец — само кольцо с пустым центром. */
 .ar-ring-swatch.ava-ring {
   width: 40px;
@@ -1230,7 +1257,7 @@
   align-items: center;
   gap: var(--sp-2);
   width: 100%;
-  margin: var(--sp-4) 0;
+  margin: calc(var(--sp-4) * 0.95) 0;
   padding: var(--sp-3) var(--sp-1);
   min-height: 48px;
   background: none;
