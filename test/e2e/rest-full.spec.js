@@ -1,21 +1,22 @@
 // @ts-check
-/** REST-FULL — полноэкранный отсчёт отдыха: вход, три способа свернуть, перебор, флаг OFF. */
+/** REST-FULL — полноэкранный отсчёт отдыха: вход, три способа свернуть, перебор, v1 и отдельный флаг v2. */
 import { test, expect } from '@playwright/test';
 const BASE = process.env.E2E_BASE || 'http://localhost:3000';
 test.use({ locale: 'ru-RU', viewport: { width: 360, height: 740 } });
 
 /** @param {import('@playwright/test').Page} page */
-async function rest(page, { secs = 60, on = true, auto = false, theme = 'dark' } = {}) {
+async function rest(page, { secs = 60, on = true, auto = false, v2 = false, theme = 'dark' } = {}) {
   const boot = () => page.waitForFunction(() => (document.getElementById('nav')?.offsetHeight || 0) > 0);
   await page.goto(BASE);
   await boot();
-  await page.evaluate(async ([s, f, a]) => {
+  await page.evaluate(async ([s, f, a, f2]) => {
     const { DB } = await import('/js/db.js');
     await DB.Settings.set('rest-duration', s);
     await DB.Settings.set('onboarding-complete', true);
     localStorage.setItem('ap-flag-rest-fullscreen', f ? '1' : '0');
     localStorage.setItem('ap-flag-rest-fullscreen-auto', a ? '1' : '0');
-  }, /** @type {const} */ ([secs, on, auto]));
+    localStorage.setItem('ap-flag-rest-fullscreen-v2', f2 ? '1' : '0');
+  }, /** @type {const} */ ([secs, on, auto, v2]));
   await page.reload();
   await boot();
   await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
@@ -31,7 +32,7 @@ async function rest(page, { secs = 60, on = true, auto = false, theme = 'dark' }
 const full = (/** @type {import('@playwright/test').Page} */ p) => p.locator('#rest-full');
 const tapIsland = (/** @type {import('@playwright/test').Page} */ p) => p.locator('#dynamic-island').click({ position: { x: 14, y: 14 } });
 
-test('тап открывает; кольцо, «назад» и свайп сворачивают, отдых идёт', async ({ page }) => {
+test('тап открывает; кольцо, «назад» и свайп сворачивают, отдых идёт (v2 OFF — легаси побитно)', async ({ page }) => {
   await rest(page);
   const ways = [
     () => page.locator('.rf-ring').click(),
@@ -46,6 +47,8 @@ test('тап открывает; кольцо, «назад» и свайп св
   for (const way of ways) {
     await tapIsland(page);
     await expect(full(page)).toHaveClass(/is-in/);
+    await expect(full(page)).not.toHaveClass(/rf-v2/);
+    await expect(page.locator('.rf-breath-btn')).toHaveCount(0);
     await expect(page.locator('.rf-set')).toContainText('2/');
     await way();
     await expect(full(page)).toHaveCount(0);
@@ -93,4 +96,41 @@ test('флаг OFF: тап раскрывает карточку, как ран�
   await tapIsland(page);
   await expect(page.locator('#dynamic-island')).toHaveClass(/expanded/);
   await expect(full(page)).toHaveCount(0);
+});
+
+test('REST-FULL v2 (флаг rest-fullscreen-v2 ON): FLIP от Острова, дыхание 4-2-6, +15 kick и fling', async ({ page }) => {
+  await rest(page, { v2: true });
+  await tapIsland(page);
+  await expect(full(page)).toHaveClass(/rf-v2/);
+  await expect(full(page)).toHaveClass(/is-in/);
+
+  // FLIP-вектор указывает вверх на Остров (отрицательный --rf-from-y)
+  const fromY = await full(page).evaluate((el) => parseFloat(el.style.getPropertyValue('--rf-from-y')));
+  expect(fromY).toBeLessThan(-100);
+
+  // Breath Pacer 4-2-6: включён по умолчанию, тумблер переключает и сохраняется
+  await expect(full(page)).toHaveAttribute('data-breath', 'on');
+  await expect(page.locator('.rf-breath-cue')).toContainText(/Вдох|Пауза|Выдох/);
+  await page.locator('.rf-breath-btn').click();
+  await expect(full(page)).toHaveAttribute('data-breath', 'off');
+  await expect(page.locator('.rf-breath-btn')).toHaveAttribute('aria-pressed', 'false');
+
+  // +15 запускает кинетический импульс кольца без закрытия экрана
+  await page.locator('.rf-plus').click();
+  await expect(page.locator('.rf-ring')).toHaveClass(/is-kick/);
+
+  // Быстрый короткий бросок вниз (45px < 80px за ~16ms → v > 0.5 px/ms) закрывает экран по velocity fling
+  await full(page).evaluate(async (el) => {
+    const fire = (type, clientY) =>
+      el.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX: 180, clientY, bubbles: true }));
+    fire('pointerdown', 300);
+    await new Promise((r) => setTimeout(r, 16));
+    fire('pointermove', 345);
+    fire('pointerup', 345);
+  });
+  await expect(full(page)).toHaveCount(0);
+
+  // Выбор дыхания переживает повторное открытие
+  await tapIsland(page);
+  await expect(full(page)).toHaveAttribute('data-breath', 'off');
 });

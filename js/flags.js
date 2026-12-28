@@ -185,6 +185,9 @@ const DEFAULTS = {
   'rest-fullscreen': false,
   // REST-FULL: экран открывается сам на старте отдыха, только вместе с rest-fullscreen. Default OFF.
   'rest-fullscreen-auto': false,
+  // REST-FULL v2: FLIP-морф из Острова, дыхание 4-2-6, velocity fling, +15 kick и колонка 412px.
+  // Только вместе с rest-fullscreen. Default OFF до поля Gio. Kill switch: Flags.setFlag('rest-fullscreen-v2', false)
+  'rest-fullscreen-v2': false,
   // «Счёт», вариант A: панда над счётом и деления бамбука (js/workout.view/ledger-duel.js).
   // Только вместе с panda-moods. Default OFF до поля Gio. Kill switch: Flags.setFlag('summ-ledger-duel', false)
   'summ-ledger-duel': false,
@@ -416,6 +419,7 @@ export const LAB_FLAGS = Object.freeze([
   'rest-skip-undo',
   'rest-fullscreen',
   'rest-fullscreen-auto',
+  'rest-fullscreen-v2',
   'gym-equipment',
   'exercise-registry',
   'history-records',
