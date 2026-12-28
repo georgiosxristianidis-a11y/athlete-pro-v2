@@ -185,6 +185,9 @@ const DEFAULTS = {
   'rest-fullscreen': false,
   // REST-FULL: экран открывается сам на старте отдыха, только вместе с rest-fullscreen. Default OFF.
   'rest-fullscreen-auto': false,
+  // «Счёт», вариант A: панда над счётом и деления бамбука (js/workout.view/ledger-duel.js).
+  // Только вместе с panda-moods. Default OFF до поля Gio. Kill switch: Flags.setFlag('summ-ledger-duel', false)
+  'summ-ledger-duel': false,
   // UX-1c (аудит 14.11, №3): вес, поставленный барабаном, протягивается вниз по подряд
   // идущим незакрытым подходам, которых рука не касалась (js/workout.view/weight-fill.js).
   // Default OFF до поля Gio. Kill switch: Flags.setFlag('weight-fill', false)
@@ -443,6 +446,7 @@ export const LAB_FLAGS = Object.freeze([
   'cmd-pill',
   'core-local-chip',
   'backup-lock',
+  'summ-ledger-duel',
 ]);
 
 /**
