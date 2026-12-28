@@ -12,7 +12,7 @@
    Лист со своим уходом (анимация, resolve диалога) передаёт `dismiss`; если
    закрывается сам, мимо close(), — снимает запись через `release()`.
 
-   UX-2f (флаг `sheet-gestures`, default OFF): свайп вниз за ручку и шапку
+   UX-2f (флаг `sheet-gestures`, default ON): свайп вниз за ручку и шапку
    (`.modal-handle`, `[data-sheet-drag]`) и тап по фону закрывают лист тем же
    close(), что и «назад», — одна запись history, один history.back().
    touch-action:none — только на зонах жеста: сам лист скроллер, и `none` на
@@ -189,7 +189,7 @@ function _initGestures(overlay, close) {
   }
 
   // Содержимое листа: touch-события, только от верха прокрутки и только вниз.
-  /** @type {{ x: number, y: number, claimed: boolean } | null} */
+  /** @type {{ x: number, y: number, t: number, claimed: boolean } | null} */
   let touch = null;
   sheet.addEventListener('touchstart', (e) => {
     // Второй палец: уже взятый жест отменяем, новый не начинаем.
@@ -198,7 +198,7 @@ function _initGestures(overlay, close) {
     const el = e.target;
     if (e.touches.length !== 1 || id !== -1 || !(el instanceof Element) || el.closest(NO_DRAG)) return;
     for (let n = el; n && n !== overlay; n = n.parentElement) if (n.scrollTop > 0) return;
-    touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, claimed: false };
+    touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp, claimed: false };
   }, { passive: true });
   sheet.addEventListener('touchmove', (e) => {
     if (!touch) return;
@@ -213,7 +213,9 @@ function _initGestures(overlay, close) {
         return;
       }
       touch.claimed = true;
-      begin(e.timeStamp, p.clientY);
+      // Скорость меряем от касания, как у ручки: быстрый бросок может прийти
+      // одним touchmove, и от него самого до touchend пути уже нет.
+      begin(touch.t, touch.y);
     }
     if (e.cancelable) e.preventDefault();
     move(e.timeStamp, p.clientY, down);
