@@ -264,8 +264,13 @@ test.describe('BOOT-1: reduced-motion', () => {
     await openHome(page, { cascade: false });
     for (const id of ['s-home', 's-train', 's-stats', 's-profile']) {
       await goTab(page, id);
+      // Train рисует карточки асинхронно и в два приёма (экран, потом последние сессии):
+      // без якоря settle() ловит пустой экран, а замер — карточку до первого кадра.
+      if (id === 's-train') await expect(page.locator('#s-train .session-item')).toHaveCount(3);
       await settle(page);
-      const stuck = await page.evaluate((screen) => {
+      // Поллинг пропускает карточку, которая ещё появляется; застрявшая или с задержкой
+      // останется в списке до таймаута.
+      const stuck = () => page.evaluate((screen) => {
         const bad = [];
         for (const el of document.querySelectorAll(`#${screen}, #${screen} *`)) {
           const cs = getComputedStyle(el);
@@ -279,7 +284,9 @@ test.describe('BOOT-1: reduced-motion', () => {
         }
         return bad;
       }, id);
-      expect(stuck, `${id}: reduce оставил задержку или невидимую карточку`).toEqual([]);
+      await expect
+        .poll(stuck, { message: `${id}: reduce оставил задержку или невидимую карточку` })
+        .toEqual([]);
     }
   });
 });
