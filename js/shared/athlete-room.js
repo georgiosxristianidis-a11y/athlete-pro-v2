@@ -13,7 +13,7 @@ import { on, onChange } from '../events.js';
 import { ensureCss } from './lazy-css.js';
 import { flag } from '../flags.js';
 import { journalRowHtml } from './room-journal.js';
-import { loadRingId, ringRoomAvatarHtml, ringPickerHtml, initHeaderRing } from './avatar-ring.js';
+import { loadRingId, ringRoomAvatarHtml, ringPickerHtml, initHeaderRing, removePhotoBtnHtml, confirmRemovePhoto } from './avatar-ring.js';
 import { buildLadders, splitHeroes, currentFill } from './badge-ladders.js';
 import { weekKey, weekKeyAgo } from './week.js';
 
@@ -514,7 +514,7 @@ export const AthleteRoom = (() => {
           <div class="ar-passport">
             <div style="position:relative">
               ${avatarHtml}
-              ${photo ? `<button class="ar-remove-photo" data-action="ar:removePhoto" title="Remove photo">&times;</button>` : ''}
+              ${photo ? removePhotoBtnHtml() : ''}
               <input type="file" id="ar-photo-input" accept="image/jpeg, image/png, image/webp" style="display:none" data-change="ar:photoSelected">
             </div>
             
@@ -1109,7 +1109,7 @@ export const AthleteRoom = (() => {
   }
 
   async function removePhoto() {
-    await DB.Settings.set('athlete-photo', null);
+    if (await confirmRemovePhoto()) await DB.Settings.set('athlete-photo', null);
     render();
     initAvatar();
   }

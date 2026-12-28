@@ -48,6 +48,24 @@ export function ringRoomAvatarHtml(photo, c1, c2, initials, ringId) {
          </div>`;
 }
 
+/** Кнопка «убрать фото» — в верхнем углу аватара, напротив бейджа камеры. */
+export function removePhotoBtnHtml() {
+  const label = tri('Удалить фото', 'Remove photo', 'Αφαίρεση φωτογραφίας');
+  return `<button type="button" class="ar-remove-photo" data-action="ar:removePhoto" aria-label="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="12" height="12" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>`;
+}
+
+/** Фото не восстановить — спрашиваем до удаления. @returns {Promise<boolean>} */
+export async function confirmRemovePhoto() {
+  const { confirmDialog } = await import('./confirm.js');
+  return confirmDialog({
+    title: tri('Удалить фото?', 'Remove photo?', 'Αφαίρεση φωτογραφίας;'),
+    message: tri('Вместо него будут инициалы.', 'Your initials will show instead.', 'Θα εμφανίζονται τα αρχικά σου.'),
+    confirmLabel: tri('Удалить', 'Remove', 'Αφαίρεση'),
+    cancelLabel: tri('Отмена', 'Cancel', 'Άκυρο'),
+    danger: true,
+  });
+}
+
 /** Ряд выбора цвета кольца — заменяет «Цвет рамки» в редакторе. @param {string} ringId */
 export function ringPickerHtml(ringId) {
   const label = tri('Цвет кольца', 'Ring Color', 'Χρώμα δαχτυλιδιού');
