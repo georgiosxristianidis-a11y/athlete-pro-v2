@@ -13,6 +13,24 @@ let _lastRequested = 's-home';
 const _handlers = {};
 let _transitionQueue = Promise.resolve();
 
+/** Синхронизация атрибута активного экрана и бегунка плавающего Pill-Dock. */
+function _syncShellUi(id) {
+  if (typeof document === 'undefined') return;
+  document.documentElement?.setAttribute('data-screen', id);
+  const nav = document.getElementById('nav');
+  if (!nav) return;
+  const thumb = nav.querySelector('.nav-pill-thumb');
+  if (!thumb) return;
+  const btns = [...nav.querySelectorAll('.nav-btn')];
+  const idx = btns.findIndex((b) => b.dataset?.s === id);
+  if (idx >= 0) {
+    thumb.style.transform = `translateX(${idx * 100}%)`;
+    thumb.dataset.hidden = '0';
+  } else {
+    thumb.dataset.hidden = '1';
+  }
+}
+
 /** Реджект пропущенной view-transition — не ошибка; всё остальное показываем. */
 function _swallowSkippedTransition(err) {
   if (err?.name === 'InvalidStateError' || err?.name === 'AbortError') return;
@@ -78,6 +96,7 @@ async function go(id, opts = {}) {
     }
     document.querySelector(`.nav-btn[data-s="${id}"]`)?.classList.add('active');
     _current = id;
+    _syncShellUi(id);
     window.dispatchEvent(new CustomEvent('ap-nav-change', { detail: { id, prevId } }));
     const fn = _handlers[id];
     if (fn) await fn();
@@ -213,6 +232,8 @@ function unregisterOverlay(id) {
 }
 
 export const Nav = { on, go, current: () => _current, registerOverlay, unregisterOverlay };
+
+_syncShellUi(_current);
 
 /* Системная «назад» (Android back / iOS edge-swipe): каждый переход кладёт
    запись в history, popstate возвращает на предыдущий экран вместо выхода

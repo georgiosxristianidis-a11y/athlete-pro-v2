@@ -1052,3 +1052,129 @@
 .dash-feed-cta:active {
   transform: scale(var(--press-scale));
 }
+
+/* ── Obsidian Steel UI (A1–A5, flag: obsidian-steel-ui) ── */
+html[data-ui='obsidian-steel'] #s-home.home-feed-a {
+  padding-left: var(--side-padding);
+  padding-right: var(--side-padding);
+  padding-bottom: calc(104px + var(--safe-bottom));
+}
+html[data-ui='obsidian-steel'] .dash-today {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--c-dash-today-bg);
+  border: 1px solid var(--c-border-quiet);
+  border-radius: var(--r-hero-steel);
+  padding: var(--side-padding);
+  margin-bottom: var(--sp-3);
+  box-shadow: var(--c-air-specular), var(--elev-1);
+}
+html[data-ui='obsidian-steel'] .dash-today-label {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-md);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--c-text-2);
+}
+html[data-ui='obsidian-steel'] .dash-today-title {
+  font-weight: var(--fw-bold);
+  gap: 10px;
+  margin-top: 6px;
+  line-height: 1.04;
+}
+html[data-ui='obsidian-steel'] .dash-today-dot {
+  box-shadow: var(--c-push-dot-ring);
+}
+html[data-ui='obsidian-steel'] .dash-today-date {
+  margin-top: 6px;
+}
+html[data-ui='obsidian-steel'] .dash-today-list {
+  margin-top: var(--side-padding);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1-5);
+}
+html[data-ui='obsidian-steel'] .dash-today-ex {
+  align-items: center;
+  gap: var(--sp-1-5);
+  padding: 0;
+}
+html[data-ui='obsidian-steel'] .dash-today-ex-info {
+  flex: 1;
+}
+html[data-ui='obsidian-steel'] .dash-today-ex-name {
+  font-weight: var(--fw-md);
+  line-height: 1.28;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+html[data-ui='obsidian-steel'] .dash-today-step {
+  color: var(--c-text-2);
+}
+html[data-ui='obsidian-steel'] .dash-today-kg {
+  font-weight: var(--fw-bold);
+}
+html[data-ui='obsidian-steel'] .dash-today-more {
+  margin-top: 14px;
+  color: var(--c-text-2);
+}
+html[data-ui='obsidian-steel'] .streak-card {
+  background: var(--c-card-steel-bg);
+  border: 1px solid var(--c-border-quiet);
+  border-radius: var(--r-card-steel);
+  padding: var(--sp-2);
+  margin-bottom: var(--sp-3);
+  box-shadow: var(--c-air-specular), var(--elev-1);
+}
+html[data-ui='obsidian-steel'] .streak-card .section-label {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-md);
+  text-transform: none;
+  letter-spacing: -0.01em;
+  color: var(--c-text-2);
+}
+html[data-ui='obsidian-steel'] .streak-day-label {
+  text-transform: none;
+  letter-spacing: 0;
+}
+html[data-ui='obsidian-steel'] .streak-dot {
+  border-radius: var(--r-s);
+  border: 1px solid var(--c-border-quiet);
+  background: var(--c-surface);
+}
+html[data-ui='obsidian-steel'] .streak-dot.has-workout[style*='--c-push'] {
+  --dot-c: var(--c-push);
+}
+html[data-ui='obsidian-steel'] .streak-dot.has-workout[style*='--c-pull'] {
+  --dot-c: var(--c-pull);
+}
+html[data-ui='obsidian-steel'] .streak-dot.has-workout[style*='--c-legs'] {
+  --dot-c: var(--c-legs);
+}
+html[data-ui='obsidian-steel'] .streak-dot.has-workout {
+  background: color-mix(in srgb, var(--dot-c, var(--c-accent)) 16%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--dot-c, var(--c-accent)) 40%, transparent);
+  opacity: 1 !important;
+}
+html[data-ui='obsidian-steel'] .streak-dot.has-workout svg {
+  stroke: var(--dot-c, var(--c-accent));
+}
+html[data-ui='obsidian-steel'] .streak-dot.today {
+  border-color: var(--c-border-h);
+  box-shadow: var(--c-steel-rim);
+}
+html[data-ui='obsidian-steel'] .dash-feed-cta {
+  min-height: 54px;
+  padding: 0 var(--sp-3) 0 var(--side-padding);
+  border-radius: var(--r-pill);
+  background: var(--cta-steel-bg);
+  color: var(--cta-steel-ink);
+  box-shadow: var(--cta-steel-bevel), var(--cta-steel-shadow);
+  letter-spacing: -0.01em;
+}
+html[data-ui='obsidian-steel'] .dash-feed-cta-sub {
+  opacity: 0.78;
+}
