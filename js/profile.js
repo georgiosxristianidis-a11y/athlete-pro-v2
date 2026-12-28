@@ -446,6 +446,10 @@ export const Profile = (() => {
     if (name === 'panda-rig-fab' || name === 'panda-rive') {
       haptic(10);
       await _rebuildFab();
+    } else if (name === 'obsidian-steel-ui') {
+      haptic(10);
+      if (next) document.documentElement.setAttribute('data-ui', 'obsidian-steel');
+      else document.documentElement.removeAttribute('data-ui');
     } else {
       Toast.show(t('lab.restart'), 'success');
     }
@@ -478,6 +482,8 @@ export const Profile = (() => {
   async function resetLabFlags() {
     const { flag, resetAllFlags, LAB_FLAGS, VARIANT_DEFAULTS } = await import('./flags.js');
     resetAllFlags();
+    if (flag('obsidian-steel-ui')) document.documentElement.setAttribute('data-ui', 'obsidian-steel');
+    else document.documentElement.removeAttribute('data-ui');
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.ready
         .then((r) => r.active?.postMessage({ type: 'sw-cache-first', on: flag('sw-cache-first') }))

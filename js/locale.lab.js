@@ -80,6 +80,8 @@ export const LAB_DICT = {
     'lab.cmd-pill_sub': 'Assistant and exercise search: black pill with a soft glow and an icon on the left; no square ring on focus',
     'lab.core-local-chip': 'Assistant: compact local-mode chip',
     'lab.core-local-chip_sub': 'The local-mode banner folds into a small chip; tap to expand it',
+    'lab.obsidian-steel-ui': 'Obsidian Steel UI (A1–A5)',
+    'lab.obsidian-steel-ui_sub': 'Cool Steel CTAs, floating Pill-Dock, borderless header, specular cards, 16px Train padding',
   },
   ru: {
     'lab.rest-fullscreen': 'Пауза: отсчёт на весь экран',
@@ -147,6 +149,8 @@ export const LAB_DICT = {
     'lab.cmd-pill_sub': 'Ассистент и поиск упражнений: чёрная пилюля с мягким ореолом и иконкой слева; без квадратной рамки при фокусе',
     'lab.core-local-chip': 'Ассистент: компактный чип локального режима',
     'lab.core-local-chip_sub': 'Плашка локального режима сворачивается в маленький чип, раскрывается по тапу',
+    'lab.obsidian-steel-ui': 'Дизайн Obsidian Steel (A1–A5)',
+    'lab.obsidian-steel-ui_sub': 'Кнопки Cool Steel, плавающий док, бесшовная шапка, карточки с бликом, 16px поля на тренировке',
   },
   el: {
     'lab.rest-fullscreen': 'Διάλειμμα: μέτρηση σε πλήρη οθόνη',
@@ -214,6 +218,8 @@ export const LAB_DICT = {
     'lab.cmd-pill_sub': 'Βοηθός και αναζήτηση ασκήσεων: μαύρη κάψουλα με απαλή λάμψη και εικονίδιο αριστερά· χωρίς τετράγωνο πλαίσιο στην εστίαση',
     'lab.core-local-chip': 'Βοηθός: συμπαγές τσιπ τοπικής λειτουργίας',
     'lab.core-local-chip_sub': 'Η ένδειξη τοπικής λειτουργίας γίνεται μικρό τσιπ· πάτα για ανάπτυξη',
+    'lab.obsidian-steel-ui': 'Σχεδίαση Obsidian Steel (A1–A5)',
+    'lab.obsidian-steel-ui_sub': 'Κουμπιά Cool Steel, αιωρούμενο Pill-Dock, ενιαία κεφαλίδα, κάρτες specular, 16px στην προπόνηση',
   },
 };
 

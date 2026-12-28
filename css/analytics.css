@@ -1322,3 +1322,50 @@
 .gt-note:not(:empty) {
   margin-top: var(--sp-1);
 }
+
+/* ── Obsidian Steel UI (A1–A5, flag: obsidian-steel-ui) ── */
+html[data-ui='obsidian-steel'] .an-hero {
+  margin: -80px calc(var(--side-padding) * -1) 0;
+  padding: 84px var(--side-padding) 0;
+}
+html[data-ui='obsidian-steel'] .an-hero-ambient {
+  height: 260px;
+}
+html[data-ui='obsidian-steel'] .an-hero-eyebrow {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-md);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--c-text-2);
+}
+html[data-ui='obsidian-steel'] .an-hero-title {
+  font-size: var(--fs-5);
+  font-weight: var(--fw-bold);
+}
+html[data-ui='obsidian-steel'] .an-hero-stepper,
+html[data-ui='obsidian-steel'] .an-hero-cal-btn,
+html[data-ui='obsidian-steel'] .an-hero-seg-track {
+  border-color: var(--c-border-quiet);
+  box-shadow: var(--c-air-specular), var(--elev-1);
+}
+html[data-ui='obsidian-steel'] .an-hero-ctx {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-md);
+  text-transform: none;
+  letter-spacing: 0;
+}
+html[data-ui='obsidian-steel'] .an-hero-val {
+  font-weight: var(--fw-bold);
+}
+html[data-ui='obsidian-steel'] .an-hero-lifts,
+html[data-ui='obsidian-steel'] #s-stats .card,
+html[data-ui='obsidian-steel'] #s-stats .stat-card,
+html[data-ui='obsidian-steel'] #s-stats .ppl-gauge-card {
+  margin-top: var(--sp-3);
+  border-radius: var(--r-card-steel);
+  border-color: var(--c-border-quiet);
+  box-shadow: var(--c-air-specular), var(--elev-1);
+}
+html[data-ui='obsidian-steel'] #s-stats {
+  padding-bottom: calc(104px + var(--safe-bottom));
+}

@@ -17,4 +17,9 @@
     else if (pref === 'auto' && matchMedia('(prefers-color-scheme: light)').matches) theme = 'light';
   } catch (e) { /* private mode / no storage — остаёмся на dark */ }
   document.documentElement.setAttribute('data-theme', theme);
+  try {
+    if (localStorage.getItem('ap-flag-obsidian-steel-ui') === '1') {
+      document.documentElement.setAttribute('data-ui', 'obsidian-steel');
+    }
+  } catch (e) { /* private mode / no storage — остаёмся на legacy UI */ }
 })();

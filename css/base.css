@@ -2881,3 +2881,209 @@ button:focus-visible {
     transition-delay: 0s !important;
   }
 }
+
+/* ════════════════════════════════════════════════════════
+   Obsidian Steel UI (A1–A5, flag: obsidian-steel-ui)
+   Default OFF — zero effect without html[data-ui='obsidian-steel'].
+   ════════════════════════════════════════════════════════ */
+.nav-fade-scrim,
+.nav-pill-thumb {
+  display: none;
+}
+
+:root[data-ui='obsidian-steel'] {
+  --bar-pad: var(--side-padding);
+  --r-hero-steel: 28px;
+  --r-card-steel: 26px;
+  --r-dock-in: 26px;
+  --r-dock-out: 30px;
+
+  --c-border-quiet: rgba(255, 255, 255, 0.04);
+  --c-air-specular: inset 0 1px 0 rgba(255, 255, 255, 0.095);
+  --c-steel-tint: rgba(255, 255, 255, 0.08);
+  --c-steel-rim: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --c-logo-img-ring: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --c-avatar-ring: var(--c-border-h);
+
+  --cta-steel-bg: linear-gradient(180deg, #eceef3 0%, #d5d8e0 55%, #c2c6d0 100%);
+  --cta-steel-ink: #07070b;
+  --cta-steel-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+  --cta-steel-shadow: 0 6px 20px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.3);
+
+  --nav-bg-steel: rgba(10, 10, 15, 0.95);
+  --nav-border-steel: rgba(255, 255, 255, 0.085);
+  --nav-specular: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --nav-pill-bg: rgba(255, 255, 255, 0.11);
+  --nav-pill-rim: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --elev-dock: 0 14px 36px rgba(0, 0, 0, 0.56), 0 2px 8px rgba(0, 0, 0, 0.34);
+
+  --status-fade-bg: linear-gradient(
+    180deg,
+    var(--c-bg) 0%,
+    color-mix(in srgb, var(--c-bg) 78%, transparent) 62%,
+    transparent 100%
+  );
+  --nav-fade-scrim-bg: linear-gradient(
+    0deg,
+    var(--c-bg) 0%,
+    color-mix(in srgb, var(--c-bg) 72%, transparent) 55%,
+    transparent 100%
+  );
+
+  --orb-halo-steel: radial-gradient(
+    circle,
+    rgba(207, 209, 216, 0.12) 0%,
+    rgba(207, 209, 216, 0.03) 50%,
+    transparent 74%
+  );
+  --intel-horizon-steel: radial-gradient(
+    ellipse 76% 42% at 50% 14%,
+    rgba(207, 209, 216, 0.085) 0%,
+    rgba(207, 209, 216, 0.025) 48%,
+    transparent 76%
+  );
+  --c-orb-ring-steel: color-mix(in srgb, var(--c-chrome) 38%, transparent);
+  --cmd-bg-steel: rgba(10, 10, 15, 0.95);
+  --c-dash-today-bg:
+    radial-gradient(
+      110% 80% at 100% 0%,
+      color-mix(in srgb, var(--c-chrome) 8%, transparent) 0%,
+      color-mix(in srgb, var(--c-chrome) 2.5%, transparent) 42%,
+      transparent 72%
+    ),
+    var(--c-bg-2);
+  --c-card-steel-bg: var(--c-bg-2);
+  --c-push-dot-ring: 0 0 0 4px color-mix(in srgb, var(--c-push) 16%, transparent);
+  --hint-fill-steel: var(--c-bg);
+}
+
+:root[data-ui='obsidian-steel'][data-theme='light'] {
+  --c-border-quiet: rgba(10, 12, 20, 0.06);
+  --c-air-specular: inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  --c-steel-tint: rgba(255, 255, 255, 0.94);
+  --c-steel-rim: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --c-logo-img-ring: inset 0 0 0 1px rgba(10, 12, 20, 0.12);
+
+  --cta-steel-bg: linear-gradient(180deg, #27272f 0%, #17171d 60%, #101015 100%);
+  --cta-steel-ink: #f8f9fb;
+  --cta-steel-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  --cta-steel-shadow: 0 6px 18px rgba(10, 12, 20, 0.22), 0 1px 3px rgba(10, 12, 20, 0.14);
+
+  --nav-bg-steel: rgba(255, 255, 255, 0.96);
+  --nav-border-steel: rgba(10, 12, 20, 0.09);
+  --nav-specular: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --nav-pill-bg: rgba(10, 12, 20, 0.08);
+  --nav-pill-rim: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --elev-dock: 0 12px 32px rgba(10, 12, 20, 0.14), 0 2px 6px rgba(10, 12, 20, 0.08);
+
+  --cmd-bg-steel: rgba(255, 255, 255, 0.96);
+  --c-dash-today-bg:
+    radial-gradient(110% 80% at 100% 0%, rgba(82, 82, 91, 0.06) 0%, transparent 65%),
+    var(--c-bg-1);
+  --c-card-steel-bg: var(--c-bg-1);
+  --hint-fill-steel: #d7d9e2;
+}
+
+/* A4: strictly 16px side padding on Set Logger */
+html[data-ui='obsidian-steel'][data-screen='s-train'] {
+  --bar-pad: var(--sp-2);
+}
+
+/* Borderless top status bar with smooth fade */
+html[data-ui='obsidian-steel'] #status-bar {
+  padding-inline: var(--bar-pad);
+  border-bottom: none;
+  background: var(--status-fade-bg);
+}
+html[data-ui='obsidian-steel'] .status-logo-img {
+  border-radius: var(--r-s);
+  box-shadow: var(--c-logo-img-ring);
+}
+html[data-ui='obsidian-steel'] .status-logo-text {
+  font-size: var(--fs-2);
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+html[data-ui='obsidian-steel'] .logo-w1 {
+  font-weight: var(--fw-bold);
+}
+html[data-ui='obsidian-steel'] .logo-w2 {
+  color: var(--c-text-2);
+  font-weight: var(--fw-md);
+  letter-spacing: 0.03em;
+  text-shadow: none;
+}
+html[data-ui='obsidian-steel'] #status-time {
+  color: var(--c-text-2);
+  opacity: 0.9;
+}
+html[data-ui='obsidian-steel'] .athlete-avatar-face {
+  border-radius: 11px;
+  background: var(--c-surface-h);
+  border: 1px solid var(--c-avatar-ring);
+  color: var(--c-text-1);
+  box-shadow: var(--c-air-specular);
+}
+html[data-ui='obsidian-steel'] #athlete-avatar-initials {
+  color: var(--c-text-1);
+}
+
+/* Bottom gradient scrim under floating Pill-Dock */
+html[data-ui='obsidian-steel'] .nav-fade-scrim {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(96px + var(--safe-bottom));
+  background: var(--nav-fade-scrim-bg);
+  pointer-events: none;
+  z-index: 990;
+}
+
+/* Floating 300x60 Pill-Dock (concentric: R_in 26 + pad 4 = R_out 30) */
+html[data-ui='obsidian-steel'] #nav {
+  width: min(300px, calc(100% - 32px));
+  max-width: 300px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  bottom: calc(14px + var(--safe-bottom));
+  height: 60px;
+  padding: var(--sp-0-5);
+  border-radius: var(--r-dock-out);
+  background: var(--nav-bg-steel);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--nav-border-steel);
+  box-shadow: var(--nav-specular), var(--elev-dock);
+  align-items: stretch;
+  view-transition-name: nav;
+}
+html[data-ui='obsidian-steel'] .nav-pill-thumb {
+  display: block;
+  position: absolute;
+  top: var(--sp-0-5);
+  bottom: var(--sp-0-5);
+  left: var(--sp-0-5);
+  width: calc((100% - 8px) / 4);
+  border-radius: var(--r-dock-in);
+  background: var(--nav-pill-bg);
+  box-shadow: var(--nav-pill-rim);
+  pointer-events: none;
+  transition: transform var(--t-normal), opacity var(--t-fast);
+  will-change: transform;
+}
+html[data-ui='obsidian-steel'] .nav-pill-thumb[data-hidden='1'] {
+  opacity: 0;
+}
+html[data-ui='obsidian-steel'] .nav-btn {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  border-radius: var(--r-dock-in);
+  color: var(--c-text-3);
+}
+html[data-ui='obsidian-steel'] .nav-btn.active {
+  color: var(--c-text-1);
+}

@@ -916,3 +916,8 @@
 }
 .island.slot-a .island-min-sets { display: none; }
 .island.slot-a.profile-minimal.expanded .island-sets-badge { display: inline-block; }
+
+/* ── Obsidian Steel UI: align island-safe logo ceiling with --bar-pad ── */
+html[data-ui='obsidian-steel'] #status-bar.island-safe .status-logo {
+  max-width: calc(50vw - var(--island-slot) / 2 - var(--sp-1) - var(--bar-pad));
+}

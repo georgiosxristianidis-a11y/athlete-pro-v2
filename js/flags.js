@@ -381,6 +381,9 @@ const DEFAULTS = {
   // Clean-UI: плашка локального режима — чип <details>.
   // ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('core-local-chip', false)
   'core-local-chip': true,
+  // Obsidian Steel A1–A5 UI rebrand (Cool Steel 90/8/2, floating Pill-Dock, A4 16px on Train).
+  // Default OFF; toggled in Lab or Flags.setFlag('obsidian-steel-ui', true).
+  'obsidian-steel-ui': false,
 };
 
 /** @param {string} name @returns {boolean} */
@@ -458,6 +461,7 @@ export const LAB_FLAGS = Object.freeze([
   'core-local-chip',
   'backup-lock',
   'summ-ledger-duel',
+  'obsidian-steel-ui',
 ]);
 
 /**

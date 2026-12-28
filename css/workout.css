@@ -1599,3 +1599,78 @@
 #s-train .section-header .btn-text::after {
   inset: calc(-1 * var(--sp-1-5)) calc(-1 * var(--sp-1)) 0;
 }
+
+/* ── Obsidian Steel UI (A1–A5, flag: obsidian-steel-ui · STRICT A4 16px) ── */
+html[data-ui='obsidian-steel'] #s-train {
+  padding: 72px var(--sp-2) calc(104px + var(--safe-bottom));
+}
+html[data-ui='obsidian-steel'] .live-hero {
+  background: var(--c-card-steel-bg);
+  border: 1px solid var(--c-border-quiet);
+  border-radius: var(--r-xxl);
+  padding: var(--sp-2) var(--sp-2) 14px;
+  box-shadow: var(--c-air-specular), var(--elev-1);
+}
+html[data-ui='obsidian-steel'] .live-hero-val {
+  font-weight: var(--fw-bold);
+}
+html[data-ui='obsidian-steel'] .live-rail-seg.done,
+html[data-ui='obsidian-steel'] .blk-tick.is-current {
+  box-shadow: none;
+}
+html[data-ui='obsidian-steel'] .exercise-card {
+  border-width: 1px;
+  border-color: var(--c-border-quiet);
+  border-radius: var(--r-xxl);
+  box-shadow: var(--c-air-specular), var(--elev-1);
+}
+html[data-ui='obsidian-steel'] .exercise-icon {
+  background: var(--c-surface-h);
+  border: 1px solid var(--c-border-h);
+  box-shadow: var(--c-steel-rim);
+}
+html[data-ui='obsidian-steel'] .ex-num {
+  color: var(--c-text-1);
+  font-weight: var(--fw-bold);
+}
+html[data-ui='obsidian-steel'] .exercise-card.is-complete .exercise-icon {
+  background: var(--c-accent-bg);
+  border-color: var(--c-air-delta-border);
+}
+html[data-ui='obsidian-steel'] .exercise-card.is-complete .ex-num {
+  color: var(--c-air-delta-text);
+}
+html[data-ui='obsidian-steel'] .ex-action-btn,
+html[data-ui='obsidian-steel'] .exercise-chevron {
+  opacity: 1;
+  color: var(--c-text-2);
+}
+html[data-ui='obsidian-steel'] .set-row.set-active {
+  background: var(--c-bg-3);
+  border: 1px solid var(--c-border-h);
+  border-radius: var(--r-l);
+  box-shadow: var(--c-air-specular);
+}
+html[data-ui='obsidian-steel'] .set-check {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--sp-1-5);
+}
+html[data-ui='obsidian-steel'] #s-train .btn.btn-primary[data-action='wo:complete'] {
+  border-radius: var(--r-pill);
+  background: var(--cta-steel-bg);
+  color: var(--cta-steel-ink);
+  border: none;
+  box-shadow: var(--cta-steel-bevel), var(--cta-steel-shadow);
+}
+/* Daylight muscle silhouette specificity fix */
+html[data-ui='obsidian-steel'][data-theme='light'] .hint-body {
+  --hint-fill: var(--hint-fill-steel);
+}
+html[data-ui='obsidian-steel'][data-theme='light'] .hint-body polygon.is-p {
+  fill: var(--hint-tone);
+}
+html[data-ui='obsidian-steel'][data-theme='light'] .hint-body polygon.is-s {
+  fill: var(--hint-tone);
+  fill-opacity: 0.42;
+}
