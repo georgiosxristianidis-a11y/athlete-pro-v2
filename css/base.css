@@ -598,6 +598,9 @@
   --c-red: #ff4d88;
   --c-text-1: #ffffff;
   --c-text-2: #a1a1aa;
+  --c-surface: rgba(255, 255, 255, 0.035);
+  --c-border: rgba(255, 255, 255, 0.06);
+  --c-border-h: rgba(255, 255, 255, 0.12);
 }
 :root[data-theme='light'] .island {
   --c-text-1: #ffffff;
