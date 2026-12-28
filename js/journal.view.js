@@ -244,7 +244,7 @@ function openDetail(id) {
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) closeSheet(overlay);
   });
-  attachSheet(overlay, { id: 'journal-detail', gestures: false });
+  attachSheet(overlay, { id: 'journal-detail' });
   haptic(10);
 }
 

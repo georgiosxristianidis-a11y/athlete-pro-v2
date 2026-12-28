@@ -390,7 +390,7 @@ function _openPeriodSheet() {
       </div>
     </div>`;
 
-  const { close } = attachSheet(overlay, { id: 'stats-period', gestures: false, dismiss: () => dismissOverlay(overlay) });
+  const { close } = attachSheet(overlay, { id: 'stats-period', dismiss: () => dismissOverlay(overlay) });
 
   const customFields = overlay.querySelector('#an-period-custom-fields');
   if (_period === 'custom') customFields.hidden = false;
@@ -675,7 +675,7 @@ function openStrengthIndexModal() {
       </div>
     </div>`;
 
-  const { close } = attachSheet(overlay, { id: 'strength-index', gestures: false, dismiss: () => dismissOverlay(overlay) });
+  const { close } = attachSheet(overlay, { id: 'strength-index', dismiss: () => dismissOverlay(overlay) });
   overlay.querySelector('#idx-close')?.addEventListener('click', close);
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) close();
@@ -850,7 +850,7 @@ export function openExerciseHistoryModal(exerciseName) {
       </div>
     </div>`;
 
-  const { close } = attachSheet(overlay, { id: 'exercise-history', gestures: false, dismiss: () => dismissOverlay(overlay) });
+  const { close } = attachSheet(overlay, { id: 'exercise-history', dismiss: () => dismissOverlay(overlay) });
 
   overlay.querySelector('#ex-history-close')?.addEventListener('click', close);
   overlay.addEventListener('click', (e) => {

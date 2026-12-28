@@ -1283,7 +1283,7 @@ async function showWeeklySummary() {
   `;
 
   const { attachSheet } = await import('./shared/sheet.js');
-  attachSheet(overlay, { id: 'weekly-summary', gestures: false });
+  attachSheet(overlay, { id: 'weekly-summary' });
 }
 
 /**

@@ -762,7 +762,8 @@ export async function mountMuscleLumen(container, opts = {}) {
       return;
     }
 
-    if (!cancelled) {
+    // Увели палец по вертикали (прокрутка или свайп шторки) — это не тап по мышце.
+    if (!cancelled && Math.hypot(dx, e.clientY - g.sy) < 10) {
       const hit = pickAt(e.clientX, e.clientY);
       if (hit > 0 && LUMEN_BY_INDEX[hit]) {
         selectedIdx = selectedIdx === hit ? 0 : hit;
