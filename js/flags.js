@@ -293,9 +293,11 @@ const DEFAULTS = {
   // «Техника» (HINT-1) и в карте восстановления 72 ч Core (CORE-06). OFF — легаси побитно.
   // ON с 1.27.262, поле Gio S23 Ultra 06.12 пройдено. Kill switch: Flags.setFlag('muscle-lumen', false)
   'muscle-lumen': true,
-  // UX-2f: нижние листы, подключённые через shared/sheet.js (сейчас меню упражнения),
-  // закрываются свайпом вниз за ручку/шапку (80 px или бросок) и тапом по фону — тем же
-  // close(), что и «назад». OFF — ручка декоративна, как раньше.
+  // UX-2f + SHEET-DRAG: нижние листы на shared/sheet.js закрываются свайпом вниз за
+  // ручку/шапку и за содержимое, прокрученное в самый верх (80 px или бросок), и тапом
+  // по фону — тем же close(), что и «назад». Листы с вводом и решениями (confirm,
+  // plan-editor, summary, body-stats, ai-consent) подключены с gestures:false.
+  // OFF — ручка декоративна, как раньше.
   // Default ON с 13.12 (решение Gio). Kill switch: Flags.setFlag('sheet-gestures', false)
   'sheet-gestures': true,
   // PRIV-3: «Сохранить копию» просит пароль и шифрует файл; копия без пароля — ссылкой.

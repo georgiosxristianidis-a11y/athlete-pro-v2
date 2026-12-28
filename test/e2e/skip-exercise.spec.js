@@ -251,11 +251,13 @@ test.describe('UX-2f — жесты листа', () => {
       expect(await page.evaluate(() => document.querySelector('.modal-overlay .modal-sheet').style.transform)).toBe('');
     });
 
-    test('свайп по пунктам меню лист не закрывает', async ({ page }) => {
+    test('свайп по пунктам меню тоже тянет лист, пункт при этом не срабатывает', async ({ page }) => {
+      const before = await planNames(page);
       const { x, y } = await centerOf(page.locator('.modal-overlay .menu-item').first());
       await touchDrag(page, x, y, y + 150);
-      await page.waitForTimeout(400);
-      await expect(menu(page)).toBeVisible();
+      await expect(menu(page)).toHaveCount(0);
+      await expect(page.locator('.modal-overlay')).toHaveCount(0);
+      expect(await planNames(page)).toEqual(before);
     });
   });
 });
