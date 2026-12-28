@@ -17,6 +17,11 @@
    close(), что и «назад», — одна запись history, один history.back().
    touch-action:none — только на зонах жеста: сам лист скроллер, и `none` на
    нём (или на предке) в WebKit убил бы прокрутку содержимого.
+
+   SHEET-DRAG: палец тянет лист и за содержимое, пока всё под ним прокручено
+   в самый верх, а движение идёт вниз. Иначе это обычная прокрутка. Здесь
+   touch-события (не pointer): решение принимается на первом touchmove, и
+   preventDefault отнимает жест у прокрутки только в этом случае.
    ════════════════════════════════════════════════════════ */
 
 import { flag } from '../flags.js';
@@ -103,8 +108,11 @@ export const SWIPE_CLOSE_PX = 80;
 const FLING_PX_MS = 0.5;
 const FLING_MIN_PX = 24;
 
+/** Откуда лист за содержимое не тянется: ручные зоны (у них свой жест) и ввод. */
+const NO_DRAG = '.modal-handle, [data-sheet-drag], [data-sheet-nodrag], input, textarea, select';
+
 /**
- * Жесты листа: свайп вниз за ручку/шапку и тап по фону.
+ * Жесты листа: свайп вниз за ручку/шапку и за содержимое, тап по фону.
  * Pointer-события с захватом: палец, ушедший с зоны, держит жест.
  * @param {HTMLElement} overlay
  * @param {() => void} close
@@ -117,40 +125,29 @@ function _initGestures(overlay, close) {
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) close();
   });
-  const zones = sheet.querySelectorAll('.modal-handle, [data-sheet-drag]');
-  let id = -1;
-  let y0 = 0;
   let dy = 0;
   /** @type {{ t: number, y: number }[]} */
   let trail = [];
-  const onDown = (/** @type {PointerEvent} */ e) => {
-    if (id !== -1 || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    id = e.pointerId;
-    y0 = e.clientY;
+  const begin = (/** @type {number} */ t, /** @type {number} */ y) => {
     dy = 0;
-    trail = [{ t: e.timeStamp, y: e.clientY }];
-    try {
-      /** @type {HTMLElement} */ (e.currentTarget).setPointerCapture(id);
-    } catch { /* указатель уже снят — жест доживёт на зоне */ }
+    trail = [{ t, y }];
     // Заливка анимации входа (forwards) перебила бы инлайн transform.
     sheet.style.animation = 'none';
     sheet.style.transition = 'none';
   };
-  const onMove = (/** @type {PointerEvent} */ e) => {
-    if (e.pointerId !== id) return;
-    dy = Math.max(0, e.clientY - y0);
-    trail.push({ t: e.timeStamp, y: e.clientY });
-    while (trail.length > 2 && e.timeStamp - trail[0].t > 100) trail.shift();
+  const move = (/** @type {number} */ t, /** @type {number} */ y, /** @type {number} */ next) => {
+    dy = Math.max(0, next);
+    trail.push({ t, y });
+    while (trail.length > 2 && t - trail[0].t > 100) trail.shift();
     sheet.style.transform = dy ? `translateY(${dy}px)` : '';
   };
-  const onUp = (/** @type {PointerEvent} */ e) => {
-    if (e.pointerId !== id) return;
-    id = -1;
+  /** allowed=false — жест отменён системой: только вернуть лист на место. */
+  const end = (/** @type {number} */ t, /** @type {number} */ y, /** @type {boolean} */ allowed) => {
     const first = trail[0];
-    const dt = e.timeStamp - first.t;
-    const v = dt > 0 ? (e.clientY - first.y) / dt : 0;
-    const fling = e.type === 'pointerup' && dy >= FLING_MIN_PX && v >= FLING_PX_MS;
-    if (e.type === 'pointerup' && (dy >= SWIPE_CLOSE_PX || fling)) {
+    const dt = t - first.t;
+    const v = dt > 0 ? (y - first.y) / dt : 0;
+    const fling = dy >= FLING_MIN_PX && v >= FLING_PX_MS;
+    if (allowed && (dy >= SWIPE_CLOSE_PX || fling)) {
       sheet.style.transition = 'transform var(--t-exit)';
       sheet.style.transform = 'translateY(100%)';
       overlay.style.pointerEvents = 'none';
@@ -160,7 +157,29 @@ function _initGestures(overlay, close) {
       sheet.style.transform = '';
     }
   };
-  for (const z of zones) {
+
+  // Ручка и шапка: pointer-события (работают и мышью).
+  let id = -1;
+  let y0 = 0;
+  const onDown = (/** @type {PointerEvent} */ e) => {
+    if (id !== -1 || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    id = e.pointerId;
+    y0 = e.clientY;
+    try {
+      /** @type {HTMLElement} */ (e.currentTarget).setPointerCapture(id);
+    } catch { /* указатель уже снят — жест доживёт на зоне */ }
+    begin(e.timeStamp, e.clientY);
+  };
+  const onMove = (/** @type {PointerEvent} */ e) => {
+    if (e.pointerId !== id) return;
+    move(e.timeStamp, e.clientY, e.clientY - y0);
+  };
+  const onUp = (/** @type {PointerEvent} */ e) => {
+    if (e.pointerId !== id) return;
+    id = -1;
+    end(e.timeStamp, e.clientY, e.type === 'pointerup');
+  };
+  for (const z of sheet.querySelectorAll('.modal-handle, [data-sheet-drag]')) {
     if (!(z instanceof HTMLElement)) continue;
     z.style.touchAction = 'none';
     z.addEventListener('pointerdown', onDown);
@@ -168,4 +187,41 @@ function _initGestures(overlay, close) {
     z.addEventListener('pointerup', onUp);
     z.addEventListener('pointercancel', onUp);
   }
+
+  // Содержимое листа: touch-события, только от верха прокрутки и только вниз.
+  /** @type {{ x: number, y: number, claimed: boolean } | null} */
+  let touch = null;
+  sheet.addEventListener('touchstart', (e) => {
+    // Второй палец: уже взятый жест отменяем, новый не начинаем.
+    if (touch?.claimed) end(e.timeStamp, touch.y, false);
+    touch = null;
+    const el = e.target;
+    if (e.touches.length !== 1 || id !== -1 || !(el instanceof Element) || el.closest(NO_DRAG)) return;
+    for (let n = el; n && n !== overlay; n = n.parentElement) if (n.scrollTop > 0) return;
+    touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, claimed: false };
+  }, { passive: true });
+  sheet.addEventListener('touchmove', (e) => {
+    if (!touch) return;
+    const p = e.touches[0];
+    const dx = p.clientX - touch.x;
+    const down = p.clientY - touch.y;
+    if (!touch.claimed) {
+      if (!dx && !down) return;
+      // Вверх, вбок или прокрутка уже началась — жест не наш.
+      if (down <= 0 || Math.abs(dx) > down || !e.cancelable) {
+        touch = null;
+        return;
+      }
+      touch.claimed = true;
+      begin(e.timeStamp, p.clientY);
+    }
+    if (e.cancelable) e.preventDefault();
+    move(e.timeStamp, p.clientY, down);
+  }, { passive: false });
+  const onTouchEnd = (/** @type {TouchEvent} */ e) => {
+    if (touch?.claimed) end(e.timeStamp, e.changedTouches[0].clientY, e.type === 'touchend');
+    touch = null;
+  };
+  sheet.addEventListener('touchend', onTouchEnd);
+  sheet.addEventListener('touchcancel', onTouchEnd);
 }

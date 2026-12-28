@@ -1206,6 +1206,7 @@
   transition: transform var(--t-exit);
 }
 .modal-handle {
+  flex-shrink: 0; /* в flex-листе выбора упражнения ручка сплющивалась в 0 */
   width: 36px;
   height: 4px;
   background: var(--c-border-h);
