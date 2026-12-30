@@ -37,3 +37,9 @@
     *   "Add validation" → "Write tests for invalid inputs, then make them pass"
     *   "Fix the bug" → "Write a test that reproduces it, then make it pass"
     *   "Refactor X" → "Ensure tests pass before and after"
+
+### 5. Table-First & Harness (Claude + Gemini)
+*   **Table-First:** present plans, statuses, audits, diffs, and checklists as compact Markdown tables. Keep prose outside tables ≤ 3 short lines unless explaining a root cause or asking a blocking question.
+*   **Shared Board & WIP ≤ 2:** track active lanes (`ID · Owner · Stage · % · Lock`) in `docs/handoff/BOARD.md`; inspect live PRs/worktrees via `node scripts/harness-hook.mjs board`. Max 2 active lanes (1 Claude + 1 Gemini).
+*   **Version Queue:** do not touch `js/version.js`, `package*.json`, `sw.js`, or `CHANGELOG.md` during coding (`40%`); bump only at stage `80%` (PR entry) when no other product PR is open.
+*   **Done = 100%:** a card closes only after `premerge` (`exit 0`), rebase-merge, `git worktree remove`, and `git branch -D`.

@@ -49,6 +49,7 @@
       "Bash(node scripts/rejected-lines.mjs *)",
       "Bash(node scripts/main-protection.mjs *)",
       "Bash(node scripts/run-unit-tests.mjs *)",
+      "Bash(node scripts/harness-hook.mjs *)",
       "Bash(git status *)",
       "Bash(git log *)",
       "Bash(git diff *)",
@@ -227,6 +228,30 @@
       "Bash(vercel * remove *)",
       "Bash(vercel promote*)",
       "Bash(vercel rollback*)"
+    ]
+  },
+  "hooks": {
+    "PreCompact": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/harness-hook.mjs\" precompact"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/harness-hook.mjs\" stop"
+          }
+        ]
+      }
     ]
   }
 }
