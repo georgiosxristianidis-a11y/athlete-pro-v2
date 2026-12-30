@@ -15,6 +15,8 @@ import { getLang, t } from './locale.store.js';
 /** @type {Record<'en'|'ru'|'el', Record<string, string>>} */
 export const LAB_DICT = {
   en: {
+    'lab.passport-c-plus': 'Passport C+ (new profile)',
+    'lab.passport-c-plus_sub': 'Quiet Flighty passport cover, weekly tonnage curve, period tabs and artifact preview',
     'lab.rest-fullscreen': 'Rest: full-screen countdown',
     'lab.rest-fullscreen_sub': 'Tap the island during rest: dark screen, ring and a large number; swipe down to minimise',
     'lab.rest-fullscreen-auto': 'Rest: open full screen automatically',
@@ -84,6 +86,8 @@ export const LAB_DICT = {
     'lab.obsidian-steel-ui_sub': 'Cool Steel CTAs, floating Pill-Dock, borderless header, specular cards, 16px Train padding',
   },
   ru: {
+    'lab.passport-c-plus': 'Паспорт C+ (новый профиль)',
+    'lab.passport-c-plus_sub': 'Тихая обложка Flighty, кривая недельного тоннажа, периоды без пересборки DOM и витрина артефактов',
     'lab.rest-fullscreen': 'Пауза: отсчёт на весь экран',
     'lab.rest-fullscreen_sub': 'Тап по острову в отдыхе: тёмный экран, кольцо и крупная цифра; свайп вниз сворачивает',
     'lab.rest-fullscreen-auto': 'Пауза: экран открывается сам',
@@ -153,6 +157,8 @@ export const LAB_DICT = {
     'lab.obsidian-steel-ui_sub': 'Кнопки Cool Steel, плавающий док, бесшовная шапка, карточки с бликом, 16px поля на тренировке',
   },
   el: {
+    'lab.passport-c-plus': 'Διαβατήριο C+ (νέο προφίλ)',
+    'lab.passport-c-plus_sub': 'Ήρεμο εξώφυλλο Flighty, καμπύλη εβδομαδιαίου όγκου, περίοδοι και προεπισκόπηση τροπαίων',
     'lab.rest-fullscreen': 'Διάλειμμα: μέτρηση σε πλήρη οθόνη',
     'lab.rest-fullscreen_sub': 'Πάτημα στο νησί: σκούρα οθόνη, δακτύλιος και μεγάλος αριθμός· σύρε κάτω για ελαχιστοποίηση',
     'lab.rest-fullscreen-auto': 'Διάλειμμα: αυτόματο άνοιγμα οθόνης',

@@ -20,6 +20,11 @@
 
 /** @type {Record<string, boolean>} New v2 paths default OFF until released. */
 const DEFAULTS = {
+  // PASSPORT-C+: Flighty quiet Passport C+ cover, Whoop/Bevel weekly tonnage curve,
+  // seamless period tabs (All / years), Jade Bamboo streak and 5-metal artifact preview.
+  // Default OFF; kill switch: Flags.setFlag('passport-c-plus', false)
+  'passport-c-plus': false,
+
   // Add forward flags here, e.g.:
   // 'v2-workout-view': false,
 
@@ -414,6 +419,7 @@ export function allFlags() {
  * и две строки словаря `lab.<имя>` / `lab.<имя>_sub`.
  */
 export const LAB_FLAGS = Object.freeze([
+  'passport-c-plus',
   'sw-cache-first',
   'boot-cascade',
   'logger-sections',
