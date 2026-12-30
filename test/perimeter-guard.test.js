@@ -34,6 +34,7 @@ import { fileURLToPath } from 'node:url';
 
 import { isSecretKey, stripSecrets } from '../js/shared/sync-secrets.js';
 import { startServer, resolveHost } from '../server.js';
+import { startTelemetryServer } from '../scripts/telemetry-server.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
@@ -385,5 +386,88 @@ describe('Периметр гардов: whitelist AIR не отключаетс
     const cssFiles = fs.readdirSync(path.join(REPO_ROOT, 'css')).filter((f) => f.endsWith('.css'));
     assert.ok(listed.length < cssFiles.length,
       `в whitelist ${listed.length} файлов из ${cssFiles.length} — гард перестал что-либо проверять`);
+  });
+});
+
+/* ════════════════════════════════════════════════════════
+   7. Полевой сервер telemetry-server.mjs (--lan): тот же allowlist PERIM-2
+      и защита от падения процесса на битом %-URI (CodeQL #5)
+   ════════════════════════════════════════════════════════ */
+describe('Периметр telemetry-server.mjs: allowlist статики и защита от битых URI', () => {
+  let server, port;
+
+  before(async () => {
+    server = await startTelemetryServer(0, '127.0.0.1');
+    port = server.address().port;
+  });
+
+  after(() => new Promise((resolve) => server.close(resolve)));
+
+  const rawGet = (rawPath) => new Promise((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port, path: rawPath }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => resolve({
+        status: res.statusCode,
+        type: String(res.headers['content-type'] || ''),
+        body: Buffer.concat(chunks),
+      }));
+    }).on('error', reject);
+  });
+
+  test('по умолчанию слушает loopback 127.0.0.1', () => {
+    assert.equal(server.address().address, '127.0.0.1');
+  });
+
+  test('/.env, исходники бэкенда и обходы .. закрыты 403 (не утекают по --lan)', async () => {
+    for (const blocked of [
+      '/.env', '/.env.local', '/server.js', '/routes/coach.js', '/lib/aiOrchestrator.js',
+      '/package.json', '/scripts/telemetry-server.mjs', '/telemetry.log',
+      '/js/../server.js', '/js/%2e%2e/server.js', '/js/%2e%2e/.env',
+      '/css/..%2fserver.js', '/legal/..%5cserver.js', '/js/.hidden',
+    ]) {
+      const res = await rawGet(blocked);
+      assert.equal(res.status, 403, `${blocked} должен возвращать 403 на полевом сервере, пришёл ${res.status}`);
+    }
+  });
+
+  test('битый %-URI и NUL-байт возвращают 400 и не роняют процесс сервера', async () => {
+    for (const malformed of ['/%E0%A4%A', '/js/%ZZ.js', '/%00', '/js/app.js%00']) {
+      const res = await rawGet(malformed);
+      assert.equal(res.status, 400, `${malformed} должен отбиваться 400 Bad Request, пришёл ${res.status}`);
+    }
+    const alive = await rawGet('/index.html');
+    assert.equal(alive.status, 200, 'после битого URI сервер должен оставаться живым и отдавать /index.html');
+  });
+
+  test('POST /api/telemetry крупнее 64KB отбивается 413 без зависания сокета', async () => {
+    const res = await fetch(`http://127.0.0.1:${port}/api/telemetry`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ level: 'info', message: 'x'.repeat(70 * 1024) }),
+    });
+    assert.equal(res.status, 413, `ожидался 413 Payload Too Large, пришёл ${res.status}`);
+  });
+
+  test('все пути из includeFiles vercel.json отдаются 200 байт в байт', async () => {
+    const include = JSON.parse(read('vercel.json')).builds[0].config.includeFiles;
+    const firstFile = (dir) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+        if (e.name.startsWith('.')) continue;
+        const full = path.join(dir, e.name);
+        const hit = e.isDirectory() ? firstFile(full) : full;
+        if (hit) return hit;
+      }
+      return null;
+    };
+    for (const entry of include) {
+      const abs = entry.endsWith('/**')
+        ? firstFile(path.join(REPO_ROOT, entry.slice(0, -3)))
+        : path.join(REPO_ROOT, entry);
+      const rel = path.relative(REPO_ROOT, abs).replace(/\\/g, '/');
+      const res = await rawGet(`/${rel}`);
+      assert.equal(res.status, 200, `telemetry-server /${rel} → ${res.status}`);
+      assert.ok(res.body.equals(fs.readFileSync(abs)), `telemetry-server /${rel} отдал неверные байты`);
+    }
   });
 });
