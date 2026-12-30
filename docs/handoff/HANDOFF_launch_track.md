@@ -302,7 +302,7 @@ Gio по KV/квоте (`CORE-2`, вне кода) — см. ГДЕ СТОП в�
 `planned_workouts`) сразу с RLS и снятием из `ABSENT_IN_DB` (`test/supabase-rls.test.js`) ·
 вход по email-коду вместо `signInAnonymously` (без него мультидевайса нет).
 
-**Мины `js/sync.js` закрыты заранее (1.27.327):** сбой чтения не ведёт к `upsert`, sync-down в
+**Мины `js/sync.js` закрыты заранее (1.27.329):** сбой чтения не ведёт к `upsert`, sync-down в
 `process()`, один airgap-барьер `cloud`. **До включения ещё обязательно:**
 
 - **Таймер SDK.** `createClient` в `js/supabase.js` без опций: `autoRefreshToken` включён по

@@ -58,9 +58,9 @@ test('свайп закрывается и по дистанции (≥80px), и
   assert.ok(drag.scale < 1 && drag.scale >= 0.86);
 });
 
-test('все три флага OFF, в Лаборатории, подписи en/ru/el', () => {
+test('rest-fullscreen ON, auto и v2 OFF; все в Лаборатории, подписи en/ru/el', () => {
   for (const f of ['rest-fullscreen', 'rest-fullscreen-auto', 'rest-fullscreen-v2']) {
-    assert.equal(allFlags()[f], false);
+    assert.equal(allFlags()[f], f === 'rest-fullscreen', f);
     assert.ok(LAB_FLAGS.includes(f));
     for (const l of ['en', 'ru', 'el']) assert.ok(LAB_DICT[l][`lab.${f}`] && LAB_DICT[l][`lab.${f}_sub`]);
   }

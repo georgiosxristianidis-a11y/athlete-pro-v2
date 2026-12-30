@@ -75,7 +75,6 @@ safe-area снизу. Blur разрешён только по whitelist `test/ai
 | Плато на Home: `progressive-overload.js:215-217` → `dashboard.js:1266` | «Try 75kg for 2 weeks…» | литералы EN | `tri()` | P1 |
 | Карточки P.A.N.D.A.: `intel.view.js:331,485,814,817,830,836` | «Weekly Intel», «Wins», «Leaks», «Vision Input» | литералы EN | `t()`-ключи | P1 |
 | Настройки: `profile.view/settings.js:291-292` | «P.A.N.D.A Assistant / Floating AI Bubble» | литералы EN | `tri()` (бренд P.A.N.D.A. оставить) | P2 |
-| Облако: `supabase-check.js:65,69,81,155,157,187` | «Cloud Sync», «Not configured», «Offline», «Timeout» | литералы EN | `tri()` | P2 |
 | Мелкие: `passport-hero.js:123` «Edit Metrics», `athlete-room.js:518,577` «Remove photo», «Value», `privacy.view.js:69,254,284,328` «Privacy mode», «Close», `analytics.view.js:169,171,353` «Workout Heatmap», «Close», `analytics.cal-picker.js:64` «Log Workout», `chamber-pill.js:162` «Complete», `modals.js:199` | англ. подписи/aria | литералы EN | `t()`/`tri()` | P2 |
 | Даты: `analytics.store.js:361` (подписи недель графика объёма) | «Dec 9» | `toLocaleDateString('en')` | `getLang()` | P2 |
 | Число тоннажа: `workout.view/handlers.js:962` | разделитель по ОС | `toLocaleString()` без языка | `getLang()` | P3 |
