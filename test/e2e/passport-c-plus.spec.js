@@ -161,12 +161,12 @@ test.describe('Passport C+ Core (PR 1)', () => {
     await page.locator('.pc-scope-btn[data-scope="all"]').click();
     await expect(page.locator('[data-pc-kpi="workouts"]')).toHaveText('11');
 
-    // Verify 44px touch targets on primary interactive C+ buttons
+    // Verify 44px touch targets on primary interactive C+ buttons (offsetHeight avoids transient screen-enter scale)
     const minHeights = await page.evaluate(() => {
       const sels = ['.pc-scope-btn', '.pc-crown-top', '.pc-artifacts-entry'];
       return sels.map((s) => {
-        const el = document.querySelector(s);
-        return { s, h: el ? el.getBoundingClientRect().height : 0 };
+        const el = /** @type {HTMLElement | null} */ (document.querySelector(s));
+        return { s, h: el ? el.offsetHeight : 0 };
       });
     });
     for (const item of minHeights) {
@@ -299,6 +299,125 @@ test.describe('Passport C+ Core (PR 1)', () => {
     // Verify nav:back returns to Profile
     await page.locator('#s-passport-trophies [data-action="nav:back"]').click();
     await expect(page.locator('#s-profile')).toHaveClass(/active/, { timeout: 6000 });
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('PR 3 Relic Inspector (Rive .riv + flip + stamp + close, Dark & Light, 0 CSP/console errors)', async ({ page }) => {
+    /** @type {string[]} */
+    const consoleErrors = [];
+    /** @type {string[]} */
+    const pageErrors = [];
+    /** @type {string[]} */
+    const cspErrors = [];
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+
+    await openProfile(page, { enabled: true, theme: 'dark', lang: 'ru', seed: true });
+    await page.evaluate(() => {
+      /** @type {any} */ (window).__cspHits = [];
+      document.addEventListener('securitypolicyviolation', (e) => {
+        /** @type {any} */ (window).__cspHits.push(`${e.violatedDirective}:${e.blockedURI}`);
+      });
+    });
+
+    await page.locator('#profile-passport .pc-artifacts-entry').click();
+    await expect(page.locator('#s-passport-trophies')).toHaveClass(/active/, { timeout: 6000 });
+
+    // Open Bench PR Plate Relic
+    await page.locator('#s-passport-trophies .pc-ladder-card[data-ladder="bench"]').click();
+    const modal = page.locator('[data-relic-modal="bench"]');
+    await expect(modal).toBeVisible({ timeout: 8000 });
+
+    // Wait for Rive or fallback to finish loading
+    await expect(modal.locator('[data-relic-stage]')).not.toHaveAttribute('data-relic-mode', 'loading', { timeout: 10000 });
+    const mode = await modal.locator('[data-relic-stage]').getAttribute('data-relic-mode');
+    expect(['rive', 'fallback']).toContain(mode);
+    if (mode === 'rive') {
+      await expect(modal.locator('canvas.pc-relic-canvas')).toBeVisible();
+      // Prove frame 0 actually painted non-black pixels on the front face (fast center-band sample)
+      await expect.poll(async () => {
+        return page.evaluate(() => {
+          const cv = /** @type {HTMLCanvasElement | null} */ (document.querySelector('canvas.pc-relic-canvas'));
+          const ctx = cv?.getContext('2d');
+          if (!cv || !ctx || !cv.width || !cv.height) return 0;
+          const sx = Math.floor(cv.width * 0.2);
+          const sy = Math.floor(cv.height * 0.35);
+          const sw = Math.max(16, Math.floor(cv.width * 0.6));
+          const sh = Math.min(32, cv.height - sy);
+          const d = ctx.getImageData(sx, sy, sw, sh).data;
+          let lit = 0;
+          for (let i = 0; i < d.length; i += 16) {
+            if (d[i] > 28 || d[i + 1] > 28 || d[i + 2] > 28) lit++;
+          }
+          return lit;
+        });
+      }, { timeout: 6000 }).toBeGreaterThan(20);
+    }
+
+    if (SHOT_DIR) {
+      fs.mkdirSync(SHOT_DIR, { recursive: true });
+      await page.screenshot({ path: path.join(SHOT_DIR, 'passport-c-relic-dark-front.png'), fullPage: false });
+    }
+
+    // Flip to back + stamp paw
+    await modal.locator('[data-relic-action="flip"]').click();
+    await expect(modal.locator('[data-relic-flip-lbl]')).toHaveText('Лицевая');
+    await modal.locator('[data-relic-action="stamp"]').click();
+    if (SHOT_DIR) {
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: path.join(SHOT_DIR, 'passport-c-relic-dark-back.png'), fullPage: false });
+    }
+
+    // Mute toggle works and holds >=44px target
+    const muteBtn = modal.locator('[data-relic-action="mute"]');
+    await muteBtn.click();
+    await expect(muteBtn).toHaveAttribute('aria-pressed', 'true');
+    await muteBtn.click();
+    await expect(muteBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // Close modal cleanly
+    await modal.locator('[data-relic-action="close"]').click();
+    await expect(modal).toHaveCount(0, { timeout: 4000 });
+
+    const hits = await page.evaluate(() => /** @type {any} */ (window).__cspHits || []);
+    cspErrors.push(...hits);
+    expect(cspErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('PR 3 Relic Inspector 2.5D SVG/CSS fallback under prefers-reduced-motion (Light theme)', async ({ page }) => {
+    /** @type {string[]} */
+    const consoleErrors = [];
+    /** @type {string[]} */
+    const pageErrors = [];
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openProfile(page, { enabled: true, theme: 'light', lang: 'ru', seed: true });
+    await page.locator('#profile-passport .pc-artifacts-entry').click();
+    await expect(page.locator('#s-passport-trophies')).toHaveClass(/active/, { timeout: 6000 });
+
+    await page.locator('#s-passport-trophies .pc-ladder-card[data-ladder="weekStreak"]').click();
+    const modal = page.locator('[data-relic-modal="weekStreak"]');
+    await expect(modal).toBeVisible({ timeout: 6000 });
+    await expect(modal.locator('[data-relic-stage]')).toHaveAttribute('data-relic-mode', 'fallback');
+    await expect(modal.locator('[data-relic-fallback]')).toBeVisible();
+
+    await modal.locator('[data-relic-action="flip"]').click();
+    await expect(modal.locator('.pc-relic-fb-card')).toHaveClass(/is-flipped/);
+    await modal.locator('[data-relic-action="stamp"]').click();
+    await expect(modal.locator('[data-fb-seal]')).toHaveClass(/is-stamped/);
+
+    if (SHOT_DIR) {
+      fs.mkdirSync(SHOT_DIR, { recursive: true });
+      await page.screenshot({ path: path.join(SHOT_DIR, 'passport-c-relic-fallback-light.png'), fullPage: false });
+    }
+
+    await modal.locator('[data-relic-action="close"]').click();
+    await expect(modal).toHaveCount(0, { timeout: 4000 });
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });

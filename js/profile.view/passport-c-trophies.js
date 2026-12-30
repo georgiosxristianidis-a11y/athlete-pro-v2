@@ -17,10 +17,9 @@ import { computeAge, loadPassportSources } from '../profile.store.js';
 import { mapOneRMs } from '../shared/lift-map.js';
 import { flag } from '../flags.js';
 import { mergeOneRMs, oneRMsFromHistory } from '../shared/exercise-records.js';
-import { tri } from '../locale.store.js';
+import { getLang, tri } from '../locale.store.js';
 import { esc, haptic } from '../shared/utils.js';
 import { on } from '../events.js';
-import { Toast } from '../shell.js';
 import {
   computeStreakSummary,
   computeTrophyLadders,
@@ -28,6 +27,9 @@ import {
   formatKpiNumber,
 } from './passport-c.calc.js';
 import { renderArtifactSvg } from './passport-c.js';
+
+/** @type {{ profile: any, metrics: any, oneRMs: any, workouts: any[], age: number | null } | null} */
+let _lastTrophiesCtx = null;
 
 /** @param {'graphite'|'silver'|'steel'|'platinum'|'gold'} metal */
 function _metalLabel(metal) {
@@ -237,12 +239,28 @@ export function buildPassportTrophiesMarkup(ctx) {
 </div>`;
 }
 
-// Delegated card tap hook — upgraded to full PR Relic Inspector in PR 3.
-on('pc:openRelic', (btn) => {
+// Lazily open interactive PR Relic Inspector (Rive .riv + Web Audio + 2.5D fallback).
+on('pc:openRelic', async (btn) => {
   haptic(6);
-  const title = btn.querySelector('.pc-ladder-title')?.textContent?.trim() || '';
-  const rank = btn.querySelector('.pc-ladder-rank')?.textContent?.trim() || '';
-  if (title) Toast.show(rank ? `${title} · ${rank}` : title, 'info');
+  const ladderId = btn.dataset.ladder || 'weekStreak';
+  try {
+    let ctx = _lastTrophiesCtx;
+    if (!ctx) {
+      const { profile, workouts, latestMetrics, oneRMsRaw } = await loadPassportSources();
+      const metrics = latestMetrics || null;
+      const age = computeAge(profile.dob);
+      let oneRMs = mapOneRMs(oneRMsRaw);
+      if (flag('history-records')) {
+        oneRMs = mergeOneRMs(oneRMs, oneRMsFromHistory(workouts));
+      }
+      ctx = { profile, metrics, oneRMs, workouts, age };
+      _lastTrophiesCtx = ctx;
+    }
+    const { openRelicInspector } = await import('./relic-inspector.js');
+    await openRelicInspector(ladderId, ctx, { lang: getLang() || 'ru' });
+  } catch (err) {
+    console.error('[passport-c-trophies] openRelic failed', err);
+  }
 });
 
 /**
@@ -270,16 +288,9 @@ export async function loadPassportTrophies() {
     if (flag('history-records')) {
       oneRMs = mergeOneRMs(oneRMs, oneRMsFromHistory(workouts));
     }
-    _mountTrustedMarkup(
-      screen,
-      buildPassportTrophiesMarkup({
-        profile,
-        metrics,
-        oneRMs,
-        workouts,
-        age,
-      })
-    );
+    const ctx = { profile, metrics, oneRMs, workouts, age };
+    _lastTrophiesCtx = ctx;
+    _mountTrustedMarkup(screen, buildPassportTrophiesMarkup(ctx));
   } catch (err) {
     console.error('[passport-c-trophies] load failed', err);
     _mountTrustedMarkup(

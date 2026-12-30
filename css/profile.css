@@ -1971,6 +1971,292 @@ html[data-ui='obsidian-steel'] .pc-ladder-card {
   background: var(--c-gold);
 }
 
+/* ── Passport C+ PR 3: PR Relic Inspector Modal & 2.5D Fallback ── */
+.pc-relic-sheet {
+  max-width: 412px;
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.pc-relic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1-5);
+}
+
+.pc-relic-head-copy {
+  min-width: 0;
+}
+
+.pc-relic-title {
+  font-size: var(--fs-4);
+  font-weight: var(--fw-black);
+  color: var(--c-text-1);
+  line-height: 1.15;
+  margin-top: 2px;
+}
+
+.pc-relic-head-btns {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex-shrink: 0;
+}
+
+.pc-relic-icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.pc-relic-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 440px;
+  border-radius: var(--r-xl);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pc-relic-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+
+.pc-relic-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-1-5);
+}
+
+.pc-relic-btn {
+  min-height: 44px;
+  padding: var(--sp-1-5) var(--sp-2);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-border);
+  font-family: inherit;
+  font-size: var(--fs-2);
+  font-weight: var(--fw-black);
+  cursor: pointer;
+  transition: transform var(--t-fast), border-color var(--t-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pc-relic-btn:active {
+  transform: scale(var(--press-scale));
+}
+
+.pc-relic-btn-secondary {
+  background: var(--c-surface);
+  color: var(--c-text-1);
+}
+
+.pc-relic-btn-primary {
+  background: var(--c-chrome);
+  border-color: var(--c-chrome);
+  color: var(--c-chrome-t);
+}
+
+/* ── Pure SVG/CSS 2.5D Fallback Card (reduced-motion / runtime error) ── */
+.pc-relic-fb-scene {
+  width: 100%;
+  height: 100%;
+  padding: var(--sp-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 900px;
+}
+
+.pc-relic-fb-card {
+  position: relative;
+  width: 100%;
+  max-width: 276px;
+  height: 100%;
+  max-height: 396px;
+  transform-style: preserve-3d;
+  transition: transform var(--t-normal) var(--ease-spring-1);
+  cursor: pointer;
+}
+
+.pc-relic-fb-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.pc-relic-fb-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: var(--r-xl);
+  background: var(--c-bg-2);
+  border: 1px solid var(--c-border-h);
+  box-shadow: var(--elev-2);
+  padding: var(--sp-2);
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-ui='obsidian-steel'] .pc-relic-fb-face {
+  border-radius: var(--r-card-steel);
+  border-color: var(--c-border-quiet);
+  box-shadow: var(--c-air-specular), var(--elev-2);
+}
+
+.pc-relic-fb-front {
+  align-items: center;
+  text-align: center;
+}
+
+.pc-relic-fb-back {
+  transform: rotateY(180deg);
+  text-align: left;
+  gap: var(--sp-0-5);
+}
+
+.pc-fb-corners {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-1);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-fb-corner-accent {
+  color: var(--c-accent);
+}
+
+.pc-fb-vitrine {
+  --pc-metal: var(--c-pc-metal-graphite);
+  width: 112px;
+  height: 132px;
+  margin: var(--sp-2) auto var(--sp-1-5);
+  border-radius: var(--r-pill) var(--r-pill) var(--r-l) var(--r-l);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pc-fb-vitrine[data-metal='silver'],
+.pc-fb-seal[data-metal='silver'] { --pc-metal: var(--c-pc-metal-silver); }
+.pc-fb-vitrine[data-metal='steel'],
+.pc-fb-seal[data-metal='steel'] { --pc-metal: var(--c-pc-metal-steel); }
+.pc-fb-vitrine[data-metal='platinum'],
+.pc-fb-seal[data-metal='platinum'] { --pc-metal: var(--c-pc-metal-platinum); }
+.pc-fb-vitrine[data-metal='gold'],
+.pc-fb-seal[data-metal='gold'] { --pc-metal: var(--c-pc-metal-gold); }
+
+.pc-fb-title {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-2);
+}
+
+.pc-fb-hero {
+  font-size: var(--fs-6);
+  font-weight: var(--fw-black);
+  color: var(--c-text-1);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  margin-top: 2px;
+}
+
+.pc-fb-sub {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-md);
+  color: var(--c-text-3);
+  margin-top: var(--sp-0-5);
+}
+
+.pc-fb-badge {
+  margin-top: auto;
+  padding: var(--sp-0-5) var(--sp-1-5);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-2);
+  letter-spacing: 0.05em;
+}
+
+.pc-fb-proto-hdr {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-black);
+  color: var(--c-gold);
+  letter-spacing: 0.06em;
+}
+
+.pc-fb-proto-date,
+.pc-fb-proto-sub,
+.pc-fb-myth-sub {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-md);
+  color: var(--c-text-3);
+}
+
+.pc-fb-proto-eye {
+  margin-top: var(--sp-1);
+}
+
+.pc-fb-proto-main {
+  font-size: var(--fs-5);
+  font-weight: var(--fw-black);
+  color: var(--c-text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-fb-proto-line {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-md);
+  color: var(--c-text-2);
+}
+
+.pc-fb-curve {
+  margin-top: var(--sp-1);
+}
+
+.pc-fb-footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1);
+}
+
+.pc-fb-myth {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-1);
+  line-height: 1.25;
+}
+
+.pc-fb-seal {
+  --pc-metal: var(--c-pc-metal-graphite);
+  flex-shrink: 0;
+  transform: rotate(-7deg);
+  transition: transform var(--t-fast) var(--ease-spring-2);
+}
+
+.pc-fb-seal.is-stamped {
+  transform: rotate(-7deg) scale(1.08);
+}
+
 @media (max-width: 360px) {
   .pc-card {
     padding: var(--sp-2);
@@ -1987,7 +2273,10 @@ html[data-ui='obsidian-steel'] .pc-ladder-card {
   .pc-crown-top,
   .pc-artifacts-entry,
   .pc-ladder-card,
-  .pc-ladder-fill {
+  .pc-ladder-fill,
+  .pc-relic-btn,
+  .pc-relic-fb-card,
+  .pc-fb-seal {
     transition: none;
   }
 }

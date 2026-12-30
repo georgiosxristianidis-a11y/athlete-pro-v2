@@ -5,7 +5,7 @@
    by short-circuiting all /api/* requests with 503.
 ════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'athlete-pro-v121-842557cd';
+const CACHE_NAME = 'athlete-pro-v121-8db05063';
 
 /* ── Two-phase precache (card PRECACHE-1) ──
    ASSETS — бут-замыкание: то, что index.html просит сам на холодном старте
@@ -133,6 +133,7 @@ const ASSETS_WARM = [
   '/js/profile.view/passport-c.js',
   '/js/profile.view/passport-hero.js',
   '/js/profile.view/radar-axis-card.js',
+  '/js/profile.view/relic-inspector.js',
   '/js/profile.view/settings.js',
   '/js/profile.view.js',
   '/js/progressive-overload.js',
@@ -181,6 +182,7 @@ const ASSETS_WARM = [
   '/js/shared/panda-video.js',
   '/js/shared/plate-math.js',
   '/js/shared/ppl-capsule.js',
+  '/js/shared/relic-audio.js',
   '/js/shared/rest-full-host.js',
   '/js/shared/rest-full-math.js',
   '/js/shared/rest-full.js',

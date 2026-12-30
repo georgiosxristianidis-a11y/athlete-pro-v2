@@ -81,6 +81,12 @@ export const setHapticPref = (value) => {
   _hapticOn = value !== 'off';
 };
 
+/** Whether haptics/tactile feedback are currently enabled (P0-HAPTIC gate). */
+export const isHapticEnabled = () => _hapticOn;
+
+/** Whether the user has interacted with the page at least once (gesture gate). */
+export const hasUserInteracted = () => _hasInteracted;
+
 const PULSE = 'ios-haptic-pulse';
 
 /**
