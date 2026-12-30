@@ -240,7 +240,7 @@
 .claude-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0);
+  background: color-mix(in srgb, var(--c-bg) 0%, transparent);
   z-index: 3000;
   transition: background 0.24s var(--ease-out);
   display: flex;

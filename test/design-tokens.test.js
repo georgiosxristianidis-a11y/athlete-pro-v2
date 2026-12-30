@@ -57,7 +57,7 @@ const TOKEN_SOURCE = 'base.css';
  * освободившееся место молча займёт следующий сырой цвет. Тест падает и когда
  * нарушений стало БОЛЬШЕ (регресс), и когда меньше (защёлка не переставлена).
  */
-const RAW_COLOR_CEILING = 13;
+const RAW_COLOR_CEILING = 11;
 
 /** Выше этой альфы цвет перестаёт быть «точечной подсветкой» из спека. */
 const ACCENT_ALPHA_MAX = 0.20;
@@ -279,6 +279,12 @@ test('правило запрета сырых цветов не исчезло 
   const patterns = JSON.stringify(rule[0] ?? {});
   assert.match(patterns, /#\[0-9a-fA-F\]/, 'запрет сырого hex вымыт из .stylelintrc.json');
   assert.match(patterns, /rgba\?/, 'запрет сырого rgba вымыт из .stylelintrc.json');
+
+  assert.equal(
+    rule[1]?.severity ?? 'error',
+    'error',
+    'declaration-property-value-disallowed-list в .stylelintrc.json обязан быть error, не warning',
+  );
 
   assert.ok(
     (cfg.ignoreFiles ?? []).includes('css/base.css'),

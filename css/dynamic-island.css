@@ -38,7 +38,7 @@
   position: relative;
   /* transform: translateX(-50%); is removed because it is now centered by container */
   transform-origin: center top; /* Expand symmetrically */
-  background: rgba(10, 10, 15, 0.85);
+  background: var(--c-island-bg);
   backdrop-filter: blur(20px) saturate(1.8);
   -webkit-backdrop-filter: blur(20px) saturate(1.8);
   border: 1px solid var(--c-border-h);
@@ -64,7 +64,7 @@
 }
 .island:active {
   cursor: grabbing;
-  background: rgba(15, 15, 22, 0.95);
+  background: var(--c-island-bg-active);
 }
 
 .island.expanded {
@@ -680,7 +680,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--c-text-1) 5%, transparent);
   border: 1px solid var(--c-border-h);
   border-radius: var(--r-m);
   padding: 6px 12px;
@@ -691,7 +691,7 @@
   transition: opacity 0.2s, transform 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s;
 }
 .island-action-btn:active {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--c-text-1) 10%, transparent);
   transform: scale(var(--press-scale));
 }
 .island-action-btn.skip {
@@ -799,7 +799,7 @@
   left: 0;
   right: 0;
   height: 1.5px;
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--c-text-1) 4%, transparent);
 }
 .island-progress-fill {
   height: 100%;

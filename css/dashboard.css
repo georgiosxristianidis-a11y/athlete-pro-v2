@@ -510,7 +510,7 @@
   user-select: none;
 }
 .btn-start-workout:hover {
-  background: rgba(0, 230, 118, 0.12);
+  background: var(--c-accent-bg);
   transform: scale(1.02);
 }
 .btn-start-workout:active {
