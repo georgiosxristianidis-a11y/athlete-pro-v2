@@ -447,7 +447,12 @@ if (!repoSlug || !fetched) {
       fixes.push('npm run memory:ttl — строки по теме в подиндекс index-*.md');
     }
     if (yellow.length) {
-      add('WARN', 'бюджет доков', `${startup} — жёлтая зона: ${yellow.join(', ')}`, fixes.join('; '));
+      add(
+        'WARN',
+        'бюджет доков',
+        `${startup} — жёлтая зона: ${yellow.join(', ')}`,
+        fixes.join('; ')
+      );
     } else {
       add('OK', 'бюджет доков', startup);
     }
