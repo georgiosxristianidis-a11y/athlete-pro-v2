@@ -44,6 +44,10 @@ import { setWakeLockEnabled } from './features/wake-lock.js';
 
 on('profile:clearData', () => window.Profile.clearAllData());
 onChange('profile:importFile', (el, e) => window.Profile._onImportFile(e));
+on('pc:openTrophies', () => {
+  haptic(6);
+  window.Nav?.go('s-passport-trophies');
+});
 
 /* UX-2j: жест Лаборатории — 5 тапов по строке версии, пауза между тапами ≤3 с. */
 const LAB_TAPS = 5;

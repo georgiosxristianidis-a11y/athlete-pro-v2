@@ -1809,7 +1809,166 @@ html[data-ui='obsidian-steel'] .pc-card {
 .pc-art-metal {
   font-size: var(--fs-1);
   font-weight: var(--fw-md);
-  color: var(--pc-metal);
+  color: var(--c-text-3);
+}
+
+/* ── Passport C+ PR 2: «Серия и кубки» (#s-passport-trophies) ── */
+.pc-trophies-root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-bottom: calc(var(--safe-bottom, 0px) + 120px);
+}
+
+.pc-trophies-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: 0;
+}
+
+.pc-trophies-heading {
+  min-width: 0;
+}
+
+.pc-back-btn {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.pc-trophies-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.pc-trophies-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--sp-0-5);
+}
+
+.pc-trophies-count {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-black);
+  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-ladder-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.pc-ladder-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-1);
+  min-height: 44px;
+  padding: var(--sp-2);
+  border-radius: var(--r-xl);
+  background: var(--c-bg-2);
+  border: 1px solid var(--c-border);
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: transform var(--t-fast), border-color var(--t-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-ui='obsidian-steel'] .pc-ladder-card {
+  border-radius: var(--r-card-steel);
+  border-color: var(--c-border-quiet);
+  box-shadow: var(--c-air-specular), var(--elev-1);
+}
+
+.pc-ladder-card:active {
+  transform: scale(var(--press-scale));
+}
+
+.pc-ladder-card.is-locked {
+  opacity: 0.72;
+}
+
+.pc-ladder-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-1);
+}
+
+.pc-ladder-medallion {
+  --pc-metal: var(--c-pc-metal-graphite);
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-l);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pc-ladder-medallion[data-metal='silver'] { --pc-metal: var(--c-pc-metal-silver); }
+.pc-ladder-medallion[data-metal='steel'] { --pc-metal: var(--c-pc-metal-steel); }
+.pc-ladder-medallion[data-metal='platinum'] { --pc-metal: var(--c-pc-metal-platinum); }
+.pc-ladder-medallion[data-metal='gold'] { --pc-metal: var(--c-pc-metal-gold); }
+
+.pc-ladder-rank {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-3);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.pc-ladder-card.is-maxed .pc-ladder-rank {
+  color: var(--c-gold);
+}
+
+.pc-ladder-title {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-black);
+  color: var(--c-text-1);
+  line-height: 1.2;
+}
+
+.pc-ladder-progress-lbl {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-md);
+  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-ladder-track {
+  position: relative;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface-h);
+  overflow: hidden;
+  margin-top: auto;
+}
+
+.pc-ladder-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  transform-origin: left center;
+  transform: scaleX(var(--pc-fill, 0));
+  transition: transform var(--t-normal);
+}
+
+.pc-ladder-card.is-maxed .pc-ladder-fill {
+  background: var(--c-gold);
 }
 
 @media (max-width: 360px) {
@@ -1826,7 +1985,9 @@ html[data-ui='obsidian-steel'] .pc-card {
   .pc-scope-ind,
   .pc-scope-btn,
   .pc-crown-top,
-  .pc-artifacts-entry {
+  .pc-artifacts-entry,
+  .pc-ladder-card,
+  .pc-ladder-fill {
     transition: none;
   }
 }
