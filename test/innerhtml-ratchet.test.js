@@ -28,8 +28,8 @@ import * as espree from 'espree';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Замер 2026-11-11 на d12b8f59: 128 вне комментариев (сырой grep -c даёт 136). */
-const MAX_RAW_INNERHTML = 128;
+/** Замер 2026-12-30: 122 вне комментариев (после удаления мёртвого js/supabase-check.js: −6). */
+const MAX_RAW_INNERHTML = 122;
 
 /**
  * Вырезает комментарии по диапазонам от парсера. Строки, шаблоны и регекспы

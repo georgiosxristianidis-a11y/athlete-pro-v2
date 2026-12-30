@@ -42,14 +42,12 @@ async function _loadWorkout() {
 
 async function _loadProfile() {
   if (window.Profile) return window.Profile;
-  const [ProfileMod, { SupabaseCheck }, { renderProfile }] = await Promise.all([
+  const [ProfileMod, { renderProfile }] = await Promise.all([
     import('./profile.js'),
-    import('./supabase-check.js'),
     import('./profile.view.js'),
   ]);
   const P = ProfileMod.Profile || ProfileMod.default || ProfileMod;
   window.Profile = P;
-  window.SupabaseCheck = SupabaseCheck;
   window.ProfileView = { renderProfile };
   const { Integrity } = await import('./shared/integrity.js');
   Integrity.check();

@@ -5,7 +5,7 @@
    by short-circuiting all /api/* requests with 503.
 ════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'athlete-pro-v121-8db05063';
+const CACHE_NAME = 'athlete-pro-v121-37e4bae3';
 
 /* ── Two-phase precache (card PRECACHE-1) ──
    ASSETS — бут-замыкание: то, что index.html просит сам на холодном старте
@@ -198,7 +198,6 @@ const ASSETS_WARM = [
   '/js/shared/txt-export.js',
   '/js/shared/workout-dedupe-key.js',
   '/js/stale-session.store.js',
-  '/js/supabase-check.js',
   '/js/supabase.js',
   '/js/sync.js',
   '/js/ui/drag-number.js',
