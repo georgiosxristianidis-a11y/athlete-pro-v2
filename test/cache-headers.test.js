@@ -133,17 +133,20 @@ test('cache: fonts are immutable long-lived', async () => {
   });
 });
 
-test('cache: /assets keeps a validator + max-age and answers 304', async () => {
+test('cache: /assets keeps a validator + 24h max-age + SWR and answers 304', async () => {
   await withServer(async (get) => {
     const res = await get('/assets/panda-poster.jpg');
     assert.equal(res.status, 200);
 
     const etag = res.headers.etag;
     assert.ok(etag, '/assets must keep an ETag (avoids re-downloading media)');
+    const cc = res.headers['cache-control'] ?? '';
+    assert.match(cc, /\bpublic\b/, '/assets must be publicly cacheable');
+    assert.match(cc, /\bmax-age=86400\b/, '/assets needs a 24h max-age (PERF-5)');
     assert.match(
-      res.headers['cache-control'] ?? '',
-      /max-age=[1-9]\d*/,
-      '/assets needs a non-zero max-age'
+      cc,
+      /\bstale-while-revalidate=604800\b/,
+      '/assets needs a 7d stale-while-revalidate window (PERF-5)'
     );
 
     const revalidated = await get('/assets/panda-poster.jpg', {
