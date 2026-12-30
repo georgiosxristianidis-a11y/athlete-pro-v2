@@ -49,19 +49,17 @@ export async function renderProfile(container, lang) {
   //
   // PASSPORT-C+ (flag OFF по умолчанию): ленивый import() держит OFF-путь
   // побитно нетронутым; единственное присваивание разметки соблюдает AUD-1.
+  const hero = renderPassportHero(profile, metrics, oneRMs, resolvedLang);
   const radar = renderHexagonRadar(oneRMs, bw, profile.sex, age, workouts, resolvedLang);
   let markup;
   let afterRender = null;
   if (flag('passport-c-plus')) {
     const { buildPassportCMarkup, bindPassportC } = await import('./profile.view/passport-c.js');
     const ctx = { profile, metrics, oneRMs, workouts, age, lang: resolvedLang };
-    markup = buildPassportCMarkup(ctx) + radar;
+    markup = hero + buildPassportCMarkup(ctx) + radar;
     afterRender = () => bindPassportC(container, ctx);
   } else {
-    markup =
-      renderPassportHero(profile, metrics, oneRMs, resolvedLang) +
-      renderBento(workouts, resolvedLang) +
-      radar;
+    markup = hero + renderBento(workouts, resolvedLang) + radar;
   }
 
   container.innerHTML = markup;

@@ -111,6 +111,7 @@ test.describe('Passport C+ Core (PR 1)', () => {
 
     await openProfile(page, { enabled: false, theme: 'dark', lang: 'ru', seed: true });
     await expect(page.locator('#profile-passport .pp-hero-v2')).toBeVisible({ timeout: 6000 });
+    await expect(page.locator('#profile-passport .pp-bento')).toBeVisible();
     await expect(page.locator('#profile-passport .pc-root')).toHaveCount(0);
 
     const overflowX = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -129,6 +130,8 @@ test.describe('Passport C+ Core (PR 1)', () => {
 
     await openProfile(page, { enabled: true, theme: 'dark', lang: 'ru', seed: true });
     const root = page.locator('#profile-passport .pc-root');
+    await expect(page.locator('#profile-passport .pp-hero-v2')).toBeVisible({ timeout: 6000 });
+    await expect(page.locator('#profile-passport .pp-bento')).toHaveCount(0);
     await expect(root).toBeVisible({ timeout: 6000 });
     await expect(page.locator('#profile-passport .pc-curve-svg')).toBeVisible();
     await expect(page.locator('#profile-passport .pc-art-tile')).toHaveCount(3);
@@ -160,7 +163,7 @@ test.describe('Passport C+ Core (PR 1)', () => {
 
     // Verify 44px touch targets on primary interactive C+ buttons
     const minHeights = await page.evaluate(() => {
-      const sels = ['.pc-scope-btn', '.pc-score-pill', '.pc-body-strip', '.pc-crown-top', '.pc-artifacts-entry'];
+      const sels = ['.pc-scope-btn', '.pc-crown-top', '.pc-artifacts-entry'];
       return sels.map((s) => {
         const el = document.querySelector(s);
         return { s, h: el ? el.getBoundingClientRect().height : 0 };
@@ -226,9 +229,10 @@ test.describe('Passport C+ Core (PR 1)', () => {
 
     await page.locator('[data-action="settings:toggleLab"][data-flag="passport-c-plus"]').click();
     await expect(page.locator('#profile-passport .pc-root')).toBeVisible({ timeout: 6000 });
+    await expect(page.locator('#profile-passport .pp-bento')).toHaveCount(0);
 
     await page.locator('[data-action="settings:toggleLab"][data-flag="passport-c-plus"]').click();
-    await expect(page.locator('#profile-passport .pp-hero-v2')).toBeVisible({ timeout: 6000 });
+    await expect(page.locator('#profile-passport .pp-bento')).toBeVisible({ timeout: 6000 });
     await expect(page.locator('#profile-passport .pc-root')).toHaveCount(0);
   });
 });

@@ -1373,22 +1373,31 @@ button.pref-row-icon:active,
 
 /* ════════════════════════════════════════════════════════
    PASSPORT C+ CORE (flag: passport-c-plus)
-   Hybrid Athlete Elite: 60% Obsidian/Paper · 30% Amethyst/Champagne · 10% --c-accent.
-   Strictly token-driven: 0 raw hex, 0 raw font-size/weight, 0 Tier-1 blur.
+   Strictly follows .claude/rules/design.md:
+   · AIR Tier-1 surfaces (--c-bg-2 + --c-border + --elev-1)
+   · Native Manrope scale (--fs-1..--fs-6, --fw-md/--fw-bold/--fw-black)
+   · Two-tier palette: Cool Steel (--c-chrome/--c-text-*) scaffolding,
+     --c-accent for progress/streak/PR dot, --c-gold strictly semantic.
+   · 5 artifact metals scoped solely to trophy SVG medallions.
    ════════════════════════════════════════════════════════ */
 .pc-root {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
-  margin-bottom: var(--sp-2);
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
 }
 
 .pc-card {
-  background: var(--c-pc-card);
+  background: var(--c-bg-2);
   border: 1px solid var(--c-border);
-  border-radius: var(--r-xxl);
-  padding: var(--sp-3) var(--sp-2);
-  box-shadow: var(--c-pc-elev);
+  border-radius: var(--r-xl);
+  padding: var(--sp-3);
+}
+
+html[data-ui='obsidian-steel'] .pc-card {
+  border-radius: var(--r-card-steel);
+  border-color: var(--c-border-quiet);
+  box-shadow: var(--c-air-specular), var(--elev-1);
 }
 
 .pc-eyebrow {
@@ -1399,193 +1408,12 @@ button.pref-row-icon:active,
   color: var(--c-text-3);
 }
 
-/* ── Cover hero ── */
-.pc-hero-row {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1-5);
-}
-
-.pc-avatar-wrap {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.pc-hero-row .pc-avatar {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  background: var(--c-bg-3);
-  box-shadow: var(--elev-2);
-  transition: transform var(--t-fast);
-}
-
-.pc-hero-row .pc-avatar:active {
-  transform: scale(var(--press-scale-lg));
-}
-
-.pc-hero-row.ava-on .pc-avatar.ava-ring {
-  border: var(--ava-ring-w) solid transparent;
-  padding: var(--ava-gap);
-  background:
-    var(--ava-face) center / cover no-repeat content-box,
-    linear-gradient(var(--ava-gap-c, var(--c-bg)), var(--ava-gap-c, var(--c-bg))) padding-box,
-    var(--ava-ring-fill) border-box;
-}
-
-.pc-hero-row.ava-on .pc-avatar-ring-legacy {
-  display: none;
-}
-
-.pc-avatar-edit {
-  width: 24px;
-  height: 24px;
-  right: -2px;
-  bottom: -2px;
-}
-
-.pc-identity {
-  flex: 1;
-  min-width: 0;
-}
-
-.pc-name {
-  font-family: var(--font-heading);
-  font-size: var(--fs-4);
-  font-weight: var(--fw-black);
-  color: var(--c-text-1);
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pc-meta {
-  font-size: var(--fs-2);
-  font-weight: var(--fw-md);
-  color: var(--c-text-3);
-  margin-top: 2px;
-  line-height: 1.25;
-}
-
-.pc-score-pill {
-  flex-shrink: 0;
-  min-width: 68px;
-  min-height: 44px;
-  padding: var(--sp-1) var(--sp-1-5);
-  border-radius: var(--r-m);
-  border: 1px solid var(--c-border);
-  background: var(--c-pc-amethyst-bg);
-  color: var(--c-pc-amethyst);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  cursor: pointer;
-  font-family: inherit;
-  transition: transform var(--t-fast);
-}
-
-.pc-score-pill:active {
-  transform: scale(var(--press-scale));
-}
-
-.pc-score-num {
-  font-size: var(--fs-4);
-  font-weight: var(--fw-black);
-  color: var(--c-pc-champagne);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.05;
-}
-
-.pc-score-lbl {
-  font-size: var(--fs-1);
-  font-weight: var(--fw-black);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  line-height: 1.1;
-}
-
-.pc-score-top {
-  font-size: var(--fs-1);
-  font-weight: var(--fw-md);
-  color: var(--c-text-2);
-  line-height: 1.1;
-}
-
-/* ── Body metrics strip (air-separated) ── */
-.pc-body-strip {
-  width: 100%;
-  min-height: 44px;
-  margin-top: var(--sp-2);
-  padding: var(--sp-1-5) var(--sp-2);
-  border-radius: var(--r-m);
-  border: 0;
-  background: var(--c-pc-well);
-  box-shadow: var(--c-pc-spec);
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-1);
-  cursor: pointer;
-  font-family: inherit;
-  transition: transform var(--t-fast);
-}
-
-.pc-body-strip:active {
-  transform: scale(var(--press-scale));
-}
-
-.pc-bm {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
-.pc-bm-val {
-  font-size: var(--fs-3);
-  font-weight: var(--fw-black);
-  color: var(--c-text-1);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.pc-bm-val.is-ok {
-  color: var(--c-accent);
-}
-
-.pc-bm-val.is-warn {
-  color: var(--c-pc-champagne);
-}
-
-.pc-bm-u {
-  font-size: var(--fs-1);
-  font-weight: var(--fw-md);
-  color: var(--c-text-3);
-  margin-left: 2px;
-}
-
-.pc-bm-lbl {
-  font-size: var(--fs-1);
-  font-weight: var(--fw-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-text-3);
-}
-
-/* ── Borderless period tabs (transform-only indicator) ── */
+/* ── Borderless period tabs (Cool Steel indicator, transform-only) ── */
 .pc-scopes {
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--pc-n, 1), minmax(0, 1fr));
-  margin-top: var(--sp-2);
-  margin-bottom: var(--sp-1-5);
+  margin-bottom: var(--sp-2);
 }
 
 .pc-scope-ind {
@@ -1595,7 +1423,7 @@ button.pref-row-icon:active,
   width: calc(100% / var(--pc-n, 1));
   height: 2px;
   border-radius: var(--r-pill);
-  background: var(--c-pc-champagne);
+  background: var(--c-chrome);
   transform: translateX(calc(var(--pc-idx, 0) * 100%)) scaleX(0.46);
   transition: transform var(--t-normal);
   pointer-events: none;
@@ -1621,12 +1449,11 @@ button.pref-row-icon:active,
   font-weight: var(--fw-black);
 }
 
-/* ── 2x2 KPI grid ── */
+/* ── 2x2 KPI grid (Manrope native scale) ── */
 .pc-kpi-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-2) var(--sp-3);
-  padding-top: var(--sp-1);
 }
 
 .pc-kpi {
@@ -1637,19 +1464,17 @@ button.pref-row-icon:active,
   display: inline-flex;
   align-items: baseline;
   gap: var(--sp-0-5);
-  font-family: var(--font-heading);
   font-size: var(--fs-6);
   font-weight: var(--fw-black);
   color: var(--c-text-1);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
   line-height: 1.05;
 }
 
 .pc-kpi-u {
-  font-family: var(--font-main);
   font-size: var(--fs-1);
-  font-weight: var(--fw-black);
+  font-weight: var(--fw-bold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--c-text-3);
@@ -1679,22 +1504,21 @@ button.pref-row-icon:active,
   margin-left: 2px;
 }
 
-/* ── Whoop/Bevel weekly tonnage curve ── */
+/* ── Weekly tonnage curve (AIR Tier-1 + Cool Steel corridor + --c-accent line) ── */
 .pc-curve-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: var(--sp-1-5);
-  margin-bottom: var(--sp-1-5);
+  margin-bottom: var(--sp-2);
 }
 
 .pc-curve-hero {
-  font-family: var(--font-heading);
   font-size: var(--fs-5);
   font-weight: var(--fw-black);
   color: var(--c-text-1);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
   margin-top: 2px;
   line-height: 1.1;
 }
@@ -1709,10 +1533,11 @@ button.pref-row-icon:active,
 .pc-norm-pill {
   padding: var(--sp-0-5) var(--sp-1-5);
   border-radius: var(--r-pill);
-  background: var(--c-pc-champagne-bg);
-  color: var(--c-pc-champagne);
+  background: var(--c-surface-h);
+  border: 1px solid var(--c-border);
+  color: var(--c-text-2);
   font-size: var(--fs-1);
-  font-weight: var(--fw-black);
+  font-weight: var(--fw-bold);
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1741,14 +1566,14 @@ button.pref-row-icon:active,
 }
 
 .pc-curve-band {
-  fill: var(--c-pc-amethyst-bg);
+  fill: var(--c-surface-h);
 }
 
 .pc-curve-med {
-  stroke: var(--c-pc-champagne);
+  stroke: var(--c-chrome);
   stroke-width: 1;
   stroke-dasharray: 3 3;
-  opacity: 0.7;
+  opacity: 0.5;
 }
 
 .pc-curve-line {
@@ -1770,7 +1595,7 @@ button.pref-row-icon:active,
 .pc-curve-empty {
   padding: var(--sp-2) var(--sp-1);
   border-radius: var(--r-m);
-  background: var(--c-pc-well);
+  background: var(--c-surface);
   font-size: var(--fs-2);
   font-weight: var(--fw-md);
   color: var(--c-text-3);
@@ -1804,16 +1629,16 @@ button.pref-row-icon:active,
 }
 
 .pc-bam-node {
-  fill: var(--c-pc-champagne);
-  opacity: 0.75;
+  fill: var(--c-chrome);
+  opacity: 0.7;
 }
 
 .pc-streak-val {
-  font-family: var(--font-heading);
   font-size: var(--fs-5);
   font-weight: var(--fw-black);
   color: var(--c-text-1);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
   line-height: 1.05;
 }
 
@@ -1841,12 +1666,12 @@ button.pref-row-icon:active,
   font-size: var(--fs-1);
   font-weight: var(--fw-black);
   color: var(--c-text-3);
-  background: var(--c-pc-well);
+  background: var(--c-surface);
   border: 1px solid var(--c-border);
 }
 
 .pc-day-dot.is-today {
-  border-color: var(--c-pc-champagne);
+  border-color: var(--c-chrome);
   color: var(--c-text-1);
 }
 
@@ -1912,11 +1737,11 @@ button.pref-row-icon:active,
 
 .pc-crown-num {
   flex-shrink: 0;
-  font-family: var(--font-heading);
   font-size: var(--fs-5);
   font-weight: var(--fw-black);
-  color: var(--c-pc-champagne);
+  color: var(--c-gold);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
   white-space: nowrap;
 }
 
@@ -1936,7 +1761,7 @@ button.pref-row-icon:active,
 .pc-art-cta {
   font-size: var(--fs-1);
   font-weight: var(--fw-black);
-  color: var(--c-pc-amethyst);
+  color: var(--c-text-2);
   letter-spacing: 0.04em;
 }
 
@@ -1954,7 +1779,7 @@ button.pref-row-icon:active,
   gap: 2px;
   padding: var(--sp-1-5) var(--sp-1);
   border-radius: var(--r-l);
-  background: var(--c-pc-well);
+  background: var(--c-surface);
   border: 1px solid var(--c-border);
   text-align: center;
 }
@@ -1992,19 +1817,16 @@ button.pref-row-icon:active,
     padding: var(--sp-2);
   }
   .pc-day-dot {
-    width: 19px;
-    height: 19px;
+    width: 26px;
+    height: 26px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .pc-scope-ind,
   .pc-scope-btn,
-  .pc-score-pill,
-  .pc-body-strip,
   .pc-crown-top,
-  .pc-artifacts-entry,
-  .pc-hero-row .pc-avatar {
+  .pc-artifacts-entry {
     transition: none;
   }
 }

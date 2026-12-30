@@ -429,20 +429,12 @@
   --fs-air-body: 14.5px;
   --fs-air-caption: 12px;
 
-  /* ── Passport C+ (Hybrid Athlete Elite, flag passport-c-plus) ── */
-  --c-pc-card: linear-gradient(165deg, #14151c 0%, #0b0c12 100%);
-  --c-pc-well: rgba(255, 255, 255, 0.032);
-  --c-pc-spec: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --c-pc-elev: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 14px 30px rgba(0, 0, 0, 0.44);
-  --c-pc-amethyst: #a792c8;
-  --c-pc-amethyst-bg: rgba(167, 146, 200, 0.14);
-  --c-pc-champagne: #d4b982;
-  --c-pc-champagne-bg: rgba(212, 185, 130, 0.12);
+  /* ── Passport C+ (5 artifact metals + curve fill stops; UI uses native AIR/Chrome tokens) ── */
   --c-pc-metal-graphite: #6e7280;
   --c-pc-metal-silver: #c2c7d4;
   --c-pc-metal-steel: #8fa3b8;
   --c-pc-metal-platinum: #dce2ee;
-  --c-pc-metal-gold: #d4b36a;
+  --c-pc-metal-gold: #d4af37;
   --c-pc-jade-band: rgba(0, 230, 118, 0.22);
   --c-pc-jade-zero: rgba(0, 230, 118, 0);
 }
@@ -601,22 +593,12 @@
   --c-air-err-title: #9f1239;
   --c-air-shimmer: linear-gradient(90deg, transparent, rgba(10, 12, 20, 0.09), transparent);
 
-  /* ── Passport C+ Light Paper ── */
-  --c-pc-card: linear-gradient(165deg, #ffffff 0%, #f5f6f8 100%);
-  --c-pc-well: rgba(12, 14, 22, 0.035);
-  --c-pc-spec: inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --c-pc-elev:
-    0 0 0 1px rgba(10, 12, 20, 0.05), 0 2px 4px rgba(10, 12, 20, 0.04),
-    0 12px 26px rgba(10, 12, 20, 0.06);
-  --c-pc-amethyst: #624e87;
-  --c-pc-amethyst-bg: rgba(98, 78, 135, 0.1);
-  --c-pc-champagne: #866828;
-  --c-pc-champagne-bg: rgba(134, 104, 40, 0.1);
+  /* ── Passport C+ Light (5 artifact metals + curve fill stops) ── */
   --c-pc-metal-graphite: #5a5f6b;
   --c-pc-metal-silver: #6d7482;
   --c-pc-metal-steel: #4f647a;
   --c-pc-metal-platinum: #566070;
-  --c-pc-metal-gold: #8c6b21;
+  --c-pc-metal-gold: #8a6d1f;
   --c-pc-jade-band: rgba(0, 135, 74, 0.2);
   --c-pc-jade-zero: rgba(0, 135, 74, 0);
 }
