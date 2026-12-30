@@ -8,10 +8,32 @@ import { defineConfig, devices } from '@playwright/test';
 const E2E_BASE = process.env.E2E_BASE || '';
 const BASE_URL = E2E_BASE || 'http://localhost:3000';
 
+/**
+ * Безопасный разбор PW_WORKERS: Number('abc')/'50%' даёт NaN, на котором цикл
+ * создания слотов в Playwright даёт 0 воркеров (зависание), а 0/-1 роняет конфиг.
+ * @param {string|undefined} raw
+ * @param {string|undefined} isCi
+ * @returns {number|string|undefined}
+ */
+export function resolveWorkers(raw = process.env.PW_WORKERS, isCi = process.env.CI) {
+  const trimmed = String(raw ?? '').trim();
+  if (trimmed) {
+    const pct = trimmed.match(/^(\d+)%$/);
+    if (pct && Number(pct[1]) > 0) return trimmed;
+    const n = Number(trimmed);
+    if (Number.isInteger(n) && n > 0) return n;
+  }
+  return isCi ? undefined : 3;
+}
+
 export default defineConfig({
   testDir: './test/e2e',
   timeout: 30000,
   retries: 1,
+  // На многоядерной локальной машине (16 потоков → 8 воркеров) запись zip-трейсов
+  // retain-on-first-failure на каждом тесте роняет teardown контекста по 30-с таймауту.
+  // В CI раннер 2–4 ядра; локально ограничиваем до 3 (переопределяется PW_WORKERS).
+  workers: resolveWorkers(),
   // JSON — для scripts/e2e-flaky-summary.mjs (сводка флаков в CI). Лежит в outputDir,
   // не в папке html-отчёта: html-репортер чистит свою папку в onEnd.
   reporter: [
