@@ -23,6 +23,9 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+permissions:
+  contents: read
+
 jobs:
   # Дрейф базы. Дублирует pre-push намеренно: локальный хук берётся из
   # core.hooksPath, который указывает на корневой чекаут репо — а тот сам может

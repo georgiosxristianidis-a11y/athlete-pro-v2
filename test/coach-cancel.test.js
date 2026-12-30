@@ -27,6 +27,7 @@ process.env.COACH_STREAM_TIMEOUT_MS = '250';
 
 const { startServer } = await import('../server.js');
 const gemini = (await import('../lib/geminiClient.js')).default;
+const { AIOrchestrator } = await import('../lib/aiOrchestrator.js');
 
 let server, port;
 const realClient = gemini.client;
@@ -263,6 +264,34 @@ describe('generateJSON — таймаут и отмена (CORE-2: не было
 
     assert.equal(getAborted(), true, 'клиент отвалился, но generateJSON не узнал — сгенерирует впустую');
     gemini.client = realClient;
+  });
+
+  test('generateJSON изолирует system в config.systemInstruction, не склеивая с пользовательским contents', async () => {
+    /** @type {any} */
+    let captured = null;
+    /** @type {any} */ (gemini).client = () => ({
+      models: {
+        generateContent: async (/** @type {any} */ payload) => {
+          captured = payload;
+          return { text: '{"days":[]}' };
+        },
+      },
+    });
+    try {
+      const out = await AIOrchestrator.generateJSON({
+        system: 'SYSTEM_BOUNDARY_MARKER',
+        prompt: 'USER_PROMPT_MARKER',
+        engine: 'gemini',
+      });
+      assert.equal(out, '{"days":[]}');
+      assert.ok(captured, 'generateContent не был вызван');
+      assert.deepEqual(captured.config?.systemInstruction, { parts: [{ text: 'SYSTEM_BOUNDARY_MARKER' }] });
+      assert.equal(String(captured.contents).includes('SYSTEM_BOUNDARY_MARKER'), false,
+        'системный промпт не должен склеиваться со строкой contents пользователя');
+      assert.equal(String(captured.contents).includes('USER_PROMPT_MARKER'), true);
+    } finally {
+      gemini.client = realClient;
+    }
   });
 });
 

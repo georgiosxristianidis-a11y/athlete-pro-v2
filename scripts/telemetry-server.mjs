@@ -58,23 +58,25 @@ function refreshBuildInfo() {
 }
 
 /* Serves the last known value immediately; a stale one kicks off a background
-   refresh (stale-while-revalidate). Startup seeds it synchronously so the
+   refresh (stale-while-revalidate). CLI startup seeds it synchronously so the
    banner and first request are already correct. */
 function buildInfo() {
   if (!_build || Date.now() - _buildAt > BUILD_TTL) refreshBuildInfo();
   return _build || { branch: 'unknown', hash: 'pending', dirty: false, root: ROOT };
 }
 
-try {
-  const run = (cmd) => execSync(cmd, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-  _build = {
-    branch: run('git rev-parse --abbrev-ref HEAD'),
-    hash: run('git rev-parse --short HEAD'),
-    dirty: run('git status --porcelain -uno') !== '',
-    root: ROOT,
-  };
-  _buildAt = Date.now();
-} catch { /* non-git checkout — endpoint reports unknown */ }
+function seedBuildInfoSync() {
+  try {
+    const run = (cmd) => execSync(cmd, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    _build = {
+      branch: run('git rev-parse --abbrev-ref HEAD'),
+      hash: run('git rev-parse --short HEAD'),
+      dirty: run('git status --porcelain -uno') !== '',
+      root: ROOT,
+    };
+    _buildAt = Date.now();
+  } catch { /* non-git checkout — endpoint reports unknown */ }
+}
 
 const MIME_TYPES = {
   '.html': 'text/html',
@@ -83,107 +85,203 @@ const MIME_TYPES = {
   '.json': 'application/json',
   '.png': 'image/png',
   '.jpg': 'image/jpg',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm',
+  '.riv': 'application/octet-stream',
   '.mp4': 'video/mp4',
   '.wav': 'audio/wav',
 };
 
-const server = http.createServer((req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', LAN ? '*' : 'http://localhost');
-  res.setHeader('Access-Control-Allow-Methods', 'OPTIONS, POST, GET');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  // Field stand must never serve stale bytes: without validators the browser
-  // heuristically caches JS/CSS and a «fixed» build keeps running old code on
-  // the phone — the exact failure mode this server exists to prevent.
-  res.setHeader('Cache-Control', 'no-store');
+// PERIM-2: field server (--lan on gym Wi-Fi) must enforce the exact same
+// static allowlist as server.js / vercel.json includeFiles, never serving
+// /.env, /server.js, /routes/*, /lib/*, or /telemetry.log over LAN.
+const STATIC_DIR_ROOTS = new Map(
+  ['css', 'js', 'icons', 'fonts', 'assets', 'legal'].map((dir) => [dir, path.join(ROOT, dir)]),
+);
+const ROOT_FILES = new Map([
+  ['/', path.join(ROOT, 'index.html')],
+  ['/index.html', path.join(ROOT, 'index.html')],
+  ['/manifest.json', path.join(ROOT, 'manifest.json')],
+  ['/sw.js', path.join(ROOT, 'sw.js')],
+  ['/exercises-library.json', path.join(ROOT, 'exercises-library.json')],
+]);
 
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204);
-    res.end();
-    return;
+export function resolveTelemetryStaticPath(rawUrl) {
+  const urlStr = typeof rawUrl === 'string' && rawUrl.length > 0 ? rawUrl : '/';
+  const queryIdx = urlStr.indexOf('?');
+  const rawPathname = queryIdx === -1 ? urlStr : urlStr.slice(0, queryIdx);
+  if (!rawPathname.startsWith('/')) {
+    return { status: 400, filePath: null };
   }
+  let decoded;
+  try {
+    decoded = decodeURIComponent(rawPathname);
+  } catch {
+    return { status: 400, filePath: null };
+  }
+  if (decoded.includes('\0') || !decoded.startsWith('/')) {
+    return { status: 400, filePath: null };
+  }
+  const cleanPath = decoded.replace(/\\/g, '/');
+  const rootFile = ROOT_FILES.get(cleanPath);
+  if (rootFile) {
+    return { status: 200, filePath: rootFile };
+  }
+  const secondSlash = cleanPath.indexOf('/', 1);
+  if (secondSlash === -1) {
+    return { status: 403, filePath: null };
+  }
+  const topDir = cleanPath.slice(1, secondSlash);
+  const subRel = cleanPath.slice(secondSlash + 1);
+  const dirRoot = STATIC_DIR_ROOTS.get(topDir);
+  if (!dirRoot || !subRel || subRel.includes(':')) {
+    return { status: 403, filePath: null };
+  }
+  const candidate = path.resolve(dirRoot, subRel);
+  if (!candidate.startsWith(dirRoot + path.sep)) {
+    return { status: 403, filePath: null };
+  }
+  const relSegments = candidate.slice(dirRoot.length + 1).split(path.sep);
+  if (relSegments.some((seg) => !seg || seg.startsWith('.'))) {
+    return { status: 403, filePath: null };
+  }
+  return { status: 200, filePath: candidate };
+}
 
-  if (req.url === '/api/telemetry' && req.method === 'POST') {
-    let body = '';
-    req.on('data', (chunk) => {
-      body += chunk.toString();
-      if (body.length > MAX_BODY) req.destroy();
-    });
-    req.on('end', () => {
-      try {
-        const data = JSON.parse(body);
-        const level = String(data.level).slice(0, 16).replace(/[^\w-]/g, '');
-        const message = String(data.message).slice(0, 2000).replace(/[\r\n]/g, ' ');
-        fs.appendFileSync(LOG_FILE, `[${new Date().toISOString()}] [${level}] ${message}\n`);
-        console.log(`[PHONE] ${level}: ${message}`);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true }));
-      } catch {
-        res.writeHead(400);
-        res.end();
+export function createTelemetryServer({ lan = LAN } = {}) {
+  return http.createServer((req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', lan ? '*' : 'http://localhost');
+    res.setHeader('Access-Control-Allow-Methods', 'OPTIONS, POST, GET, HEAD');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    // Field stand must never serve stale bytes: without validators the browser
+    // heuristically caches JS/CSS and a «fixed» build keeps running old code on
+    // the phone — the exact failure mode this server exists to prevent.
+    res.setHeader('Cache-Control', 'no-store');
+
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+
+    const reqUrl = req.url || '/';
+    const qIdx = reqUrl.indexOf('?');
+    const pathname = qIdx === -1 ? reqUrl : reqUrl.slice(0, qIdx);
+
+    if (pathname === '/api/telemetry' && req.method === 'POST') {
+      let body = '';
+      let byteLen = 0;
+      let aborted = false;
+      req.on('data', (chunk) => {
+        if (aborted) return;
+        byteLen += Buffer.byteLength(chunk);
+        if (byteLen > MAX_BODY) {
+          aborted = true;
+          res.writeHead(413, { 'Content-Type': 'text/plain; charset=utf-8', Connection: 'close' });
+          res.end('Payload Too Large');
+          req.destroy();
+          return;
+        }
+        body += chunk.toString();
+      });
+      req.on('end', () => {
+        if (aborted) return;
+        try {
+          const data = JSON.parse(body);
+          const level = String(data.level).slice(0, 16).replace(/[^\w-]/g, '');
+          const message = String(data.message).slice(0, 2000).replace(/[\r\n]/g, ' ');
+          fs.appendFileSync(LOG_FILE, `[${new Date().toISOString()}] [${level}] ${message}\n`);
+          console.log(`[PHONE] ${level}: ${message}`);
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: true }));
+        } catch {
+          res.writeHead(400);
+          res.end();
+        }
+      });
+      return;
+    }
+
+    if (pathname === '/__build' && (req.method === 'GET' || req.method === 'HEAD')) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(req.method === 'HEAD' ? undefined : JSON.stringify(buildInfo()));
+      return;
+    }
+
+    if (pathname === '/api/ai-status' && (req.method === 'GET' || req.method === 'HEAD')) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ gemini: false, anthropic: false }));
+      return;
+    }
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Method Not Allowed');
+      return;
+    }
+
+    const resolved = resolveTelemetryStaticPath(reqUrl);
+    if (resolved.status !== 200 || !resolved.filePath) {
+      res.writeHead(resolved.status, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end(resolved.status === 400 ? 'Bad Request' : 'Forbidden');
+      return;
+    }
+
+    const filePath = resolved.filePath;
+    const extname = String(path.extname(filePath)).toLowerCase();
+    const contentType = MIME_TYPES[extname] || 'application/octet-stream';
+
+    fs.readFile(filePath, (error, content) => {
+      if (error) {
+        const notFound = error.code === 'ENOENT' || error.code === 'EISDIR';
+        res.writeHead(notFound ? 404 : 500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end(notFound ? 'Not found' : 'Server error');
+      } else {
+        res.writeHead(200, { 'Content-Type': contentType });
+        res.end(req.method === 'HEAD' ? undefined : content);
       }
     });
-    return;
-  }
+  });
+}
 
-  if (req.url === '/__build') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(buildInfo()));
-    return;
-  }
+export function startTelemetryServer(port = 0, host = '127.0.0.1', opts = {}) {
+  const srv = createTelemetryServer(opts);
+  return new Promise((resolve, reject) => {
+    srv.once('error', reject);
+    srv.listen(port, host, () => resolve(srv));
+  });
+}
 
-  if (req.url === '/api/ai-status') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ gemini: false, anthropic: false }));
-    return;
-  }
-
-  // Static files — resolved path must stay inside project root
-  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-  const filePath = path.resolve(ROOT, '.' + (urlPath === '/' ? '/index.html' : urlPath));
-  if (!filePath.startsWith(ROOT + path.sep) && filePath !== path.join(ROOT, 'index.html')) {
-    res.writeHead(403);
-    res.end('Forbidden');
-    return;
-  }
-
-  const extname = String(path.extname(filePath)).toLowerCase();
-  const contentType = MIME_TYPES[extname] || 'application/octet-stream';
-
-  fs.readFile(filePath, (error, content) => {
-    if (error) {
-      res.writeHead(error.code === 'ENOENT' ? 404 : 500);
-      res.end(error.code === 'ENOENT' ? 'Not found' : 'Server error');
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  seedBuildInfoSync();
+  const server = createTelemetryServer({ lan: LAN });
+  server.listen(PORT, HOST, () => {
+    const { port } = server.address();
+    const b = buildInfo();
+    console.log('\n==============================================');
+    console.log('Athlete Pro Telemetry Server (field testing)');
+    console.log(`   Build:   ${b.branch}@${b.hash}${b.dirty ? ' (dirty)' : ''}`);
+    console.log(`   Root:    ${b.root}`);
+    console.log(`   Local:   http://localhost:${port}`);
+    if (LAN) {
+      import('os').then((os) => {
+        const interfaces = os.networkInterfaces();
+        let localIp = '127.0.0.1';
+        for (const name of Object.keys(interfaces)) {
+          for (const iface of interfaces[name]) {
+            if (iface.family === 'IPv4' && !iface.internal) localIp = iface.address;
+          }
+        }
+        console.log(`   Network: http://${localIp}:${port}`);
+        console.log('   Logs:    telemetry.log');
+        console.log('==============================================\n');
+      });
     } else {
-      res.writeHead(200, { 'Content-Type': contentType });
-      res.end(content, 'utf-8');
+      console.log('   (localhost only — pass --lan for phone testing)');
+      console.log('==============================================\n');
     }
   });
-});
-
-server.listen(PORT, HOST, () => {
-  const { port } = server.address();
-  const b = buildInfo();
-  console.log('\n==============================================');
-  console.log('Athlete Pro Telemetry Server (field testing)');
-  console.log(`   Build:   ${b.branch}@${b.hash}${b.dirty ? ' (dirty)' : ''}`);
-  console.log(`   Root:    ${b.root}`);
-  console.log(`   Local:   http://localhost:${port}`);
-  if (LAN) {
-    import('os').then((os) => {
-      const interfaces = os.networkInterfaces();
-      let localIp = '127.0.0.1';
-      for (const name of Object.keys(interfaces)) {
-        for (const iface of interfaces[name]) {
-          if (iface.family === 'IPv4' && !iface.internal) localIp = iface.address;
-        }
-      }
-      console.log(`   Network: http://${localIp}:${port}`);
-      console.log('   Logs:    telemetry.log');
-      console.log('==============================================\n');
-    });
-  } else {
-    console.log('   (localhost only — pass --lan for phone testing)');
-    console.log('==============================================\n');
-  }
-});
+}

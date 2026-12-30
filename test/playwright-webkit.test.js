@@ -119,3 +119,19 @@ test('CI-SHARD: обязательный e2e — агрегатор шардов
     'упавший шард не должен отменять соседей — иначе в отчёте не весь список падений');
   assert.match(jobBlock('e2e-shard'), /playwright test[^\n]*--shard=/);
 });
+
+test('CI-PERMS: ci.yml ограничивает GITHUB_TOKEN строго permissions: contents: read без повышения прав', () => {
+  const lines = ciCode.replace(/\r/g, '').split('\n');
+  const jobsLine = lines.indexOf('jobs:');
+  const permLine = lines.indexOf('permissions:');
+  assert.ok(permLine >= 0 && permLine < jobsLine, 'в шапке ci.yml нет блока permissions:');
+  const rules = [];
+  for (let i = permLine + 1; i < jobsLine; i++) {
+    if (!lines[i].trim()) continue;
+    if (!lines[i].startsWith('  ')) break;
+    rules.push(lines[i].trim());
+  }
+  assert.deepEqual(rules, ['contents: read'], 'в шапке ci.yml должны быть только права contents: read');
+  assert.equal(lines.slice(jobsLine + 1).some((l) => /^ {4}permissions:/.test(l)), false,
+    'задачи ci.yml не должны расширять права GITHUB_TOKEN локальным блоком permissions:');
+});
