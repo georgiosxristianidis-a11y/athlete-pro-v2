@@ -3,7 +3,7 @@
    db/workouts.js — WORKOUTS  (completed sessions)
    ════════════════════════════════════════════════════════ */
 
-import { S, tx, req2p, req2pSafe, withMeta, _triggerSync } from './core.js';
+import { S, tx, req2p, req2pSafe, withMeta, workoutsGen, _triggerSync } from './core.js';
 import { flag } from '../flags.js';
 import { sessionWorkingTonnage } from '../shared/working-sets.js';
 
@@ -16,6 +16,49 @@ import { sessionWorkingTonnage } from '../shared/working-sets.js';
 function view(w) {
   if (!w || !flag('working-sets')) return w;
   return { ...w, tonnage: sessionWorkingTonnage(w) };
+}
+
+/**
+ * Копия записи из IDB. Не structuredClone: на 300 сессиях он почти так же дорог,
+ * как само чтение базы (18 против 23 мс при CPU x4), ручной обход — 3 мс.
+ * Spread, а не присваивание по ключу: свой ключ "__proto__" из чужого бэкапа
+ * остаётся данными. Не простые объекты (Date, Map) уходят в structuredClone.
+ * @param {any} v
+ * @returns {any}
+ */
+function copy(v) {
+  if (v === null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) return v.map(copy);
+  if (Object.getPrototypeOf(v) !== Object.prototype) return structuredClone(v);
+  const out = { ...v };
+  for (const k of Object.keys(out)) {
+    if (out[k] !== null && typeof out[k] === 'object') out[k] = copy(out[k]);
+  }
+  return out;
+}
+
+/** @type {{ gen: number, list: Promise<any[]> }|null} */
+let _snapshot = null;
+
+/**
+ * Сырые сессии одним чтением IDB на поколение. Хранится промис, поэтому
+ * параллельные вызовы делят одно чтение; запись посреди чтения сдвигает
+ * поколение, и его результат следующему вызову уже не достанется.
+ * Наружу список отдавать только через copy().
+ * @returns {Promise<any[]>}
+ */
+function snapshot() {
+  const gen = workoutsGen();
+  if (_snapshot && _snapshot.gen === gen) return _snapshot.list;
+  const list = tx(S.WORKOUTS)
+    .then((s) => req2p(s.index('timestamp').getAll()))
+    .then((rows) => rows.reverse().filter((w) => !w._deleted));
+  const entry = { gen, list };
+  _snapshot = entry;
+  list.catch(() => {
+    if (_snapshot === entry) _snapshot = null; // сбой не кэшируем
+  });
+  return list;
 }
 
 export const Workouts = {
@@ -79,13 +122,11 @@ export const Workouts = {
 
   /**
    * Все сессии как лежат в IDB, новые первыми — для бэкапа (WSET-1).
+   * Из кэша, но каждый вызов получает свою копию: её можно править и сортировать.
    * @returns {Promise<import('../db.js').WorkoutRecord[]>}
    */
   getAllRaw() {
-    return tx(S.WORKOUTS).then((s) => {
-      const idx = s.index('timestamp');
-      return req2p(idx.getAll()).then((list) => list.reverse().filter((w) => !w._deleted));
-    });
+    return snapshot().then(copy);
   },
 
   /**

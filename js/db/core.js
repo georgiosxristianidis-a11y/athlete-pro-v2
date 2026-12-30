@@ -69,6 +69,40 @@ export const S = {
    ════════════════════════════════════════════════════════ */
 let _db = null;
 
+/* Поколение стора тренировок: растёт на каждой записи, по нему Workouts узнаёт,
+   что снимок в памяти устарел. Другая вкладка пишет в ту же базу мимо нашей
+   памяти — о её записи сообщает канал. */
+let _workoutsGen = 0;
+export const workoutsGen = () => _workoutsGen;
+
+const _peers = typeof BroadcastChannel === 'function' ? new BroadcastChannel('ap-idb-workouts') : null;
+if (_peers) {
+  _peers.onmessage = () => { _workoutsGen++; };
+  /** @type {any} */ (_peers).unref?.(); // Node: канал не держит процесс тестов
+}
+
+/**
+ * Единственный вход в транзакцию: запись в тренировки, открытая мимо него,
+ * оставит кэш Workouts.getAllRaw() протухшим (сторожит test/workouts-cache.test.js).
+ * @param {IDBDatabase} db
+ * @param {string|string[]} stores
+ * @param {IDBTransactionMode} [mode]
+ * @returns {IDBTransaction}
+ */
+export function openTx(db, stores, mode = 'readonly') {
+  const t = db.transaction(stores, mode);
+  if (mode === 'readwrite' && [stores].flat().includes(S.WORKOUTS)) {
+    // На открытии — чтение, начатое раньше, уже не свежее. На коммите — WebKit
+    // может отдать прежний снимок чтению, начатому до него (см. backup.js).
+    _workoutsGen++;
+    t.addEventListener('complete', () => {
+      _workoutsGen++;
+      _peers?.postMessage(1);
+    });
+  }
+  return t;
+}
+
 /** @returns {Promise<IDBDatabase>} */
 export function openDB() {
   if (_db) return Promise.resolve(_db);
@@ -190,6 +224,7 @@ export function openDB() {
       _db.onversionchange = () => {
         _db.close();
         _db = null;
+        _workoutsGen++;
       };
       resolve(_db);
     };
@@ -201,11 +236,11 @@ export function openDB() {
 export function tx(store, mode = 'readonly') {
   return openDB().then((db) => {
     try {
-      return db.transaction(store, mode).objectStore(store);
+      return openTx(db, store, mode).objectStore(store);
     } catch (e) {
       // Connection was closed externally (e.g. versionchange); reopen once
       _db = null;
-      return openDB().then((db2) => db2.transaction(store, mode).objectStore(store));
+      return openDB().then((db2) => openTx(db2, store, mode).objectStore(store));
     }
   });
 }

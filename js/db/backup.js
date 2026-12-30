@@ -7,7 +7,7 @@
    a file without them imports as an empty extra, not a hard fail.
    ════════════════════════════════════════════════════════ */
 
-import { S, getDeviceId, withMeta, openDB } from './core.js';
+import { S, getDeviceId, withMeta, openDB, openTx } from './core.js';
 import { Workouts } from './workouts.js';
 import { OneRM } from './onerm.js';
 import { Metrics } from './metrics.js';
@@ -192,7 +192,7 @@ export const Backup = {
     // serves the previous snapshot to the next read, which looks like a
     // silent failed restore.
     const db = await openDB();
-    const trans = db.transaction([S.WORKOUTS, S.ORM, S.METRICS, S.SETTINGS, S.PLANS], 'readwrite');
+    const trans = openTx(db, [S.WORKOUTS, S.ORM, S.METRICS, S.SETTINGS, S.PLANS], 'readwrite');
     const committed = new Promise((res, rej) => {
       trans.oncomplete = () => res();
       trans.onerror = () => rej(trans.error);
