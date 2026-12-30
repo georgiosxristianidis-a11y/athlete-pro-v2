@@ -45,9 +45,17 @@ test.describe('UX-2j — жест Лаборатории', () => {
   });
 
   test('«Снаряды» в Лаборатории скрыты, пока флаг gym-equipment выключен', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ap-flag-gym-equipment', '0'));
     await openProfile(page);
     for (let i = 0; i < 5; i++) await page.locator('#app-build-stamp').click();
+    await expect(page.locator('#profile-lab')).toHaveJSProperty('open', true);
     await expect(page.locator('#lab-equipment')).toBeHidden();
+  });
+
+  test('«Снаряды» в Лаборатории видны по умолчанию (gym-equipment ON с пачкой B)', async ({ page }) => {
+    await openProfile(page);
+    for (let i = 0; i < 5; i++) await page.locator('#app-build-stamp').click();
+    await expect(page.locator('#lab-equipment')).toBeVisible();
   });
 
   test('селектор рендера панды, три Core-флага и кнопка Safe Mode работают вживую', async ({ page }) => {

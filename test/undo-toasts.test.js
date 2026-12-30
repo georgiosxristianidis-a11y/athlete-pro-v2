@@ -29,10 +29,18 @@ after(() => RestTimer.stop());
 State.plan = [{ name: 'Bench', sets: [{ done: true }, { done: false }] }];
 
 test('UNDO-2 флаг OFF: пропуск отдыха как раньше, без тоста', () => {
-  ls.clear(); toast = null;
+  ls.clear(); ls.set('ap-flag-rest-skip-undo', '0'); toast = null;
   RestTimer.start('Bench', '1/2', 90);
   RestTimer.tapSkip();
   assert.equal(toast, null);
+});
+
+test('UNDO-2 по умолчанию ON: без ключа в localStorage тост с «Вернуть» есть', () => {
+  ls.clear(); toast = null;
+  RestTimer.start('Bench', '1/2', 90);
+  RestTimer.tapSkip();
+  assert.ok(toast?.opts?.action, 'тост с действием');
+  RestTimer.stop();
 });
 
 test('UNDO-2 флаг ON: «Вернуть» ведёт отсчёт к прежнему концу', () => {

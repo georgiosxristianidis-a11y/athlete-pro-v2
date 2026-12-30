@@ -13,12 +13,12 @@
 1. `LAUNCH-10` п.1 на Android и `SERVER_KEY_MONTHLY_CAP_USD=1` на Vercel prod (BUDGET-1, Gio 12.10) — выставлен ли?
 2. **Поле флагов:** пачки A–D — `HANDOFF_flags_batch2.md`; отдельно `sw-cache-first`; срез и приоритеты — `HANDOFF_diagnostics_2026-12-30.md`
 3. **CORE-9:** живой прогон `scripts/coach-eval.mjs` (`HANDOFF_core.md`)
-4. HOME-1 — `streak-weeks`: поле на живых данных
-5. WSET-2b — значки E (`badge-ladders` OFF): поле на живых данных
+4. HOME-1 — `streak-weeks` (ON): поле на живых данных
+5. WSET-2b — значки E (`badge-ladders` ON): поле на живых данных
 6. FIELD-7 — `rest-next-set`: вес × повторы в паузе, зал
-7. HOME-3 — `home-matter`: материя 12 с
-8. FIELD-6 — `gym-equipment`: чек-лист снарядов, зал
-9. REST-COUNT — `rest-island-count`: отсчёт паузы в острове, зал
+7. HOME-3 — `home-matter` (ON): материя 12 с
+8. FIELD-6 — `gym-equipment` (ON): чек-лист снарядов, зал
+9. REST-COUNT — `rest-island-count` (ON): отсчёт паузы в острове, зал
 10. DATA-1 — `exercise-registry`: гантели не жим штанги
 11. DATA-2 — `history-records`: «Мой максимум», стаж, сверка на экспорте
 12. DATA-3 — `stats-families`: жим ногами и штанга на Stats
