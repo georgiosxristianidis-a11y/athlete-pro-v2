@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Остались OFF по решению Gio: `swap-quick` и пачка C. `rest-fullscreen-auto` и `rest-fullscreen-v2` тоже OFF.
 - Откат любого: тумблер в Лаборатории или `Flags.setFlag('<имя>', false)`. Явно выставленное раньше значение сохраняется.
 
+### Удалён мёртвый `js/supabase-check.js` (1.27.325)
+
+- Профиль больше не грузит `js/supabase-check.js`: модуль нигде не использовался и писал в `innerHTML` без `esc()`. Файл удалён вместе с `window.SupabaseCheck` и строкой в прекеше SW.
+- Храповик `innerHTML` (`test/innerhtml-ratchet.test.js`) опущен со 128 до 122.
+
 ### Passport C+ — Интерактивный PR Relic Inspector (Rive 1.16 + Web Audio + 2.5D Fallback) (1.27.324)
 
 - Добавлен ленивый модальный инспектор `js/profile.view/relic-inspector.js` поверх подписанного `assets/relic-rive/pr-relic.riv` (Rive 1.16 Luau + `PRRelicVM` Data Binding Dark/Light + `Manrope`), с кэшированием `ArrayBuffer` в памяти и переиспользованием вендорного `@rive-app/canvas@2.61.0` (подтверждено Gate 0 под CSP `server.js` без дубля WebGL2 WASM).
