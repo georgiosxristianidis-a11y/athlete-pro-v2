@@ -254,14 +254,15 @@ test.describe('Passport C+ Core (PR 1)', () => {
     await expect(page.locator('#s-passport-trophies .pc-curve-svg')).toBeVisible();
     await expect(page.locator('#s-passport-trophies .pc-ladder-card')).toHaveCount(6);
 
+    // offsetWidth/offsetHeight: getBoundingClientRect ловит масштаб входа экрана и даёт 43.99999 вместо 44
     const targets = await page.evaluate(() => {
-      const back = document.querySelector('#s-passport-trophies [data-action="nav:back"]');
-      const cards = [...document.querySelectorAll('#s-passport-trophies .pc-ladder-card')];
+      const back = /** @type {HTMLElement | null} */ (document.querySelector('#s-passport-trophies [data-action="nav:back"]'));
+      const cards = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('#s-passport-trophies .pc-ladder-card')]);
       return {
-        backW: back ? back.getBoundingClientRect().width : 0,
-        backH: back ? back.getBoundingClientRect().height : 0,
-        minCardH: Math.min(...cards.map((c) => c.getBoundingClientRect().height)),
-        metals: cards.map((c) => /** @type {HTMLElement} */ (c).dataset.metal),
+        backW: back ? back.offsetWidth : 0,
+        backH: back ? back.offsetHeight : 0,
+        minCardH: Math.min(...cards.map((c) => c.offsetHeight)),
+        metals: cards.map((c) => c.dataset.metal),
       };
     });
     expect(targets.backW).toBeGreaterThanOrEqual(44);
