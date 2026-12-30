@@ -1,11 +1,15 @@
 // @ts-check
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   availableYears,
   computeArtifactShowcase,
   computePassportMetrics,
   computeStreakSummary,
+  computeTrophyLadders,
   computeWeeklyTonnageCurve,
   filterWorkoutsByScope,
   formatKpiNumber,
@@ -15,6 +19,8 @@ import {
 } from '../js/profile.view/passport-c.calc.js';
 import { flag, LAB_FLAGS } from '../js/flags.js';
 import { LAB_DICT } from '../js/locale.lab.js';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 11, 20, 12, 0); // Sun 2026-12-20
@@ -176,4 +182,47 @@ test('ladderToMetal and computeArtifactShowcase map ladders strictly to 5 metals
   for (const item of showcase) {
     assert.ok(METAL_TIERS.includes(item.metal));
   }
+});
+
+test('computeTrophyLadders returns exact 6 ladders with bench or dayStreak fallback', () => {
+  const withBench = computeTrophyLadders(SAMPLE, { bench: 130 }, { sex: 'm' }, { weight: 82 }, 32, NOW);
+  assert.equal(withBench.length, 6);
+  assert.deepEqual(
+    withBench.map((l) => l.id),
+    ['weekStreak', 'bench', 'sessionTonnes', 'totalTonnes', 'workouts', 'prs'],
+  );
+  for (const item of withBench) {
+    assert.ok(METAL_TIERS.includes(item.metal));
+    assert.ok(item.fill >= 0 && item.fill <= 1);
+    assert.ok(['bamboo', 'plate', 'tonnage'].includes(item.artifactKind));
+  }
+
+  const withoutBench = computeTrophyLadders(SAMPLE, {}, { sex: 'm' }, null, 32, NOW);
+  assert.equal(withoutBench.length, 6);
+  assert.deepEqual(
+    withoutBench.map((l) => l.id),
+    ['weekStreak', 'dayStreak', 'sessionTonnes', 'totalTonnes', 'workouts', 'prs'],
+  );
+
+  const cold = computeTrophyLadders([], {}, { sex: 'm' }, null, 30, NOW);
+  assert.equal(cold.length, 6);
+  for (const item of cold) {
+    assert.equal(item.locked, true);
+    assert.equal(item.metal, 'graphite');
+    assert.equal(item.fill, 0);
+  }
+});
+
+test('PR 2 navigation contract: #s-passport-trophies keeps nav:back and lazy CSS wiring', () => {
+  const trophiesView = fs.readFileSync(path.join(REPO_ROOT, 'js', 'profile.view', 'passport-c-trophies.js'), 'utf8');
+  const html = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(REPO_ROOT, 'js', 'app.js'), 'utf8');
+  const lazyCss = fs.readFileSync(path.join(REPO_ROOT, 'js', 'shared', 'lazy-css.js'), 'utf8');
+  const profile = fs.readFileSync(path.join(REPO_ROOT, 'js', 'profile.js'), 'utf8');
+
+  assert.match(trophiesView, /data-action="nav:back"/, 'off-tab screen must carry nav:back');
+  assert.match(html, /id="s-passport-trophies"/, 'index.html must declare #s-passport-trophies');
+  assert.match(app, /Nav\.on\('s-passport-trophies'/, 'app.js must register Nav.on handler');
+  assert.match(lazyCss, /'s-passport-trophies':\s*\['css\/profile\.css'\]/, 'lazy-css must load profile.css');
+  assert.match(profile, /on\('pc:openTrophies'/, 'profile.js must delegate pc:openTrophies');
 });

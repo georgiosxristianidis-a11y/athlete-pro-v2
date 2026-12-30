@@ -481,6 +481,10 @@ Nav.on('s-island-settings', async () => {
   const { loadIslandSettings } = await import('./island-settings.view.js');
   loadIslandSettings();
 });
+Nav.on('s-passport-trophies', async () => {
+  const { loadPassportTrophies } = await import('./profile.view/passport-c-trophies.js');
+  await loadPassportTrophies();
+});
 
 on('nav:back', () => history.back());
 

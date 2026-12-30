@@ -80,10 +80,17 @@ function _bambooIcon(segs) {
   </svg>`;
 }
 
-/** @param {'bamboo'|'plate'|'tonnage'} id */
-function _artifactSvg(id) {
+/**
+ * Shared 5-metal SVG medallion renderer (Passport C+ preview & Trophies screen).
+ * Uses unique mask IDs so #s-profile and #s-passport-trophies never collide.
+ * @param {'bamboo'|'plate'|'tonnage'} id
+ * @param {string} [uid]
+ * @param {number} [size]
+ * @returns {string}
+ */
+export function renderArtifactSvg(id, uid = 'pc', size = 32) {
   if (id === 'bamboo') {
-    return `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+    return `<svg viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true">
       <rect class="pc-art-fill" x="14" y="4" width="8" height="7.5" rx="2.5"/>
       <rect class="pc-art-rim" x="12" y="12.5" width="12" height="2" rx="1"/>
       <rect class="pc-art-jade" x="14" y="15.5" width="8" height="7.5" rx="2.5"/>
@@ -92,22 +99,23 @@ function _artifactSvg(id) {
     </svg>`;
   }
   if (id === 'plate') {
-    return `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+    const maskId = `pc-plate-bite-${uid}`;
+    return `<svg viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true">
       <defs>
-        <mask id="pc-plate-bite">
+        <mask id="${esc(maskId)}">
           <rect width="36" height="36" fill="#fff"/>
           <circle cx="27.5" cy="9.5" r="3.6" fill="#000"/>
           <circle cx="18" cy="18" r="4.6" fill="#000"/>
         </mask>
       </defs>
-      <g mask="url(#pc-plate-bite)">
+      <g mask="url(#${esc(maskId)})">
         <circle class="pc-art-fill" cx="18" cy="18" r="14"/>
         <path class="pc-art-jade" d="M 18 5 A 13 13 0 1 1 6.8 24.4 L 11.4 21.8 A 7.6 7.6 0 1 0 18 10.4 Z"/>
         <circle class="pc-art-rim-c" cx="18" cy="18" r="14" fill="none" stroke-width="1.5"/>
       </g>
     </svg>`;
   }
-  return `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+  return `<svg viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true">
     <path class="pc-art-fill" d="M 11 12 L 25 12 L 29 29 C 29.3 30.2 28.4 31 27 31 L 9 31 C 7.6 31 6.7 30.2 7 29 Z"/>
     <path class="pc-art-rim-c" d="M 14 12 C 14 8.2 22 8.2 22 12" fill="none" stroke-width="2.4" stroke-linecap="round"/>
     <rect class="pc-art-jade" x="14" y="19" width="8" height="3.2" rx="1.6"/>
@@ -355,7 +363,7 @@ export function buildPassportCMarkup(ctx) {
       </div>
     </button>
 
-    <button type="button" class="pc-artifacts-entry" data-action="pp:openRoom">
+    <button type="button" class="pc-artifacts-entry" data-action="pc:openTrophies">
       <div class="pc-art-head">
         <span class="pc-eyebrow">${esc(tri('Серия и кубки', 'Streak & trophies', 'Σερί και τρόπαια'))}</span>
         <span class="pc-art-cta">${esc(tri('Витрина', 'Showcase', 'Βιτρίνα'))} →</span>
@@ -364,7 +372,7 @@ export function buildPassportCMarkup(ctx) {
         ${showcase
           .map(
             (item) => `<div class="pc-art-tile${item.locked ? ' is-locked' : ''}" data-metal="${esc(item.metal)}">
-              ${_artifactSvg(item.id)}
+              ${renderArtifactSvg(item.id, `home-${item.id}`, 32)}
               <span class="pc-art-title">${esc(artNames[item.id])}</span>
               <span class="pc-art-metal">${esc(METAL_LABEL[item.metal]())}</span>
             </div>`

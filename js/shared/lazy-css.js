@@ -87,6 +87,8 @@ export const SCREEN_CSS = {
   's-intel': ['css/intel.css'],
   // Экран настроек Острова собран из карточек профиля (.profile-card).
   's-island-settings': ['css/profile.css'],
+  // Подэкран «Серия и кубки» (Passport C+ PR 2) живёт на тех же токенах и .pc-* стилях.
+  's-passport-trophies': ['css/profile.css'],
 };
 
 /**

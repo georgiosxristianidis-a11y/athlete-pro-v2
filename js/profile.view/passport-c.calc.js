@@ -422,3 +422,84 @@ export function computeArtifactShowcase(workouts, oneRMs = {}, profile = {}, met
     { id: 'tonnage', value: volL?.value ?? 0, ...ladderToMetal(volL) },
   ];
 }
+
+/**
+ * @typedef {'weekStreak'|'bench'|'dayStreak'|'sessionTonnes'|'totalTonnes'|'workouts'|'prs'} TrophyLadderId
+ * @typedef {{
+ *   id: TrophyLadderId,
+ *   artifactKind: 'bamboo'|'plate'|'tonnage',
+ *   value: number,
+ *   rungs: number[],
+ *   reached: number,
+ *   totalRungs: number,
+ *   next: number | null,
+ *   fill: number,
+ *   maxed: boolean,
+ *   tier: number,
+ *   metal: 'graphite'|'silver'|'steel'|'platinum'|'gold',
+ *   segments: number,
+ *   locked: boolean
+ * }} TrophyLadderItem
+ */
+
+/** @type {ReadonlyMap<TrophyLadderId, 'bamboo'|'plate'|'tonnage'>} */
+const TROPHY_ARTIFACT_KIND = new Map([
+  ['weekStreak', 'bamboo'],
+  ['dayStreak', 'bamboo'],
+  ['workouts', 'bamboo'],
+  ['bench', 'plate'],
+  ['prs', 'plate'],
+  ['sessionTonnes', 'tonnage'],
+  ['totalTonnes', 'tonnage'],
+]);
+
+/**
+ * 6 лестниц достижений для подэкрана «Серия и кубки» поверх `badge-ladders.js`.
+ * Состав фиксирован ровно 6 карточек: `weekStreak`, `sessionTonnes`,
+ * `totalTonnes`, `workouts`, `prs` + `bench` (или `dayStreak` как 6-я,
+ * если у атлета ещё нет 1RM жима или веса тела).
+ * @param {ReadonlyArray<any> | null | undefined} workouts
+ * @param {{ bench?: number }} [oneRMs]
+ * @param {{ sex?: 'm'|'f' }} [profile]
+ * @param {{ weight?: number } | null} [metrics]
+ * @param {number} [age]
+ * @param {number} [now]
+ * @returns {TrophyLadderItem[]}
+ */
+export function computeTrophyLadders(workouts, oneRMs = {}, profile = {}, metrics = null, age = 30, now = Date.now()) {
+  const valid = validWorkouts(workouts);
+  const ladders = buildLadders(valid, {
+    now,
+    benchOneRM: oneRMs?.bench,
+    sex: profile?.sex,
+    bodyweight: metrics?.weight,
+    age,
+  });
+  const byId = new Map(ladders.map((l) => [l.id, l]));
+  /** @type {TrophyLadderId} */
+  const sixthId = byId.has('bench') ? 'bench' : 'dayStreak';
+  /** @type {TrophyLadderId[]} */
+  const order = ['weekStreak', sixthId, 'sessionTonnes', 'totalTonnes', 'workouts', 'prs'];
+
+  /** @type {TrophyLadderItem[]} */
+  const out = [];
+  for (const id of order) {
+    const l = byId.get(id);
+    if (!l) continue;
+    const meta = ladderToMetal(l);
+    const fill = Math.max(0, Math.min(1, Math.round(currentFill(l) * 1000) / 1000));
+    out.push({
+      id,
+      artifactKind: TROPHY_ARTIFACT_KIND.get(id) || 'bamboo',
+      value: l.value,
+      rungs: l.rungs,
+      reached: l.reached,
+      totalRungs: l.rungs.length,
+      next: l.next,
+      fill,
+      maxed: l.next === null,
+      ...meta,
+    });
+  }
+  return out;
+}

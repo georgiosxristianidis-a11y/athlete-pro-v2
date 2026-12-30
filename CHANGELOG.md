@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Passport C+ — подэкран «Серия и кубки» с 6 лестницами (1.27.323)
+
+- Добавлен подэкран `#s-passport-trophies` (`js/profile.view/passport-c-trophies.js`) с обязательной кнопкой возврата `data-action="nav:back"` (соблюдение закона 4 вкладок) и делегированием входа из `.pc-artifacts-entry` в `js/profile.js`.
+- Выводит серию недель + 7 кругов текущей недели, график недельного тоннажа (`p25–p75` + медиана) и 6 лестниц достижений из `badge-ladders.js` (`weekStreak`, `bench` с фолбэком `dayStreak`, `sessionTonnes`, `totalTonnes`, `workouts`, `prs`) в 5 металлах артефактов (строго внутри SVG-медальонов, без PPL-цветов).
+- Карточки и шкалы прогресса (`transform: scaleX`) собраны по контракту `design.md` (AIR Tier-1, Cool Steel, `Manrope`, Dark + Light, `obsidian-steel`, touch targets ≥ 44px).
+
 ### Passport C+ Core за флагом `passport-c-plus` (1.27.322)
 
 - Добавлен флаг Лаборатории `passport-c-plus` (дефолт `OFF`, первый в списке `LAB_FLAGS`, переводы `en/ru/el`).

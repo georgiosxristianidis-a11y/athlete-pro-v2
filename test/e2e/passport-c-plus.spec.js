@@ -235,4 +235,71 @@ test.describe('Passport C+ Core (PR 1)', () => {
     await expect(page.locator('#profile-passport .pp-bento')).toBeVisible({ timeout: 6000 });
     await expect(page.locator('#profile-passport .pc-root')).toHaveCount(0);
   });
+
+  test('PR 2 Trophies screen (Dark + Light, 375x812): 7 week dots, curve, 6 ladders, nav:back, >=44px targets', async ({ page }) => {
+    /** @type {string[]} */
+    const consoleErrors = [];
+    /** @type {string[]} */
+    const pageErrors = [];
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+
+    await openProfile(page, { enabled: true, theme: 'dark', lang: 'ru', seed: true });
+    await expect(page.locator('#profile-passport .pc-artifacts-entry')).toBeVisible({ timeout: 6000 });
+
+    await page.locator('#profile-passport .pc-artifacts-entry').click();
+    await expect(page.locator('#s-passport-trophies')).toHaveClass(/active/, { timeout: 6000 });
+    await expect(page.locator('#s-passport-trophies .pc-trophies-root')).toBeVisible();
+    await expect(page.locator('#s-passport-trophies .pc-day-dot')).toHaveCount(7);
+    await expect(page.locator('#s-passport-trophies .pc-curve-svg')).toBeVisible();
+    await expect(page.locator('#s-passport-trophies .pc-ladder-card')).toHaveCount(6);
+
+    const targets = await page.evaluate(() => {
+      const back = document.querySelector('#s-passport-trophies [data-action="nav:back"]');
+      const cards = [...document.querySelectorAll('#s-passport-trophies .pc-ladder-card')];
+      return {
+        backW: back ? back.getBoundingClientRect().width : 0,
+        backH: back ? back.getBoundingClientRect().height : 0,
+        minCardH: Math.min(...cards.map((c) => c.getBoundingClientRect().height)),
+        metals: cards.map((c) => /** @type {HTMLElement} */ (c).dataset.metal),
+      };
+    });
+    expect(targets.backW).toBeGreaterThanOrEqual(44);
+    expect(targets.backH).toBeGreaterThanOrEqual(44);
+    expect(targets.minCardH).toBeGreaterThanOrEqual(44);
+    for (const m of targets.metals) {
+      expect(['graphite', 'silver', 'steel', 'platinum', 'gold']).toContain(m);
+    }
+
+    const overflowDark = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflowDark).toBeLessThanOrEqual(0);
+
+    if (SHOT_DIR) {
+      fs.mkdirSync(SHOT_DIR, { recursive: true });
+      await page.screenshot({ path: path.join(SHOT_DIR, 'passport-c-trophies-dark.png'), fullPage: false });
+      await page.evaluate(() => document.querySelector('#s-passport-trophies')?.scrollTo(0, 420));
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: path.join(SHOT_DIR, 'passport-c-trophies-dark-ladders.png'), fullPage: false });
+    }
+
+    // Verify Light theme on Trophies screen
+    await page.evaluate(() => {
+      localStorage.setItem('ap-theme', 'light');
+      document.documentElement.dataset.theme = 'light';
+    });
+    const overflowLight = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflowLight).toBeLessThanOrEqual(0);
+
+    if (SHOT_DIR) {
+      await page.evaluate(() => document.querySelector('#s-passport-trophies')?.scrollTo(0, 0));
+      await page.waitForTimeout(120);
+      await page.screenshot({ path: path.join(SHOT_DIR, 'passport-c-trophies-light.png'), fullPage: false });
+    }
+
+    // Verify nav:back returns to Profile
+    await page.locator('#s-passport-trophies [data-action="nav:back"]').click();
+    await expect(page.locator('#s-profile')).toHaveClass(/active/, { timeout: 6000 });
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });
