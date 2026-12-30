@@ -46,10 +46,26 @@ export async function renderProfile(container, lang) {
   // цифры объясняет. Здесь остаётся радар: обзор, а не таблица. Тупика нет —
   // вход в детали держит пилюля скора (pp:openScore сразу открывает нужную
   // вкладку, см. profile.view/passport-hero.js).
-  container.innerHTML =
-    renderPassportHero(profile, metrics, oneRMs, resolvedLang) +
-    renderBento(workouts, resolvedLang) +
-    renderHexagonRadar(oneRMs, bw, profile.sex, age, workouts, resolvedLang);
+  //
+  // PASSPORT-C+ (flag OFF по умолчанию): ленивый import() держит OFF-путь
+  // побитно нетронутым; единственное присваивание разметки соблюдает AUD-1.
+  const radar = renderHexagonRadar(oneRMs, bw, profile.sex, age, workouts, resolvedLang);
+  let markup;
+  let afterRender = null;
+  if (flag('passport-c-plus')) {
+    const { buildPassportCMarkup, bindPassportC } = await import('./profile.view/passport-c.js');
+    const ctx = { profile, metrics, oneRMs, workouts, age, lang: resolvedLang };
+    markup = buildPassportCMarkup(ctx) + radar;
+    afterRender = () => bindPassportC(container, ctx);
+  } else {
+    markup =
+      renderPassportHero(profile, metrics, oneRMs, resolvedLang) +
+      renderBento(workouts, resolvedLang) +
+      radar;
+  }
+
+  container.innerHTML = markup;
+  if (afterRender) afterRender();
 
   // Post-render: Apply AthleteRoom photo and colors
   _syncAvatar(container);
