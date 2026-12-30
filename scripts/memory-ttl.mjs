@@ -166,10 +166,7 @@ export function run({ dir, commit = false, nowIso = null, stdout = process.stdou
   // Аудит индекса. Считаем по индексу ПОСЛЕ переписывания, иначе в список работ
   // попадут строки, которые сейчас же и уедут в архив.
   const audit = auditIndex(newIndex);
-  const roomEntries = Math.max(
-    0,
-    Math.floor((cap * WARN_RATIO - after.tokens) / TOKENS_PER_ENTRY)
-  );
+  const roomEntries = Math.max(0, Math.floor((cap * WARN_RATIO - after.tokens) / TOKENS_PER_ENTRY));
   stdout.write(
     `Записей в индексе: ${audit.entries.length}, ~${TOKENS_PER_ENTRY} ток на запись — ` +
       `до жёлтой зоны место ещё под ${roomEntries}\n`

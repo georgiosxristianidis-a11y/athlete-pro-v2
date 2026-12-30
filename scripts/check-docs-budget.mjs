@@ -180,7 +180,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(1);
   }
   if (budgetLevel(total, BUDGETS.TOTAL) === 'warn') {
-    console.log(`\nЖёлтая зона: доки репо ${total} при пороге ${BUDGETS.TOTAL * WARN_RATIO} — резать сейчас, пока не горит.\n`);
+    console.log(
+      `\nЖёлтая зона: доки репо ${total} при пороге ${BUDGETS.TOTAL * WARN_RATIO} — резать сейчас, пока не горит.\n`
+    );
   } else {
     console.log('\nБюджет доков в норме.\n');
   }
