@@ -226,6 +226,11 @@ export function openDB() {
         _db = null;
         _workoutsGen++;
       };
+      // Браузер закрыл соединение сам (очистка данных сайта): снимок уже не про эту базу.
+      _db.onclose = () => {
+        _db = null;
+        _workoutsGen++;
+      };
       resolve(_db);
     };
     req.onerror = (e) => reject(e.target.error);
