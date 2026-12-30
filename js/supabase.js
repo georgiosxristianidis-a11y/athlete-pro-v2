@@ -1,4 +1,6 @@
 // @ts-check
+import { getPrivacyMode, PrivacyBlockedError } from './privacy.store.js';
+
 // Safely access env vars (Vite injects them, otherwise fallback)
 const env = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env : {};
 const supabaseUrl = env.VITE_SUPABASE_URL || ''
@@ -34,8 +36,33 @@ async function loadSupabaseSdk() {
   return globalThis.supabase;
 }
 
+/**
+ * `fetch` для SDK: в airgap запрос не уходит. Шлюз `cloud` в sync.js видит только
+ * вызовы приложения, а `autoRefreshToken` обновляет токен сам — по таймеру, на старте
+ * и при возврате на вкладку. Не `safeFetch`: в режиме anon тот срезает Authorization,
+ * и RLS отдала бы пустоту. Брошенную ошибку SDK считает сбоем сети: сессия цела.
+ * @param {RequestInfo | URL} input
+ * @param {RequestInit} [init]
+ */
+async function gatedFetch(input, init) {
+  if (getPrivacyMode() === 'airgap') {
+    throw new PrivacyBlockedError('Supabase blocked in air-gapped mode', 'airgap', 'sync');
+  }
+  return fetch(input, init);
+}
+
+/**
+ * Единственное место, где создаётся клиент Supabase.
+ * @param {any} sdk
+ * @param {string} url
+ * @param {string} key
+ */
+export function createCloudClient(sdk, url, key) {
+  return sdk.createClient(url, key, { global: { fetch: gatedFetch } });
+}
+
 export const supabase = (supabaseUrl && supabaseKey)
-  ? (await loadSupabaseSdk()).createClient(supabaseUrl, supabaseKey)
+  ? createCloudClient(await loadSupabaseSdk(), supabaseUrl, supabaseKey)
   : {
       auth: { 
         getSession: async () => ({ data: { session: null }, error: null }), 

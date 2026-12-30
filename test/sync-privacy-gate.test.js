@@ -54,13 +54,16 @@ const QUEUE_KEY = 'ap-sync-queue';
 let reached = [];
 /** Ответы сервера на чтение по таблицам; нет записи — пустая таблица без ошибки. */
 let server = {};
-/** Что реально уехало наверх: { table, payload }. */
+/** Что реально уехало наверх: { table, payload, onConflict }. */
 let upserts = [];
+/** Фильтры `.in()` на чтении: { table, column, ids }. */
+let reads = [];
 
 function installSpy() {
   reached = [];
   server = {};
   upserts = [];
+  reads = [];
   const user = { id: 'user-under-test' };
   supabase.auth.getUser = async () => { reached.push('auth.getUser'); return { data: { user } }; };
   supabase.auth.getSession = async () => { reached.push('auth.getSession'); return { data: { session: { user } } }; };
@@ -71,8 +74,8 @@ function installSpy() {
     reached.push(`from:${table}`);
     const rows = server[table] ?? { data: [], error: null };
     const chain = {
-      select: () => chain, eq: () => chain, in: async () => rows, gt: () => chain,
-      upsert: async (payload) => { reached.push(`upsert:${table}`); upserts.push({ table, payload }); return { data: null, error: null }; },
+      select: () => chain, eq: () => chain, in: async (column, ids) => { reads.push({ table, column, ids }); return rows; }, gt: () => chain,
+      upsert: async (payload, opts) => { reached.push(`upsert:${table}`); upserts.push({ table, payload, onConflict: opts?.onConflict }); return { data: null, error: null }; },
       then: (res) => res(rows), // прямой `await q` в pull()
     };
     return chain;
@@ -293,6 +296,43 @@ describe('CLOUD-2: сервер новее — process() приносит стр
     assert.equal((await DB._getRaw('oneRM', 'squat'))._deleted, true);
     assert.equal(await DB._getRaw('settings', 'gemini-key'), undefined, 'секрет вернулся с сервера');
     assert.equal((await DB._getRaw('settings', 'theme-test')).value, 'dark');
+  });
+});
+
+describe('CLOUD-3: settings синкается по `key`, остальные таблицы по `id`', () => {
+  beforeEach(enterCloud);
+  afterEach(() => setPrivacyMode('airgap'));
+
+  test('чтение и upsert идут по ключу своей таблицы', async () => {
+    await DB._putRaw('settings', { key: 'theme-test', value: 'dark', updatedAt: T0 });
+    await DB._putRaw('oneRM', { id: 'bench', value: 100, updatedAt: T0 });
+    enqueue(['settings', 'theme-test', T0], ['oneRM', 'bench', T0]);
+    await runWithoutTimers(() => SyncManager.process());
+    assert.deepEqual(reads, [
+      { table: 'settings', column: 'key', ids: ['theme-test'] },
+      { table: 'one_rm', column: 'id', ids: ['bench'] },
+    ]);
+    assert.deepEqual(upserts.map((u) => [u.table, u.onConflict]), [['settings', 'key,user_id'], ['one_rm', 'id,user_id']]);
+    assert.equal(upserts[0].payload[0].key, 'theme-test');
+    assert.equal('id' in upserts[0].payload[0], false, 'в таблице settings колонки id нет');
+  });
+
+  test('сервер новее: настройка приезжает вниз, а не затирается старой', async () => {
+    await DB._putRaw('settings', { key: 'theme-test', value: 'dark', updatedAt: T0 });
+    enqueue(['settings', 'theme-test', T0]);
+    server.settings = { data: [{ key: 'theme-test', value: 'light', user_id: 'u', updated_at: iso(T0 + 5000) }], error: null };
+    await runWithoutTimers(() => SyncManager.process());
+    assert.deepEqual(upserts, [], 'строка сервера не найдена по key — старая настройка легла поверх новой');
+    assert.equal((await DB._getRaw('settings', 'theme-test')).value, 'light');
+    assert.deepEqual(queueIds(), []);
+  });
+
+  test('локальная новее: настройка уходит наверх', async () => {
+    await DB._putRaw('settings', { key: 'theme-test', value: 'dark', updatedAt: T0 + 9000 });
+    enqueue(['settings', 'theme-test', T0 + 9000]);
+    server.settings = { data: [{ key: 'theme-test', value: 'light', updated_at: iso(T0) }], error: null };
+    await runWithoutTimers(() => SyncManager.process());
+    assert.equal(upserts[0]?.payload[0].value, 'dark');
   });
 });
 
