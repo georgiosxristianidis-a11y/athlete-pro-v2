@@ -17,13 +17,15 @@ import { fileURLToPath } from 'node:url';
 
 import {
   auditIndex,
+  auditLinks,
   computeVictims,
+  isSubindex,
   MAX_HOOK_CHARS,
   parseFrontmatter,
   rewriteIndex,
   TOKENS_PER_ENTRY,
 } from './memory-core.mjs';
-import { BUDGETS, estimateTokens } from './check-docs-budget.mjs';
+import { BUDGETS, budgetLevel, estimateTokens, WARN_RATIO } from './check-docs-budget.mjs';
 
 function findMemoryDir(explicit) {
   if (explicit) return path.resolve(explicit);
@@ -40,7 +42,7 @@ function findMemoryDir(explicit) {
 function collectEntries(memoryDir) {
   const out = [];
   for (const name of fs.readdirSync(memoryDir)) {
-    if (name === 'MEMORY.md') continue;
+    if (name === 'MEMORY.md' || isSubindex(name)) continue;
     if (name.startsWith('_')) continue; // _archive/ и родня в игнор
     if (!name.endsWith('.md')) continue;
     const full = path.join(memoryDir, name);
@@ -55,6 +57,13 @@ function collectEntries(memoryDir) {
     });
   }
   return out;
+}
+
+function readSubindexes(memoryDir) {
+  const names = fs.readdirSync(memoryDir).filter(isSubindex);
+  return Object.fromEntries(
+    names.map((n) => [n, fs.readFileSync(path.join(memoryDir, n), 'utf8')])
+  );
 }
 
 function archiveDest(memoryDir, victim, nowMs) {
@@ -119,6 +128,12 @@ export function run({ dir, commit = false, nowIso = null, stdout = process.stdou
   );
   const after = { chars: newIndex.length, tokens: estimateTokens(newIndex) };
 
+  const victimFiles = victims.map((v) => v.file);
+  const newSubs = {};
+  for (const [name, text] of Object.entries(readSubindexes(memoryDir))) {
+    newSubs[name] = rewriteIndex(text, victimFiles);
+  }
+
   stdout.write(`\nКаталог: ${memoryDir}\n`);
   stdout.write(`Файлов памяти: ${entries.length}, стейл под TTL: ${victims.length}\n\n`);
 
@@ -143,17 +158,33 @@ export function run({ dir, commit = false, nowIso = null, stdout = process.stdou
   const slack = cap - after.tokens;
   stdout.write(
     `Потолок ${cap} ток, запас ${slack} — ` +
-      (slack < 0 ? 'ПРЕВЫШЕНИЕ, резать индекс\n' : slack < cap * 0.1 ? 'на исходе\n' : 'в норме\n')
+      { over: 'ПРЕВЫШЕНИЕ, резать индекс\n', warn: 'жёлтая зона\n', ok: 'в норме\n' }[
+        budgetLevel(after.tokens, cap)
+      ]
   );
 
   // Аудит индекса. Считаем по индексу ПОСЛЕ переписывания, иначе в список работ
   // попадут строки, которые сейчас же и уедут в архив.
   const audit = auditIndex(newIndex);
-  const roomEntries = Math.floor(slack / TOKENS_PER_ENTRY);
+  const roomEntries = Math.max(
+    0,
+    Math.floor((cap * WARN_RATIO - after.tokens) / TOKENS_PER_ENTRY)
+  );
   stdout.write(
     `Записей в индексе: ${audit.entries.length}, ~${TOKENS_PER_ENTRY} ток на запись — ` +
-      `место ещё под ${roomEntries}\n`
+      `до жёлтой зоны место ещё под ${roomEntries}\n`
   );
+
+  for (const [name, sub] of Object.entries(newSubs)) {
+    stdout.write(`Подиндекс ${name}: ${estimateTokens(sub.text)} ток, вне горячего пути\n`);
+  }
+  const links = auditLinks(
+    newIndex,
+    Object.fromEntries(Object.entries(newSubs).map(([name, sub]) => [name, sub.text])),
+    entries.map((e) => e.file).filter((f) => !victimFiles.includes(f))
+  );
+  if (links.orphans.length) stdout.write(`Вне индексов: ${links.orphans.join(', ')}\n`);
+  if (links.broken.length) stdout.write(`Битые ссылки: ${links.broken.join(', ')}\n`);
 
   if (audit.offenders.length) {
     stdout.write(
@@ -176,19 +207,22 @@ export function run({ dir, commit = false, nowIso = null, stdout = process.stdou
 
   if (!commit) {
     stdout.write('\nDry-run. Реальный перенос — с флагом --commit.\n');
-    return { ok: true, victims, removed, before, after, committed: false };
+    return { ok: true, victims, removed, before, after, links, committed: false };
   }
 
   // Реальный переезд. Порядок: сперва переписываем индекс — если файлы уже
   // перенесены, а индекс не тронут, при повторном запуске мы теряем связь.
   fs.writeFileSync(indexPath, newIndex);
+  for (const [name, sub] of Object.entries(newSubs)) {
+    if (sub.removed) fs.writeFileSync(path.join(memoryDir, name), sub.text);
+  }
   for (const v of victims) {
     const dest = archiveDest(memoryDir, v, nowMs);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.renameSync(v.path, dest);
   }
   stdout.write(`\nПеренесено файлов: ${victims.length}. Индекс переписан.\n`);
-  return { ok: true, victims, removed, before, after, committed: true };
+  return { ok: true, victims, removed, before, after, links, committed: true };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

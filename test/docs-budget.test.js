@@ -17,6 +17,8 @@ import { fileURLToPath } from 'node:url';
 
 import {
   BUDGETS,
+  WARN_RATIO,
+  budgetLevel,
   HOT_FILES,
   measureHotPath,
   measureFile,
@@ -88,6 +90,16 @@ test('оценка токенов: markdown-разметка/цифры счит
   // не путает символы местами внутри одной строки.
   const mixed = estimateTokens('aaaaaaa' + '-'.repeat(10));
   assert.equal(mixed, Math.round(7 / 3.5 + 10 / 1), 'plain и structural не должны смешивать делители');
+});
+
+test('жёлтая зона начинается строго выше 80% потолка, красная — выше потолка', () => {
+  assert.equal(WARN_RATIO, 0.8);
+  for (const cap of [BUDGETS.TOTAL, BUDGETS.MEMORY_INDEX]) {
+    assert.equal(budgetLevel(cap * 0.8, cap), 'ok');
+    assert.equal(budgetLevel(cap * 0.8 + 1, cap), 'warn');
+    assert.equal(budgetLevel(cap, cap), 'warn', 'ровно в потолок — ещё не превышение');
+    assert.equal(budgetLevel(cap + 1, cap), 'over');
+  }
 });
 
 test('каждый файл горячего пути влезает в свой потолок', () => {

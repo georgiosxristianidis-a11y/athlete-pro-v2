@@ -36,6 +36,7 @@ import { judgeSecretScanning } from './secret-scanning.mjs';
 import { judgeRootWip, scanRootWip } from './root-wip.mjs';
 import {
   BUDGETS,
+  budgetLevel,
   findMemoryIndex,
   measureFile,
   measureHotPath,
@@ -411,6 +412,8 @@ if (!repoSlug || !fetched) {
 // индекс перевалил за 3000, и ровно поэтому его перестали читать: за девять дней память
 // выросла 4020 → 6973, а предупреждение всё это время было одним и тем же (FLOW-4).
 // Градация лечит именно это — молчит в норме, шумит на исходе запаса, падает за потолком.
+// Жёлтая зона общая для памяти и доков репо (WARN_RATIO); этот WARN едет и в стартовый
+// хук (`relevantLines` в session-guard.mjs), поэтому обязан гаснуть после резки.
 {
   const { total } = measureHotPath();
   const memPath = findMemoryIndex();
@@ -432,15 +435,22 @@ if (!repoSlug || !fetched) {
       `${startup} — индекс памяти за потолком`,
       'npm run memory:ttl — сколько записей лишние, разбирать с Gio'
     );
-  } else if (mem > cap * 0.9) {
-    add(
-      'WARN',
-      'бюджет доков',
-      `${startup} — запас индекса памяти на исходе`,
-      'npm run memory:ttl — запас считается в записях, не в процентах'
-    );
   } else {
-    add('OK', 'бюджет доков', startup);
+    const yellow = [];
+    const fixes = [];
+    if (budgetLevel(total, BUDGETS.TOTAL) === 'warn') {
+      yellow.push('доки репо');
+      fixes.push('npm run docs:budget — детали в docs/RULES.md и хендоффы');
+    }
+    if (budgetLevel(mem, cap) === 'warn') {
+      yellow.push('индекс памяти');
+      fixes.push('npm run memory:ttl — строки по теме в подиндекс index-*.md');
+    }
+    if (yellow.length) {
+      add('WARN', 'бюджет доков', `${startup} — жёлтая зона: ${yellow.join(', ')}`, fixes.join('; '));
+    } else {
+      add('OK', 'бюджет доков', startup);
+    }
   }
 }
 
