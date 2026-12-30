@@ -34,19 +34,50 @@ export const SyncManager = (() => {
   /** @typedef {{ store: string, data: any, timestamp: number, retry: number }} SyncTask */
 
   /**
-   * Дверь наружу у этого модуля одна — Supabase SDK, и ходит он своим `fetch`,
-   * мимо `safeFetch()` из privacy.store.js. Общий барьер приватности сюда не
-   * достаёт, поэтому режим спрашивается здесь, на входе в каждую функцию,
-   * которая трогает сеть: process(), pull(), keep-alive, signIn().
+   * Дверь наружу у этого модуля одна — `cloud`. Supabase SDK ходит своим `fetch`,
+   * мимо `safeFetch()` из privacy.store.js, поэтому барьер приватности стоит здесь,
+   * на самом выходе: в airgap любое обращение к `cloud.*` бросает AirgapBlocked до
+   * запроса. Новая сетевая функция закрыта по построению; звать `supabase` в обход
+   * запрещает test/sync-privacy-gate.test.js.
    *
-   * Гейт закрывает ОТПРАВКУ, а не запись в очередь: локальный журнал в
-   * localStorage продолжает вестись (push ниже), и при возврате в Cloud
-   * накопленное доезжает. Выбросить задачи было бы потерей данных, а не
-   * приватностью — наружу они всё равно не уходят, пока режим airgap.
+   * Режим спрашивается на каждом обращении, а не на входе в функцию: согласие можно
+   * отозвать, пока process() ждёт ответа, и следующий запрос уже не уйдёт.
+   *
+   * Барьер закрывает ОТПРАВКУ, а не запись в очередь: локальный журнал в localStorage
+   * продолжает вестись (push ниже), и при возврате в Cloud накопленное доезжает.
    */
   function _netBlocked() {
     return getPrivacyMode() === 'airgap';
   }
+
+  /** Сеть закрыта режимом приватности. Это не авария: ни статуса error, ни повторов. */
+  class AirgapBlocked extends Error {
+    constructor() { super('Sync is blocked in air-gapped mode'); }
+  }
+
+  /**
+   * Обёртка SDK: проверка режима на чтении свойства и ещё раз на вызове (метод могли
+   * сохранить в переменную до смены режима). Вложенные объекты (`auth`) — под ней же.
+   * Построитель из `from()` не обёрнут: его нужно ждать в том же тике, где собрали.
+   * @param {any} target
+   * @returns {any}
+   */
+  function _gate(target) {
+    return new Proxy(target, {
+      get(obj, prop) {
+        if (_netBlocked()) throw new AirgapBlocked();
+        const value = obj[prop];
+        if (typeof value === 'function') {
+          return (...args) => {
+            if (_netBlocked()) throw new AirgapBlocked();
+            return value.apply(obj, args);
+          };
+        }
+        return value && typeof value === 'object' ? _gate(value) : value;
+      },
+    });
+  }
+  const cloud = _gate(supabase);
 
   // ── Key extractor per store (for LWW deduplication) ─────────────────────
   function _recordKey(store, data) {
@@ -98,7 +129,6 @@ export const SyncManager = (() => {
    * Process all pending tasks in the queue with LWW conflict resolution.
    */
   async function process() {
-    if (_netBlocked()) return;   // до supabase.auth.getUser(): он сам по себе запрос наружу
     if (_processing || !navigator.onLine) return;
 
     const tasks = _loadQueue();
@@ -115,9 +145,17 @@ export const SyncManager = (() => {
     // Get current user once
     let user = null;
     try {
-      const { data: { user: u } } = await supabase.auth.getUser();
+      const { data: { user: u } } = await cloud.auth.getUser();
       user = u;
-    } catch (_) { /* offline */ }
+    } catch (err) {
+      if (err instanceof AirgapBlocked) { // очередь ждёт возврата в Cloud, таймер не нужен
+        _processing = false;
+        _status = 'idle';
+        _updateUI();
+        return;
+      }
+      /* offline */
+    }
 
     if (!user) {
       _processing = false;
@@ -136,6 +174,8 @@ export const SyncManager = (() => {
     });
 
     const failed = [];
+    let blocked = false; // airgap включили посреди прохода
+    let pulledDown = false;
 
     for (const [store, storeTasks] of Object.entries(groups)) {
       try {
@@ -149,17 +189,20 @@ export const SyncManager = (() => {
 
         let serverRowsMap = {};
         if (ids.length > 0) {
-          const { data: serverRows } = await supabase
+          const { data: serverRows, error: fetchError } = await cloud
             .from(table)
             .select('*')
             .eq('user_id', user.id)
             .in('id', ids);
 
-          if (serverRows) {
-            serverRows.forEach(r => {
-              serverRowsMap[r.id] = r;
-            });
-          }
+          // Без ответа сервера «строки там нет» неотличимо от «не прочитали», и upsert
+          // затёр бы более свежую запись. Задачи уходят в failed и ждут повтора.
+          if (fetchError) throw fetchError;
+          if (!Array.isArray(serverRows)) throw new Error('Sync read returned no rows array');
+
+          serverRows.forEach(r => {
+            serverRowsMap[r.id] = r;
+          });
         }
 
         const toSync = [];
@@ -177,8 +220,9 @@ export const SyncManager = (() => {
           const servTs = new Date(servRow.updated_at).getTime();
           if (servTs > _lastServerTime) _lastServerTime = servTs; // Update safe time
 
-          // CRDT-lite: Deep merge for workouts to prevent lost sets
-          if (store === 'workouts' && servRow.exercises) {
+          // CRDT-lite: Deep merge for workouts to prevent lost sets.
+          // Удалённую на сервере не сливаем: bump метки оживил бы её, судит LWW ниже.
+          if (store === 'workouts' && servRow.exercises && !servRow._deleted) {
             t.data.exercises = mergeWorkoutExercises(t.data.exercises, servRow.exercises, t.timestamp >= servTs);
             t.timestamp = Math.max(t.timestamp, servTs) + 1; // Bump timestamp so local wins the merge
             toSync.push(t);
@@ -188,10 +232,8 @@ export const SyncManager = (() => {
             const remoteMeta = { updatedAt: servTs, deviceId: servRow.device_id ?? servRow.deviceId };
             if (lwwWins(localMeta, remoteMeta)) {
               toSync.push(t);
-            } else {
-               // Update local DB with newer server row (sync down)
-               // This requires pushing to IndexedDB, but for now we skip upstream push
-               console.log('[Sync] Skipped (remote newer)');
+            } else if (await _applyServerRow(store, servRow)) {
+              pulledDown = true; // remote newer → sync down
             }
           }
         }
@@ -208,7 +250,7 @@ export const SyncManager = (() => {
           };
         });
 
-        const { error } = await supabase.from(table).upsert(payload, {
+        const { error } = await cloud.from(table).upsert(payload, {
           onConflict: 'id,user_id',
           ignoreDuplicates: false,
         });
@@ -216,7 +258,8 @@ export const SyncManager = (() => {
         if (error) throw error;
         console.log('[Sync]');
       } catch (err) {
-        console.error('[Sync]');
+        if (err instanceof AirgapBlocked) blocked = true;
+        else console.error('[Sync]');
         failed.push(...storeTasks);
       }
     }
@@ -232,10 +275,11 @@ export const SyncManager = (() => {
 
     _saveQueue(newQueue);
     _processing = false;
-    _status = failed.length ? 'error' : 'idle';
+    _status = failed.length && !blocked ? 'error' : 'idle';
     _updateUI();
+    if (pulledDown) window.dispatchEvent(new CustomEvent('ap-sync-pulled'));
 
-    if (failed.length) {
+    if (failed.length && !blocked) {
       if (_retryTimer) clearTimeout(_retryTimer);
       _retryTimer = setTimeout(process, 10000);
     }
@@ -249,7 +293,12 @@ export const SyncManager = (() => {
      never re-queued as an upstream push (no echo loop).
      ════════════════════════════════════════════════════════ */
 
-  /** All synced stores (same set process() maps to tables). */
+  /**
+   * All synced stores (same set process() maps to tables).
+   * До включения облака: в выгрузке supabase/rls.sql есть только `workouts` и
+   * `nutrition_logs`. Таблиц `one_rm`, `body_metrics`, `settings`, `planned_workouts`
+   * в базе нет — их сторы будут падать на чтении и ждать в очереди (карточка CLOUD-2).
+   */
   const SYNCED_STORES = ['workouts', 'oneRM', 'bodyMetrics', 'settings', 'nutritionLogs', 'plannedWorkouts'];
 
   /** Local primary key for a record (settings are keyed by `key`, the rest by `id`). */
@@ -268,17 +317,16 @@ export const SyncManager = (() => {
 
   /**
    * Pull server rows newer than our high-water mark and merge them locally.
-   * Gated identically to push (skipped in air-gapped mode) and requires auth.
+   * Silent in air-gapped mode (the `cloud` gate throws) and requires auth.
    */
   async function pull() {
-    if (_netBlocked()) return;     // тот же гейт, что и на push-половине
     if (_pulling || !navigator.onLine) return;
 
     let user = null;
     try {
-      const { data: { user: u } } = await supabase.auth.getUser();
+      const { data: { user: u } } = await cloud.auth.getUser();
       user = u;
-    } catch (_) { return; } // offline / not configured
+    } catch (_) { return; } // air-gapped / offline / not configured
     if (!user) return;
 
     _pulling = true;
@@ -291,7 +339,7 @@ export const SyncManager = (() => {
         const table = _mapStoreToTable(store);
         if (!table) continue;
 
-        let q = supabase.from(table).select('*').eq('user_id', user.id);
+        let q = cloud.from(table).select('*').eq('user_id', user.id);
         if (since > 0) q = q.gt('updated_at', new Date(since).toISOString());
         const { data: rows, error } = await q;
         if (error) throw error;
@@ -301,30 +349,7 @@ export const SyncManager = (() => {
           const servTs = new Date(servRow.updated_at).getTime();
           if (servTs > maxSeen) maxSeen = servTs;
 
-          const remote = _fromServerRow(servRow);
-          const key = _localKey(store, remote);
-          if (key == null) continue;
-          // Симметрия к push: секрет, лежащий на сервере с прошлых версий,
-          // не втягивается обратно в локальную базу.
-          if (store === 'settings' && isSecretKey(key)) continue;
-
-          const local = await DB._getRaw(store, key);
-          // Remote must beat local to be applied (deviceId breaks ties deterministically).
-          if (local && pickWinner(local, remote) === 'local') continue;
-
-          if (remote._deleted) {
-            await DB._delRaw(store, key);
-            touched = true;
-            continue;
-          }
-
-          // Workouts: set-level merge so a set logged only locally survives the pull.
-          if (store === 'workouts' && local && local.exercises && remote.exercises) {
-            remote.exercises = mergeWorkoutExercises(local.exercises, remote.exercises, false);
-          }
-
-          await DB._putRaw(store, remote);
-          touched = true;
+          if (await _applyServerRow(store, servRow)) touched = true;
         }
       }
 
@@ -332,31 +357,63 @@ export const SyncManager = (() => {
       if (maxSeen > since) localStorage.setItem(PULL_CURSOR_KEY, String(maxSeen));
       if (touched) window.dispatchEvent(new CustomEvent('ap-sync-pulled'));
     } catch (err) {
-      console.error('[Sync] pull'); // leave cursor unadvanced; next pull retries the window
+      // leave cursor unadvanced; next pull retries the window
+      if (!(err instanceof AirgapBlocked)) console.error('[Sync] pull');
     } finally {
       _pulling = false;
     }
+  }
+
+  /**
+   * Применить строку сервера к локальной базе — общий путь pull() и process().
+   * Пишет через DB._putRaw/_delRaw (без _triggerSync), поэтому эха в очереди нет.
+   * Локальная запись перечитывается здесь: за время запроса её могли поправить.
+   * @param {string} store
+   * @param {any} servRow
+   * @returns {Promise<boolean>} true, если локальная база изменилась
+   */
+  async function _applyServerRow(store, servRow) {
+    const remote = _fromServerRow(servRow);
+    const key = _localKey(store, remote);
+    if (key == null) return false;
+    // Симметрия к push: секрет, лежащий на сервере с прошлых версий,
+    // не втягивается обратно в локальную базу.
+    if (store === 'settings' && isSecretKey(key)) return false;
+
+    const local = await DB._getRaw(store, key);
+    // Remote must beat local to be applied (deviceId breaks ties deterministically).
+    if (local && pickWinner(local, remote) === 'local') return false;
+
+    if (remote._deleted) {
+      await DB._delRaw(store, key);
+      return true;
+    }
+
+    // Workouts: set-level merge so a set logged only locally survives the pull.
+    if (store === 'workouts' && local && local.exercises && remote.exercises) {
+      remote.exercises = mergeWorkoutExercises(local.exercises, remote.exercises, false);
+    }
+
+    await DB._putRaw(store, remote);
+    return true;
   }
 
   /* ── Keep-alive: refresh anonymous session every 10 min ── */
   function _startKeepAlive() {
     if (_keepAliveTimer) return;
     _keepAliveTimer = setInterval(async () => {
-      // Режим спрашивается на каждом тике, а не при заводе таймера: пользователь
-      // переключается в airgap с живым таймером, и refreshSession продолжал бы
-      // стучаться в Supabase каждые 10 минут. Таймер при этом не гасим — вернулся
-      // в Cloud, и следующий же тик работает без перезахода.
-      if (_netBlocked()) return;
+      // В airgap таймер не гасим: тик упирается в `cloud` и молчит, а после возврата
+      // в Cloud следующий же тик работает без перезахода.
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session } } = await cloud.auth.getSession();
         if (session) {
-          await supabase.auth.refreshSession();
+          await cloud.auth.refreshSession();
           console.log('[Sync]', 'Session refreshed (keep-alive)');
           pull();      // periodic convergence: catch other devices' edits
           process();
         }
       } catch (e) {
-        console.error('[Sync]');
+        if (!(e instanceof AirgapBlocked)) console.error('[Sync]');
       }
     }, 10 * 60 * 1000); // 10 minutes
   }
@@ -404,11 +461,10 @@ export const SyncManager = (() => {
   async function signIn() {
     // Анонимная сессия — это и есть право возить данные. В airgap движок не
     // выдаёт его себе сам: сперва осознанная смена режима в настройках.
-    if (_netBlocked()) return null;
     try {
       _status = 'syncing';
       _updateUI();
-      const { data, error } = await supabase.auth.signInAnonymously();
+      const { data, error } = await cloud.auth.signInAnonymously();
       if (error) throw error;
       console.log('[Sync]');
       _startKeepAlive();
@@ -416,8 +472,9 @@ export const SyncManager = (() => {
       process();
       return data.user;
     } catch (err) {
-      console.error('[Sync]');
-      _status = 'error';
+      const blocked = err instanceof AirgapBlocked;
+      if (!blocked) console.error('[Sync]');
+      _status = blocked ? 'idle' : 'error';
       _updateUI();
       return null;
     }
@@ -428,7 +485,9 @@ export const SyncManager = (() => {
       clearInterval(_keepAliveTimer);
       _keepAliveTimer = null;
     }
-    await supabase.auth.signOut();
+    // В airgap бросает: отзыв сессии — тоже запрос. Молчаливый успех был бы ложью,
+    // сессия осталась бы на месте; вызывающий покажет отказ.
+    await cloud.auth.signOut();
     console.log('[Sync]');
     _status = 'idle';
     _updateUI();
