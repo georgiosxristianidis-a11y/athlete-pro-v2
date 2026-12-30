@@ -13,25 +13,13 @@
 1. `LAUNCH-10` п.1 на Android и `SERVER_KEY_MONTHLY_CAP_USD=1` на Vercel prod (BUDGET-1, Gio 12.10) — выставлен ли?
 2. **Поле флагов:** пачки A–D — `HANDOFF_flags_batch2.md`; отдельно `sw-cache-first`; срез и приоритеты — `HANDOFF_diagnostics_2026-12-30.md`
 3. **CORE-9:** живой прогон `scripts/coach-eval.mjs` (`HANDOFF_core.md`)
-4. HOME-1 — `streak-weeks` (ON): поле на живых данных
-5. WSET-2b — значки E (`badge-ladders` ON): поле на живых данных
-6. FIELD-7 — `rest-next-set`: вес × повторы в паузе, зал
-7. HOME-3 — `home-matter` (ON): материя 12 с
-8. FIELD-6 — `gym-equipment` (ON): чек-лист снарядов, зал
-9. REST-COUNT — `rest-island-count` (ON): отсчёт паузы в острове, зал
-10. DATA-1 — `exercise-registry`: гантели не жим штанги
-11. DATA-2 — `history-records`: «Мой максимум», стаж, сверка на экспорте
-12. DATA-3 — `stats-families`: жим ногами и штанга на Stats
-13. Развилки и мокапы — `HANDOFF_data_logic.md` § Развилки Gio
-14. SWAP-1b — `swap-quick`: полоса замены на карточке, зал, узкий экран
-15. ANL-A1/A2, `cal-sheet` — календарь: тап по дню, «Вернуть», «назад»
-16. CORE-02/03 — `core-ready-strip`, `core-composer-dock`: Core
-17. HINT-1/2 — `exercise-eq-name`, `muscle-badge-ds` (бейдж мышцы): зал; вычитать el
+4. Развилки и мокапы — `HANDOFF_data_logic.md` § Развилки Gio
+5. **Поле по карточкам** (Главная, зал, Stats, календарь, Core, греческий) — `HANDOFF_flags_batch2.md` § Поле Gio
 
 **Агенту, по порядку (карточка = PR = бамп версии; параллелить нельзя):**
 
 0. UX — `HANDOFF_ux_irritants.md` § Порядок (дальше код P3 по одной; 2b, 2h–2j — поле), затем UX-1d…l (`HANDOFF_ux_mechanics_audit`)
-1. `ANL-ALT` — закрыть после поля п.12 (поглощена DATA-3)
+1. `ANL-ALT` — закрыть после поля DATA-3 (поглощена ею)
 2. Фон, по одной за PR: A10 и `AUD-*` (хендофф Cursor, § Аудит 09.11)
 3. Хвост HOME-1: `insights.engine._computeStreak` в днях — решение Gio
 4. **`GEAR-1`** к коду; **`HOME-4` (флаг `burst-events`) и волна MOTION и `UI-PAT` — косметика, `HANDOFF_motion_pro.md`
@@ -54,7 +42,7 @@ git fetch origin && git rev-parse --short origin/main
 npm run preflight && npm run inventory && npm run smoke:prod && npm run docs:budget
 ```
 
-Версия — `js/version.js`, done — `CHANGELOG.md`, дизайн — `.claude/rules/design.md`, долг — `docs/ARCHITECTURE_SCORECARD.md`.
+Версия — `js/version.js`, done — `CHANGELOG.md`, роадмап — `docs/ROADMAP_elite_athlete-pro.md`, долг — `docs/ARCHITECTURE_SCORECARD.md`.
 **Строка роутера ≤200 символов** — иначе в хендофф.
 
 ## Барьеры репозитория
@@ -62,7 +50,4 @@ npm run preflight && npm run inventory && npm run smoke:prod && npm run docs:bud
 - **PROT-1:** чеки `test`+`e2e`+`drift` (strict), PR, linear history, `enforce_admins`; хук `pre-push`; состояние — preflight, сторож — `main-watchdog.yml`.
 - **Галочка ≠ чеки:** Vercel `combined status` врёт при нуле check-runs → `gh api repos/:owner/:repo/commits/<sha>/check-runs`.
 
-## Технические заметки
-
-- **Запуск:** `npm run dev` → :3000 (Gio), 3001 = preview. **Тесты:** `npx playwright test` поднимает свой :3000 (занят — громкий отказ), против тёплого — `E2E_BASE`.
-- **SW:** только `npm run build:sw`. **lhci** — только из worktree. **Git worktree:** `GIT_PAGER=cat` и `</dev/null`.
+Порт :3000 — Gio, превью — 3001. Запуск, e2e, SW, lhci — `docs/CONTRIBUTING.md` § Технические заметки.

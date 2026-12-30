@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `npm audit` нашёл 2 high (`ws` ≤8.23.1, `js-yaml` ≤4.3.2, оба DoS) и 2 moderate (`minimatch`, `postcss-selector-parser`): pre-push и CI были красными у всех веток. Правка только в `package-lock.json`, в пределах semver.
 
+### Префлайт с запасом: жёлтая зона бюджетов с 80% (без бампа)
+
+- Потолки прежние (доки репо 5000, индекс памяти 7500). С 80% preflight, `docs:budget` и стартовый хук предупреждают; раньше доки репо молчали до самого потолка.
+- `npm run memory:ttl` чистит ссылки и в подиндексах `index-*.md`, показывает записи вне индексов и битые ссылки.
+- `CLAUDE.md` и `NEXT_SESSION.md` сжаты с 4964 до 3887 токенов: карта репозитория — в `docs/RULES.md`, технические заметки — в `docs/CONTRIBUTING.md`, полевые пункты Gio — в `docs/handoff/HANDOFF_flags_batch2.md` § Поле Gio.
+
 ### Флаги, пачка B: восемь флагов зала и Главной включены по умолчанию (1.27.327)
 
 - ON: `rest-skip-undo`, `rest-island-count`, `rest-fullscreen`, `gym-equipment`, `streak-weeks`, `boot-cascade`, `home-matter`, `badge-ladders`.

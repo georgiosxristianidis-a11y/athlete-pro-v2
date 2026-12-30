@@ -206,14 +206,25 @@ test('run --commit: ссылка на архивную запись уходит
 
 test('auditLinks: видит все ссылки составной строки, сирот и битые', () => {
   const index = '- Гарды: [а](a.md) текст; [б](b.md)\n- [Тема](index-x.md)\n';
-  assert.deepEqual(auditLinks(index, { 'index-x.md': '- [в](c.md)\n- [г](gone.md)' }, ['a.md', 'b.md', 'c.md', 'd.md']), {
-    orphans: ['d.md'],
-    broken: ['gone.md'],
-  });
+  assert.deepEqual(
+    auditLinks(index, { 'index-x.md': '- [в](c.md)\n- [г](gone.md)' }, [
+      'a.md',
+      'b.md',
+      'c.md',
+      'd.md',
+    ]),
+    {
+      orphans: ['d.md'],
+      broken: ['gone.md'],
+    }
+  );
 });
 
 test('auditLinks: подиндекс без указателя из MEMORY.md не прячет свои записи', () => {
-  assert.deepEqual(auditLinks('- [а](a.md)', { 'index-x.md': '- [в](c.md)' }, ['a.md', 'c.md']).orphans, ['c.md', 'index-x.md']);
+  assert.deepEqual(
+    auditLinks('- [а](a.md)', { 'index-x.md': '- [в](c.md)' }, ['a.md', 'c.md']).orphans,
+    ['c.md', 'index-x.md']
+  );
 });
 
 // --- Аудит длины хуков (FLOW-4) ---------------------------------------------
