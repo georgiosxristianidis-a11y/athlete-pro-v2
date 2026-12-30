@@ -15,6 +15,14 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# CI-SHARD (30.12): новый пуш в PR отменяет прогон прежнего коммита — его итог уже
+# никому не нужен, а четыре шарда держат раннеры (лимит Free — 20 задач на аккаунт).
+# Группа по номеру PR. Push в main и ручной запуск группируются по SHA и не
+# отменяются никогда: прогон main — сигнал сторожу main-watchdog.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Дрейф базы. Дублирует pre-push намеренно: локальный хук берётся из
   # core.hooksPath, который указывает на корневой чекаут репо — а тот сам может
@@ -96,7 +104,14 @@ jobs:
       - name: Security audit (high+)
         run: npm run security:audit
 
-  e2e:
+  # CI-SHARD (30.12): e2e четырьмя шардами. Одной задачей на 2 воркерах он шёл
+  # 11-14 мин (364 теста, медиана 4 с — в основном загрузка приложения), а strict
+  # и ~31 мёрж в неделю гоняют его заново на каждом ребейзе. Шард Playwright —
+  # непрерывный кусок по ЧИСЛУ тестов, не по времени, и без fullyParallel файл не
+  # режется: симуляция дала ~6 мин чистого прогона на шард. Обязательный чек
+  # `e2e` — агрегатор ниже; имена шардов в защиту main не вписываются.
+  e2e-shard:
+    name: e2e shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
     # Образ прибит (CI-IMAGE, 31.10): с переездом `ubuntu-latest` на 26.04
     # webkit BOOT-1 «рост» (boot-cascade.spec.js:153) флакает на каждом
     # прогоне, main в том числе — зелёный только на retry #2; на 24.04 тот же
@@ -105,8 +120,15 @@ jobs:
     # снимать прибивку только после неё и после прогона на новом образе.
     runs-on: ubuntu-24.04
     # CI-CACHE: без потолка зависший шаг держит чек до 6 ч (дефолт GitHub).
-    # Обычный прогон — 8-22 мин (с установкой браузеров при промахе кеша).
+    # До шардинга вся сюита шла 8-22 мин (с установкой браузеров при промахе
+    # кеша); потолок шарда оставлен прежним — он про зависание, не про норму.
     timeout-minutes: 45
+    strategy:
+      # Упавший шард не отменяет соседей: в отчёте нужен полный список падений.
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3, 4]
+        shardTotal: [4]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -203,22 +225,98 @@ jobs:
           echo "::error::install-deps: три попытки по 6 мин не прошли — зеркало apt недоступно"
           exit 1
 
+      # `--reporter` с CLI заменяет репортеры конфига целиком: blob — сырьё для
+      # merge-reports в агрегаторе, list — читаемый лог шарда. html и json
+      # собирает агрегатор из всех четырёх blob.
       - name: E2E tests
-        run: npx playwright test --retries=2
+        run: npx playwright test --retries=2 --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=list,blob
 
-      # Флак = прошёл только с ретрая: job зелёный, но тест нестабилен. Шаг только
-      # сообщает (step summary + ::warning), exit всегда 0 — красить job не его дело.
+      # Имя файла внутри уже несёт номер шарда (report-N.zip), поэтому
+      # merge-multiple в агрегаторе их не перезапишет. Хранить дольше дня незачем:
+      # отчёт для людей агрегатор кладёт отдельным артефактом.
+      - name: Upload blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-report-${{ matrix.shardIndex }}
+          path: blob-report/
+          retention-days: 1
+
+  # Обязательный чек `e2e` (защита main) — этот агрегатор, не шарды. Именно
+  # `if: always()`: пропущенный обязательный чек GitHub засчитывает зелёным, и при
+  # дефолтном условии упавший шард увёл бы агрегатор в skipped, а с `!cancelled()`
+  # туда же ушёл бы отменённый прогон (класс #499: влит без e2e). Шаги отчёта чек не
+  # красят (continue-on-error), красит только последний — по итогу шардов.
+  # На отменённом прогоне отчёт не собирается: остаётся один вердикт, и прогон,
+  # отменённый concurrency, отпускает очередь за секунды.
+  e2e:
+    needs: e2e-shard
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        if: ${{ !cancelled() }}
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        if: ${{ !cancelled() }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npm ci
+
+      - name: Download blob reports
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: blob-report-*
+          path: blob-reports
+          merge-multiple: true
+
+      # Репортеры — из playwright.config.js: html в test/e2e/report, json в
+      # test-results/e2e-results.json, те же пути, что до шардинга. На упавших
+      # тестах merge выходит с кодом 1 — это дело вердикта, не этого шага.
+      - name: Merge reports
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npx playwright merge-reports --config playwright.config.js blob-reports
+
+      # Флак = прошёл только с ретрая: чек зелёный, но тест нестабилен. Шаг только
+      # сообщает (step summary + ::warning), exit всегда 0 — красить чек не его дело.
       - name: Flaky e2e summary
         id: flaky
         if: ${{ !cancelled() }}
+        continue-on-error: true
         run: node scripts/e2e-flaky-summary.mjs test-results/e2e-results.json
 
       # Отчёт + трейсы (trace: 'retain-on-first-failure', html кладёт их в report/data/):
-      # при падении и при флаке — иначе флак разбирать не по чему.
+      # при падении и при флаке — иначе флак разбирать не по чему. Условие по итогу
+      # шардов, не failure(): шаги выше под continue-on-error задачу не валят.
       - name: Upload report on failure or flaky
-        if: ${{ failure() || steps.flaky.outputs.count > 0 }}
+        if: ${{ !cancelled() && (needs.e2e-shard.result != 'success' || steps.flaky.outputs.count > 0) }}
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: test/e2e/report/
           retention-days: 7
+
+      # Единственный шаг, который красит чек `e2e`. Итог матрицы — success, только
+      # если все шарды success; failure, cancelled и skipped красные.
+      - name: Вердикт шардов
+        if: always()
+        env:
+          SHARDS: ${{ needs.e2e-shard.result }}
+        run: |
+          if [ "$SHARDS" != "success" ]; then
+            echo "::error::e2e-шарды: $SHARDS — падения в задачах «e2e shard N/4», сводный отчёт в артефакте playwright-report"
+            exit 1
+          fi
+          echo "e2e-шарды: success"

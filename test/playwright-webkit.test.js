@@ -83,7 +83,7 @@ function jobBlock(id) {
   const start = ciCode.indexOf(`\n  ${id}:`);
   assert.ok(start >= 0, `в ci.yml нет задачи «${id}»`);
   const rest = ciCode.slice(start + 1);
-  const next = rest.slice(1).search(/\n  [\w-]+:/);
+  const next = rest.slice(1).search(/\n {2}[\w-]+:/);
   return next === -1 ? rest : rest.slice(0, next + 1);
 }
 
