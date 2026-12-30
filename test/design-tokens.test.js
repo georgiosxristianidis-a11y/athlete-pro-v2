@@ -316,3 +316,15 @@ test('подписи логгера не гасятся opacity', () => {
   }
   assert.deepEqual(bad, []);
 });
+
+test('font-family ссылается только на объявленные --font-* токены', () => {
+  const declared = new Set([...load('base.css').join('\n').matchAll(/(--font[a-z0-9-]*)\s*:/g)].map((m) => m[1]));
+  assert.ok(declared.has('--font-main'), 'base.css не прочитан: нет --font-main');
+  const broken = [];
+  for (const file of cssFiles()) {
+    for (const m of load(file).join('\n').matchAll(/font-family\s*:\s*var\(\s*(--[a-z0-9-]+)/g)) {
+      if (!declared.has(m[1])) broken.push(`${file}: ${m[1]}`);
+    }
+  }
+  assert.deepEqual(broken, [], 'несуществующий токен молча наследует шрифт родителя (кнопка — Arial)');
+});
