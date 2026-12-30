@@ -17,8 +17,8 @@ const CSS = readFileSync(path.join(ROOT, 'css', 'dynamic-island.css'), 'utf8');
 const LOC = readFileSync(path.join(ROOT, 'js', 'locale.store.js'), 'utf8');
 const EL = readFileSync(path.join(ROOT, 'js', 'locale.el.js'), 'utf8');
 
-test('флаг rest-island-count: OFF по умолчанию, тумблер в Лаборатории', () => {
-  assert.equal(allFlags()['rest-island-count'], false);
+test('флаг rest-island-count: ON по умолчанию, тумблер в Лаборатории', () => {
+  assert.equal(allFlags()['rest-island-count'], true);
   assert.ok(LAB_FLAGS.includes('rest-island-count'));
 });
 

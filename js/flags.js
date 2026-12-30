@@ -146,8 +146,8 @@ const DEFAULTS = {
   // digit-roll.js, база — localStorage 'ap-dash-seen'). OFF — как на проде:
   // DESIGN-3 в css/dashboard.css и числа появляются готовыми.
   // Читается в dashboard.js после данных, к этому моменту модуль загружен.
-  // Default OFF до поля Gio. Kill switch: Flags.setFlag('boot-cascade', false)
-  'boot-cascade': false,
+  // ON с 1.27.323 (решение Gio 27.12). Kill switch: Flags.setFlag('boot-cascade', false)
+  'boot-cascade': true,
   // WSET-1: тоннаж, объём и значки — только рабочие подходы силовых упражнений
   // (js/shared/working-sets.js): подводящие и пресс/поясница вне счёта.
   // Пересчёт на чтении в js/db/workouts.js, записи в IDB не меняются.
@@ -156,13 +156,13 @@ const DEFAULTS = {
   // WSET-2: достижения комнаты атлета — значки-лестницы с прогрессом до
   // следующей ступени (js/shared/badge-ladders.js) вместо плоской сетки.
   // Легаси-сетка ACHIEVEMENTS остаётся под флагом OFF.
-  // Default OFF до поля Gio. Kill switch: Flags.setFlag('badge-ladders', false)
-  'badge-ladders': false,
+  // ON с 1.27.323 (решение Gio 27.12). Kill switch: Flags.setFlag('badge-ladders', false)
+  'badge-ladders': true,
   // HOME-1: «Серия N нед.» на Главной — подряд засчитанные недели (≥ max(норма
   // плана, 2) тренировок, ISO пн–вс по местному времени) вместо дней подряд,
   // которые при 3 тренировках в неделю всегда 0-1. Полоса 7 дней не меняется.
-  // Default OFF до поля Gio; тумблер в Лаборатории. Kill switch: Flags.setFlag('streak-weeks', false)
-  'streak-weeks': false,
+  // ON с 1.27.323 (решение Gio 27.12); тумблер в Лаборатории. Kill switch: Flags.setFlag('streak-weeks', false)
+  'streak-weeks': true,
   // HOME-2 вариант A (выбор Gio 14.10): Главная — только «Сегодня» (день плана,
   // до 2 упражнений с весом и шагом), «Эта неделя» с серией и кнопка «Начать».
   // Остальные блоки в разметке, спрятаны классом home-feed-a на #s-home.
@@ -179,15 +179,15 @@ const DEFAULTS = {
   // колонку — крупный отсчёт «1:48», «Подход N/M», «упражнение · вес × повт» и
   // крупный пропуск. Разворачивает ISL-REDESIGN (8ff970a0, цифру убрали 06.07).
   // Строку «60 × 8» забирает себе — при rest-next-set ON она не двоится.
-  // Default OFF до поля Gio; тумблер в Лаборатории. Kill switch: Flags.setFlag('rest-island-count', false)
-  'rest-island-count': false,
+  // ON с 1.27.323 (решение Gio 27.12); тумблер в Лаборатории. Kill switch: Flags.setFlag('rest-island-count', false)
+  'rest-island-count': true,
   // UNDO-2: «Пропустить отдых» оставляет тост «Вернуть» на 4 с — промах потным
   // пальцем больше не теряет отдых. Возврат ведёт отсчёт к прежнему концу.
-  // Default OFF до поля Gio; тумблер в Лаборатории. Kill switch: Flags.setFlag('rest-skip-undo', false)
-  'rest-skip-undo': false,
+  // ON с 1.27.323 (решение Gio 27.12); тумблер в Лаборатории. Kill switch: Flags.setFlag('rest-skip-undo', false)
+  'rest-skip-undo': true,
   // REST-FULL: тап по острову в отдыхе — полноэкранный отсчёт (js/shared/rest-full.js).
-  // Default OFF до поля Gio; тумблер в Лаборатории. Kill switch: Flags.setFlag('rest-fullscreen', false)
-  'rest-fullscreen': false,
+  // ON с 1.27.323 (решение Gio 27.12); тумблер в Лаборатории. Kill switch: Flags.setFlag('rest-fullscreen', false)
+  'rest-fullscreen': true,
   // REST-FULL: экран открывается сам на старте отдыха, только вместе с rest-fullscreen. Default OFF.
   'rest-fullscreen-auto': false,
   // REST-FULL v2: FLIP-морф из Острова, дыхание 4-2-6, velocity fling, +15 kick и колонка 412px.
@@ -203,15 +203,15 @@ const DEFAULTS = {
   // HOME-3 (вердикт Gio 14.10, «12 с»): в карточке «Сегодня» (home-feed-a) — материя:
   // пыль и ленты от правого верхнего угла, сталь --c-chrome (js/shared/home-matter.js).
   // 12 с после входа на Главную, затем 1 с в нейтраль и замереть. Без home-feed-a
-  // карточки нет — флаг молчит. Default OFF до поля Gio; тумблер в Лаборатории.
+  // карточки нет — флаг молчит. ON с 1.27.323 (решение Gio 27.12); тумблер в Лаборатории.
   // Kill switch: Flags.setFlag('home-matter', false)
-  'home-matter': false,
+  'home-matter': true,
   // FIELD-6 (вариант A, выбор Gio 24.10): чек-лист снарядов в карточке «Тренировка»
   // Профиля. Выключенный вид снаряда не попадает в модалки выбора и замены
   // упражнения; коуч получает «gym, no …» (js/shared/gym-equipment.js). История и
   // сохранённые планы не переписываются. OFF — чек-листа нет, отсева нет, коуч видит 'gym'.
-  // Default OFF до поля Gio; тумблер в Лаборатории. Kill switch: Flags.setFlag('gym-equipment', false)
-  'gym-equipment': false,
+  // ON с 1.27.323 (решение Gio 27.12); тумблер в Лаборатории. Kill switch: Flags.setFlag('gym-equipment', false)
+  'gym-equipment': true,
   // DATA-2 хвост: «Убрать дубли» сравнивает состав сессии (упражнения, подходы,
   // тоннаж) и id импорта `imp-...`, а не только timestamp+type: 22 разные сессии
   // импорта с одной датой больше не схлопываются в одну. Копии повторного импорта

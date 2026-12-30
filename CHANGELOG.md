@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Флаги, пачка B: восемь флагов зала и Главной включены по умолчанию (1.27.323)
+
+- ON: `rest-skip-undo`, `rest-island-count`, `rest-fullscreen`, `gym-equipment`, `streak-weeks`, `boot-cascade`, `home-matter`, `badge-ladders`.
+- Меняется поведение: тап по острову в отдыхе открывает полный экран, а не раскрывает карточку; серия на Главной считается в неделях; пропуск отдыха можно вернуть 4 с. Записи в IDB не меняются.
+- Остались OFF по решению Gio: `swap-quick` и пачка C. `rest-fullscreen-auto` и `rest-fullscreen-v2` тоже OFF.
+- Откат любого: тумблер в Лаборатории или `Flags.setFlag('<имя>', false)`. Явно выставленное раньше значение сохраняется.
+
 ### Passport C+ Core за флагом `passport-c-plus` (1.27.322)
 
 - Добавлен флаг Лаборатории `passport-c-plus` (дефолт `OFF`, первый в списке `LAB_FLAGS`, переводы `en/ru/el`).
