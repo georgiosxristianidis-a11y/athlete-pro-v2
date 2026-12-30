@@ -30,7 +30,7 @@ describe('ANL-A11 — тай-брейк при равном числе сесс�
     ];
     const out = calculateProgressionCurves(ws, { minMonths: 1, limit: 10 });
     assert.equal(out[0].name, 'Bench Press');
-    assert.deepEqual(out.slice(1).map((c) => c.name), ['Ab Wheel', 'Dips', 'Seated Cable Row']);
+    assert.deepEqual(out.slice(1).map((c) => c.name), ['Ab Wheel', 'Chest Dip', 'Seated Cable Row']);
   });
 
   test('большой limit возвращает все упражнения', () => {

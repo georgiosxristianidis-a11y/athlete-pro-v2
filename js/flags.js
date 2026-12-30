@@ -229,20 +229,20 @@ const DEFAULTS = {
   // ON: lift-map и exercise-identity узнают движение по реестру — гантели и тренажёр не
   // считаются жимом штанги, «жим лежа»/«жим штанги стоя» распознаны, расколы имён склеены
   // на чтении. Записи в IDB не меняются. OFF — прежние регэкспы и SAME_MOVEMENT побитно.
-  // Default OFF до поля Gio; тумблер в Лаборатории (LAB-2). Kill switch: Flags.setFlag('exercise-registry', false)
-  'exercise-registry': false,
+  // ON с 1.27.328 (решение Gio 30.12); тумблер в Лаборатории (LAB-2). Kill switch: Flags.setFlag('exercise-registry', false)
+  'exercise-registry': true,
   // DATA-2: «Мой максимум», 1RM и стаж из истории (js/shared/exercise-records.js). ON: паспорт
   // профиля и Athlete Room берут 1RM из тренировок (большее из истории и ORM-стора), а стаж —
   // от первой тренировки вместо profile.experienceYears. Стор ORM и IDB не меняются.
-  // OFF — прежнее: 1RM из стора, стаж из онбординга. Default OFF до поля Gio; тумблер в Лаборатории (LAB-2).
+  // OFF — прежнее: 1RM из стора, стаж из онбординга. ON с 1.27.328 (решение Gio 30.12); тумблер в Лаборатории (LAB-2).
   // Kill switch: Flags.setFlag('history-records', false)
-  'history-records': false,
+  'history-records': true,
   // DATA-3: карточки Stats по семействам реестра (js/shared/family-curves.js). ON: вместо
   // «топ-6 по числу сессий» — по карточке на семейство, свежие движения впереди (жим ногами
   // и штанга не тонут за тренажёрами импорта); «Мой максимум» (вес × повторы) первой строкой,
   // 1ПМ мелко в конце, вариант виден подписью. IDB и формулы не меняются. OFF — прежние карточки побитно.
-  // Default OFF до поля Gio; тумблер в Лаборатории (LAB-2). Kill switch: Flags.setFlag('stats-families', false)
-  'stats-families': false,
+  // ON с 1.27.328 (решение Gio 30.12); тумблер в Лаборатории (LAB-2). Kill switch: Flags.setFlag('stats-families', false)
+  'stats-families': true,
   // DATA-4 (выбор Gio 07.11: поиск B, радар A): мышцы в поиске упражнений и в радаре Профиля.
   // ON: в пикере под категорией раскрываются подчипы мышц (Push → Грудь/Плечи/Трицепс), у
   // карточки — лейблы семейства и мышц в тоне PPL (js/workout.view/picker-muscles.js); оси
@@ -287,15 +287,15 @@ const DEFAULTS = {
   // полная неделя ярче, текущая — штриховкой и в лучшую/норму не входит; бейдж
   // «<лучшая> · норма <среднее 4 полных>»; подписи оси через одну; перерисовка на тему,
   // ширину и правку дня в календаре. OFF — легаси-столбцы PPL побитно прежние.
-  // Default OFF до поля Gio. Kill switch: Flags.setFlag('weekly-calendar', false)
-  'weekly-calendar': false,
+  // ON с 1.27.328 (решение Gio 30.12). Kill switch: Flags.setFlag('weekly-calendar', false)
+  'weekly-calendar': true,
   // UX-2h (решение Gio 15.12: 1A 2A 3A): окно 1/3/6/12 мес — сегмент над графиком объёма и
   // в листе индекса силы, общее состояние (localStorage `stats-range-months`, дефолт 3).
   // Объём: календарные недели для 1/3 мес, месяцы для 6/12; индекс: тот же шаг, 100 в начале
   // окна. Период шапки (неделя/месяц/свой) не трогает. ON рисует новый график и при
-  // weekly-calendar OFF. OFF — побитно прежнее. Default OFF до поля Gio.
+  // weekly-calendar OFF. OFF — побитно прежнее. ON с 1.27.328 (решение Gio 30.12).
   // Kill switch: Flags.setFlag('stats-range', false)
-  'stats-range': false,
+  'stats-range': true,
   // LUMEN-1: ленивый 2.5D WebGL2-движок подсветки мышц (21 зона, pre-baked WebP+SDF,
   // on-demand rAF, свайп Front/Back, 3D/Силуэт, фолбэк на SVG body-map.js) в шторке
   // «Техника» (HINT-1) и в карте восстановления 72 ч Core (CORE-06). OFF — легаси побитно.
@@ -316,9 +316,9 @@ const DEFAULTS = {
   // степпер периода + быстрый переход к календарю, скульптурный Hero KPI с дельтой к
   // прошлому периоду, скользящий сегмент Все/Push/Pull/Legs на пружине, monotoneCubic
   // график сессий с интерактивным скрабом и топ-3 ключевых движения (js/analytics.hero-header.js).
-  // OFF — шапка и чипы Stats побитно прежние, модуль не грузится. Default OFF до поля Gio.
+  // OFF — шапка и чипы Stats побитно прежние, модуль не грузится. ON с 1.27.328 (решение Gio 30.12).
   // Kill switch: Flags.setFlag('stats-premium-header', false)
-  'stats-premium-header': false,
+  'stats-premium-header': true,
   // ANL-CAL-SHEET: календарь Stats свёрнут — иконка в шапке открывает сетку в нижнем
   // листе (js/analytics.calendar.js). OFF — карточка календаря на экране, как раньше.
   // ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('cal-sheet', false)
@@ -342,9 +342,9 @@ const DEFAULTS = {
   // UX-2i (решение Gio 15.12: 1A 2A 3A): карточка «Время в зале» под «Прогрессом объёма» на Stats —
   // «за тренировку» и «в неделю», столбцы часов по корзинам окна; окно и сегмент общие со
   // `stats-range`. duration 0/не число и > 4 ч никуда не входят, счёт в подписи. Чип «Ср. время»
-  // и Профиль не трогает. OFF — побитно прежний Stats. Default OFF до поля Gio.
+  // и Профиль не трогает. OFF — побитно прежний Stats. ON с 1.27.328 (решение Gio 30.12).
   // Kill switch: Flags.setFlag('gym-time', false)
-  'gym-time': false,
+  'gym-time': true,
   // UX-ISL-C: logo yields the center to the island (css/dynamic-island.css).
   // ON с 1.27.309 (решение Gio 27.12). Kill switch: Flags.setFlag('header-island-safe', false)
   'header-island-safe': true,
@@ -456,6 +456,7 @@ export const LAB_FLAGS = Object.freeze([
   'settings-calm',
   'ob-lang-seg',
   'gym-time',
+  'working-sets',
   'header-island-safe',
   'island-card-b',
   'island-slot-a',

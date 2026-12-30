@@ -82,8 +82,8 @@ describe('gymTimeSummary', () => {
 
 describe('проводка', () => {
   const src = (f) => readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8');
-  test('флаг gym-time по умолчанию OFF и есть в Лаборатории', () => {
-    assert.match(src('flags.js'), /'gym-time': false,/);
+  test('флаг gym-time по умолчанию ON и есть в Лаборатории', () => {
+    assert.match(src('flags.js'), /'gym-time': true,/);
     assert.match(src('flags.js'), /^\s*'gym-time',\s*$/m);
     assert.equal(src('locale.lab.js').match(/'lab\.gym-time'/g)?.length, 3);
   });

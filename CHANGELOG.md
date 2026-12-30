@@ -16,6 +16,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Один airgap-барьер на выходе (`cloud = _gate(supabase)`) вместо четырёх ручных проверок. Режим спрашивается на каждом обращении: отзыв согласия посреди прохода останавливает следующий запрос. Закрыта и пятая дверь — `signOut()`, она проверки не имела.
 - Облако по-прежнему выключено, дефолт `airgap` не менялся.
 
+### Флаги, пачка D: семь флагов аналитики включены по умолчанию (1.27.328)
+
+- ON: `exercise-registry`, `history-records`, `stats-families`, `weekly-calendar`, `stats-range`, `gym-time`, `stats-premium-header`.
+- Числа могут сдвинуться: гантели и тренажёр не считаются жимом штанги, 1ПМ и стаж берутся из истории. Записи в IDB не меняются. Сверки на экспорте Gio не было.
+- `working-sets` остаётся OFF (решение Gio 30.12), добавлен тумблер в Лабораторию.
+- Откат: тумблер в Лаборатории или `Flags.setFlag('<имя>', false)`.
+
+### Дизайн-токены: 16 сырых rgba заменены (1.27.326)
+
+- `RAW_COLOR_CEILING` снижен до 11, правило stylelint поднято до error (`0e3bd57e`).
+
 ### Флаги, пачка B: восемь флагов зала и Главной включены по умолчанию (1.27.327)
 
 - ON: `rest-skip-undo`, `rest-island-count`, `rest-fullscreen`, `gym-equipment`, `streak-weeks`, `boot-cascade`, `home-matter`, `badge-ladders`.

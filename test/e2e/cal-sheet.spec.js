@@ -21,6 +21,7 @@ async function waitForBoot(page) {
 /** Флаги, одна тренировка сегодня с подходом, открытая вкладка Stats. */
 async function openStats(page, flags) {
   await page.addInitScript((names) => {
+    localStorage.setItem('ap-flag-stats-premium-header', '0'); // старая шапка, если тест не просит новую
     for (const n of names) localStorage.setItem('ap-flag-' + n, '1');
   }, flags);
   await page.goto(BASE);

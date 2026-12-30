@@ -56,7 +56,7 @@ async function startWorkout(page) {
 
 const openStats = async (page) => {
   await openTab(page, 's-stats');
-  await page.locator('#an-period-btn').waitFor();
+  await page.locator('.an-hero-period-lbl').waitFor();
 };
 
 /** Тот же делегированный клик, что у настоящих кнопок. */
