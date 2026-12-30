@@ -17,8 +17,8 @@ const MOD = read('js', 'shared', 'home-matter.js');
 const DASH = read('js', 'dashboard.js');
 const CSS = read('css', 'dashboard.css');
 
-test('флаг home-matter: дефолт OFF, есть тумблер в Лаборатории', () => {
-  assert.equal(allFlags()['home-matter'], false);
+test('флаг home-matter: дефолт ON, есть тумблер в Лаборатории', () => {
+  assert.equal(allFlags()['home-matter'], true);
   assert.ok(LAB_FLAGS.includes('home-matter'));
 });
 

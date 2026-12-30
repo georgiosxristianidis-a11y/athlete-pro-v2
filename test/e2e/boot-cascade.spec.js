@@ -49,6 +49,10 @@ async function seedWeek(page) {
  * «первый старт после включения» — данные есть, базы нет.
  */
 async function openHome(page, { cascade }) {
+  // Дефолт с пачкой B — ON, поэтому OFF на засев ставим явно и до первого скрипта.
+  await page.addInitScript(() => {
+    if (localStorage.getItem('ap-flag-boot-cascade') === null) localStorage.setItem('ap-flag-boot-cascade', '0');
+  });
   await page.goto(BASE);
   await waitForBoot(page);
   await seedWeek(page);

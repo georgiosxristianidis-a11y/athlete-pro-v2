@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Флаги, пачка B: восемь флагов зала и Главной включены по умолчанию (1.27.327)
+
+- ON: `rest-skip-undo`, `rest-island-count`, `rest-fullscreen`, `gym-equipment`, `streak-weeks`, `boot-cascade`, `home-matter`, `badge-ladders`.
+- Меняется поведение: тап по острову в отдыхе открывает полный экран, а не раскрывает карточку; серия на Главной считается в неделях; пропуск отдыха можно вернуть 4 с. Записи в IDB не меняются.
+- Остались OFF по решению Gio: `swap-quick` и пачка C. `rest-fullscreen-auto` и `rest-fullscreen-v2` тоже OFF.
+- Откат любого: тумблер в Лаборатории или `Flags.setFlag('<имя>', false)`. Явно выставленное раньше значение сохраняется.
+
 ### Passport C+ — Интерактивный PR Relic Inspector (Rive 1.16 + Web Audio + 2.5D Fallback) (1.27.324)
 
 - Добавлен ленивый модальный инспектор `js/profile.view/relic-inspector.js` поверх подписанного `assets/relic-rive/pr-relic.riv` (Rive 1.16 Luau + `PRRelicVM` Data Binding Dark/Light + `Manrope`), с кэшированием `ArrayBuffer` в памяти и переиспользованием вендорного `@rive-app/canvas@2.61.0` (подтверждено Gate 0 под CSP `server.js` без дубля WebGL2 WASM).
