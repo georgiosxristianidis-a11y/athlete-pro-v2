@@ -118,7 +118,9 @@ app.use((err, req, res, next) => {
 app.use('/assets', express.static(path.join(__dirname, 'assets'), {
   etag: true,
   lastModified: false,
-  maxAge: '1h',
+  setHeaders: (res) => {
+    res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+  },
 }));
 
 const STATIC_OPTS = {
