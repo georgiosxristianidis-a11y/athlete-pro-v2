@@ -206,6 +206,8 @@
   --c-border: rgba(255, 255, 255, 0.06);
   --c-border-h: rgba(255, 255, 255, 0.12);
   --c-black: #000; /* OLED-true black — Dynamic Island only */
+  --c-island-bg: rgba(10, 10, 15, 0.85); /* Dynamic Island surface — dark in both themes */
+  --c-island-bg-active: rgba(15, 15, 22, 0.95);
   /* Сцена панды: фон стиллов, тёмная в обеих темах — поэтому чернила свои. */
   --c-stage: #141414;
   --c-stage-ink: #fff;

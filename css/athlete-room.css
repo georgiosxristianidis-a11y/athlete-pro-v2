@@ -80,7 +80,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(255,255,255,0);
+  background: color-mix(in srgb, var(--c-text-1) 0%, transparent);
   border-radius: 50%;
   transition: background 0.18s ease;
 }
@@ -109,7 +109,7 @@
   position: fixed;
   inset: 0;
   z-index: 4000;
-  background: rgba(0,0,0,0);
+  background: color-mix(in srgb, var(--c-bg) 0%, transparent);
   pointer-events: none;
   transition: background 0.24s var(--ease-out);
   overflow: hidden;

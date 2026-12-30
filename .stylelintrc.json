@@ -10,7 +10,7 @@
         ]
       },
       {
-        "severity": "warning",
+        "severity": "error",
         "message": "Сырые цвета запрещены — используй токены var(--c-*) из css/base.css :root (карточка STYLE-LINT)"
       }
     ]

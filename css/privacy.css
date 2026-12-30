@@ -26,11 +26,11 @@
 .privacy-indicator[hidden] { display: none; }
 .privacy-indicator.mode-anon {
   color: var(--c-secondary);
-  background: rgba(139, 92, 246, 0.08);
+  background: color-mix(in srgb, var(--c-secondary) 8%, transparent);
 }
 .privacy-indicator.mode-airgap {
   color: var(--c-accent);
-  background: rgba(0, 230, 118, 0.08);
+  background: color-mix(in srgb, var(--c-accent) 8%, transparent);
   box-shadow: 0 0 0 1px rgba(0, 230, 118, 0.15);
 }
 .privacy-indicator.flash {
@@ -59,11 +59,11 @@
   background: var(--c-surface);
 }
 .privacy-mode-tag.privacy-mode-anon {
-  background: rgba(139, 92, 246, 0.10);
+  background: color-mix(in srgb, var(--c-secondary) 10%, transparent);
   color: var(--c-secondary);
 }
 .privacy-mode-tag.privacy-mode-airgap {
-  background: rgba(0, 230, 118, 0.10);
+  background: color-mix(in srgb, var(--c-accent) 10%, transparent);
   color: var(--c-accent);
 }
 
