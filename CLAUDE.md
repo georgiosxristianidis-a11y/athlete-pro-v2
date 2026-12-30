@@ -1,6 +1,6 @@
 # CLAUDE.md — Athlete Pro
 
-> Основной активный проект. Мультиагентная разработка: Claude Code + Gemini Pro + Antigravity.
+> Мультиагентная разработка: Claude Code + Gemini Pro + Antigravity.
 
 ## Multi-Agent Protocol
 
@@ -13,26 +13,17 @@
 - **Зелёный гейт отвечает только на свой вопрос** (SCA/SAST/тесты — каждый про своё). Число в гейте сверять с базой репо.
 - **Кода нет на месте → `git log origin/main -- <файл>`**, не гипотеза: почти всегда «влито в main, у тебя старая база».
 - **Аномалия в фоновом шуме — проговорить вслух, не игнорить.**
-- Разборы инцидентов — `docs/_archive/INCIDENTS.md`; здесь только правила.
-- Antigravity: `~/.gemini/antigravity/brain/<uuid>/`. GIO-стандарты: `~/.gemini/GEMINI.md` + корневой `GEMINI.md`. Аудиты: `/audit_core` · `/audit_cyber` · `/audit_speed` · `audit-protocol`.
 
 ## Где что лежит (закон структуры, H-3)
 
-Не декларация, а гейт: `test/repo-hygiene.test.js`.
+Гейт — `test/repo-hygiene.test.js`; карта папок, разборы инцидентов, Antigravity — `docs/RULES.md` § Карта репозитория.
 
-- **Корень** — только entry-точки (`server.js`, `sw.js`, `index.html`), конфиги и 5 доков: `README` · `CLAUDE.md` · `GEMINI.md` · `NEXT_SESSION.md` · `CHANGELOG`.
-- **`docs/`** — `RULES`, `CONTRIBUTING`, `DEPLOYMENT`, `THREAT_MODEL`, `ROADMAP_*`.
-- **`docs/handoff/`** — активные `HANDOFF_*.md`; замороженные линии лежат в архиве живыми, брать оттуда — решением Gio.
-- **`docs/_archive/`** — закрытые хендоффы, замороженные линии, протухшие спеки.
-- **`scripts/`** — инструментарий; одноразовые скрипты не коммитить.
+- **Корень** — только entry-точки, конфиги и 5 доков; новый док в корне = красный `npm test`. Одноразовые скрипты не коммитить.
+- **Хендофф** (`docs/handoff/`) живёт, пока есть невзятая карточка; все влиты → переезд в `docs/_archive/` тем же PR.
 
-`CLAUDE.md`/`GEMINI.md` в корне вынужденно — CLI обоих агентов читает только оттуда. Хендофф живёт, пока есть невзятая карточка — все взяты и влиты → переезд в `docs/_archive/` тем же PR. Новый док в корне = красный `npm test`.
+**Бюджет горячего пути:** `CLAUDE.md` ≤3000 ток, `NEXT_SESSION.md` ≤2000, сумма ≤5000. Сторожит `test/docs-budget.test.js` (`npm run docs:budget`). Жёлтая зона с 80% суммы (4000): WARN на старте → резать сразу, потолок не поднимать; детали — в `.claude/rules/*.md`, `docs/RULES.md`, хендоффы.
 
-**Бюджет горячего пути:** `CLAUDE.md` ≤3000 ток, `NEXT_SESSION.md` ≤2000, сумма ≤5000. Сторожит `test/docs-budget.test.js` (`npm run docs:budget`). Не влезло → резать, не поднимать потолок: детали в `.claude/rules/*.md`.
-
-## Session Protocol (ассистент)
-
-> Гайд для человека — `docs/RULES.md`. Здесь — что ассистент ОБЯЗАН делать каждую сессию.
+## Session Protocol (ассистент ОБЯЗАН)
 
 - **Старт:** `npm run preflight` (ненулевой exit — чинить до работы). Спросить «одна цель на сессию?»; расплывчато → переспросить.
 - **В процессе:** напоминать «Коммит?» / «Чекпоинт?» после куска; задача = ветка = сессия до мёржа; длинно/влито → коммит, хендофф, предложить `/clear`, новую не открывать.
@@ -43,20 +34,15 @@
 - **Изоляция:** агенты пишут только в свой worktree; вливает LEAD после гейта.
 - **Влитие только через PR:** свежий `origin/main` → гейт → `gh pr create --base main` → зелёные чеки → `gh pr merge --rebase --match-head-commit <sha>`, без `--auto`. Отстала — `git rebase origin/main`, перегнать гейт, снова PR.
 - **«Влито» = `git cherry origin/main <ветка>` без `+`** (rebase-мёрж меняет SHA; ancestry=0 — лишь быстрый плюс) → `git branch -D` своей ветки — remote снимет GitHub, worktree автоархив. Gemini/panda не трогать. Тег — только отвергнутым. Ревизия — `npm run inventory`.
-- **Рекомендация, не меню:** советовать лучший вариант + 1 строка «почему»; решает человек.
+- **Рекомендация, не меню:** лучший вариант + строка «почему»; решает человек.
 - Ресёрч — субагентом, в main только итог.
 - **Бриф агенту** — скилл `agent-brief`: копировать целиком, не пересказывать.
 
 ## Architecture · Design
 
-Оба спека — в `.claude/rules/`, грузятся по путям:
-
-- **`architecture.md`** — Store/View, бэкенд-цепочка, навигация, ключевые файлы, конвенции кода.
-- **`design.md`** — палитра BRAND/SEMANTIC, PPL-закон, шкала `--fs-*`/`--fw-*`, glass-hairlines. Железное: цвета и типографика только через токены `css/base.css :root`, сырые hex/px/веса запрещены.
+Спеки грузятся по путям: `.claude/rules/architecture.md` (в нём и **конвенции правки кода**), `.claude/rules/design.md`. Железное: цвета и типографика только через токены `css/base.css :root`, сырые hex/px/веса запрещены.
 
 ## Rules
-
-> Конвенции правки кода (Vanilla JS · `esc()` · закон четырёх вкладок · Haptic Gate · `build:sw` · алиасы миграции планов) — `.claude/rules/architecture.md`, грузится по путям.
 
 - **Версия:** правка `js/`/`css/` = новый номер в `js/version.js` + `package.json`+lock (`npm install`). Гейт: `version-sync`, `version-bump-required`.
 - **Миграции и потолки — отдельным PR** (`ceiling-bump-isolated`).
@@ -65,21 +51,5 @@
 
 ## Tests
 
-```bash
-npm test                # node --test (unit + integration)
-npx playwright test     # e2e (отдельно)
-npm run smoke:prod -- --wait 180   # релиз доехал? без -- флаг съест npm
-```
-
-**Счёт тестов не хардкодить** — добывать командой:
-
-```bash
-git fetch origin -q
-git diff --diff-filter=A --name-only HEAD origin/main -- test/   # пусто = сюита полная
-```
-
-Непусто → ветка без части сюиты, зелёный прогон не считается: ребейз на `origin/main`, перегнать гейт.
-
-## Status
-
-Очередь — `NEXT_SESSION.md`; роадмап — `docs/ROADMAP_elite_athlete-pro.md`; выкаченное — `CHANGELOG.md`.
+- `npm test` — unit + integration; `npx playwright test` — e2e, отдельно; `npm run smoke:prod -- --wait 180` — релиз доехал? (без `--` флаг съест npm).
+- **Счёт тестов не хардкодить:** `git fetch origin -q`, затем `git diff --diff-filter=A --name-only HEAD origin/main -- test/`. Пусто = сюита полная. Непусто → зелёный прогон не считается: ребейз на `origin/main`, перегнать гейт.

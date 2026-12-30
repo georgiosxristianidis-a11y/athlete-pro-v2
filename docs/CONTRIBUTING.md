@@ -22,6 +22,13 @@
    python -m http.server 8080  # Static mode (frontend only)
    ```
 
+## Технические заметки
+
+> Переехало из `NEXT_SESSION.md` 2026-12-31.
+
+- **Запуск:** `npm run dev` → :3000 (Gio), 3001 = preview. **Тесты:** `npx playwright test` поднимает свой :3000 (занят — громкий отказ), против тёплого — `E2E_BASE`.
+- **SW:** только `npm run build:sw`. **lhci** — только из worktree. **Git worktree:** `GIT_PAGER=cat` и `</dev/null`.
+
 ## Code Style
 
 ### JavaScript
