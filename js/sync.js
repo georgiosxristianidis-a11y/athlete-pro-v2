@@ -181,6 +181,7 @@ export const SyncManager = (() => {
       try {
         const table = _mapStoreToTable(store);
         if (!table) continue;
+        const keyColumn = _keyColumn(store);
 
         // ── LWW: fetch server timestamps for each record ─────────────────
         const ids = storeTasks
@@ -193,7 +194,7 @@ export const SyncManager = (() => {
             .from(table)
             .select('*')
             .eq('user_id', user.id)
-            .in('id', ids);
+            .in(keyColumn, ids);
 
           // Без ответа сервера «строки там нет» неотличимо от «не прочитали», и upsert
           // затёр бы более свежую запись. Задачи уходят в failed и ждут повтора.
@@ -201,7 +202,7 @@ export const SyncManager = (() => {
           if (!Array.isArray(serverRows)) throw new Error('Sync read returned no rows array');
 
           serverRows.forEach(r => {
-            serverRowsMap[r.id] = r;
+            serverRowsMap[r[keyColumn]] = r;
           });
         }
 
@@ -251,7 +252,7 @@ export const SyncManager = (() => {
         });
 
         const { error } = await cloud.from(table).upsert(payload, {
-          onConflict: 'id,user_id',
+          onConflict: `${keyColumn},user_id`,
           ignoreDuplicates: false,
         });
 
@@ -301,9 +302,12 @@ export const SyncManager = (() => {
    */
   const SYNCED_STORES = ['workouts', 'oneRM', 'bodyMetrics', 'settings', 'nutritionLogs', 'plannedWorkouts'];
 
-  /** Local primary key for a record (settings are keyed by `key`, the rest by `id`). */
-  function _localKey(store, row) {
-    return store === 'settings' ? row.key : row.id;
+  /**
+   * Ключевая колонка стора — одна и та же в IDB и в таблице: у `settings` это `key`,
+   * у остальных `id`. Таблице `settings` нужен unique (key, user_id): на нём стоит upsert.
+   */
+  function _keyColumn(store) {
+    return store === 'settings' ? 'key' : 'id';
   }
 
   /** Map a server row (snake_case + server-only columns) back to the local record shape. */
@@ -374,7 +378,7 @@ export const SyncManager = (() => {
    */
   async function _applyServerRow(store, servRow) {
     const remote = _fromServerRow(servRow);
-    const key = _localKey(store, remote);
+    const key = remote[_keyColumn(store)];
     if (key == null) return false;
     // Симметрия к push: секрет, лежащий на сервере с прошлых версий,
     // не втягивается обратно в локальную базу.
