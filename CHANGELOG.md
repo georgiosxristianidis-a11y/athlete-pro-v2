@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `RAW_COLOR_CEILING` снижен до 11, правило stylelint поднято до error (`0e3bd57e`).
 
+### SCA: `ws` и `js-yaml` обновлены по новым advisories (без бампа)
+
+- `npm audit` нашёл 2 high (`ws` ≤8.23.1, `js-yaml` ≤4.3.2, оба DoS) и 2 moderate (`minimatch`, `postcss-selector-parser`): pre-push и CI были красными у всех веток. Правка только в `package-lock.json`, в пределах semver.
+
 ### Флаги, пачка B: восемь флагов зала и Главной включены по умолчанию (1.27.327)
 
 - ON: `rest-skip-undo`, `rest-island-count`, `rest-fullscreen`, `gym-equipment`, `streak-weeks`, `boot-cascade`, `home-matter`, `badge-ladders`.
