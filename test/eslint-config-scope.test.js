@@ -90,3 +90,13 @@ test('sast: у ESLint ровно один конфиг, без легаси-ко
     );
   }
 });
+
+test('sast: неотслеживаемое локальное дерево .planning/** игнорируется линтером', async () => {
+  const eslint = new ESLint({ cwd: REPO_ROOT });
+  const ignored = await eslint.isPathIgnored(path.join(REPO_ROOT, '.planning/energy-proto/build.mjs'));
+  assert.equal(
+    ignored,
+    true,
+    '.planning/** снято из git (AUD-8), но живёт локально для мокапов — без ignores локальный npm run lint и pre-push падают на чужих прототипах'
+  );
+});
