@@ -87,6 +87,6 @@ describe('стаж из истории', () => {
   });
 });
 
-test('флаг history-records по умолчанию OFF', () => {
-  assert.equal(flag('history-records'), false);
+test('флаг history-records по умолчанию ON', () => {
+  assert.equal(flag('history-records'), true);
 });

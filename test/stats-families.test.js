@@ -131,7 +131,7 @@ describe('карточки по семействам', () => {
     assert.deepEqual(ariaNums(calculateProgressionCurves(hist, { minMonths: 1 })), ['85', '110']);
   });
 
-  test('флаг stats-families по умолчанию OFF', () => {
-    assert.equal(flag('stats-families'), false);
+  test('флаг stats-families по умолчанию ON', () => {
+    assert.equal(flag('stats-families'), true);
   });
 });
