@@ -78,10 +78,44 @@ test('CI-CACHE: ключ кеша браузеров — версия playwright
   assert.doesNotMatch(stepBlock('Playwright version'), /node_modules\/playwright-core/);
 });
 
-test('CI-CACHE: установка браузеров и e2e-задача ограничены по времени', () => {
+/** Блок задачи `  <id>:` до следующей задачи верхнего уровня. */
+function jobBlock(id) {
+  const start = ciCode.indexOf(`\n  ${id}:`);
+  assert.ok(start >= 0, `в ci.yml нет задачи «${id}»`);
+  const rest = ciCode.slice(start + 1);
+  const next = rest.slice(1).search(/\n  [\w-]+:/);
+  return next === -1 ? rest : rest.slice(0, next + 1);
+}
+
+/** Шапка задачи до `steps:` — здесь живут timeout-minutes, needs, if, strategy. */
+const jobHead = (id) => jobBlock(id).split('\n    steps:')[0];
+
+test('CI-CACHE: установка браузеров и e2e-задачи ограничены по времени', () => {
   assert.match(stepBlock('Install Playwright browsers'), /timeout-minutes:\s*\d+/);
   assert.match(stepBlock('Install Playwright OS dependencies'), /timeout-minutes:\s*\d+/);
-  const e2eJob = ciCode.slice(ciCode.indexOf('\n  e2e:'));
-  assert.match(e2eJob.split('\n    steps:')[0], /timeout-minutes:\s*\d+/,
-    'без таймаута задачи зависший шаг держит чек до 6 часов');
+  // CI-SHARD: шарды и агрегатор — разные задачи, потолок нужен каждой.
+  for (const id of ['e2e-shard', 'e2e']) {
+    assert.match(jobHead(id), /timeout-minutes:\s*\d+/,
+      `без таймаута задачи «${id}» зависший шаг держит чек до 6 часов`);
+  }
+});
+
+// CI-SHARD (30.12): e2e идёт четырьмя шардами, обязательный чек `e2e` — агрегатор.
+// Пропущенную (skipped) обязательную проверку GitHub засчитывает зелёной. Без
+// `if: always()` агрегатор при упавшем шарде уходит в skipped, а с `!cancelled()` —
+// в skipped на отменённом прогоне: мёрж без e2e, класс #499.
+test('CI-SHARD: обязательный e2e — агрегатор шардов, вердикт выносит всегда', () => {
+  const head = jobHead('e2e');
+  assert.match(head, /needs:\s*e2e-shard\b/);
+  assert.match(head, /if:\s*(\$\{\{\s*)?always\(\)/);
+  const name = head.match(/^ {4}name:\s*(.+)$/m);
+  assert.ok(!name || name[1].trim() === 'e2e',
+    'имя агрегатора и есть обязательный чек `e2e` в защите main — другое имя повесит PR в ожидании');
+  const verdict = stepBlock('Вердикт шардов');
+  assert.match(verdict, /if:\s*(\$\{\{\s*)?always\(\)/);
+  assert.match(verdict, /needs\.e2e-shard\.result/);
+  assert.match(verdict, /exit 1/);
+  assert.match(jobHead('e2e-shard'), /fail-fast:\s*false/,
+    'упавший шард не должен отменять соседей — иначе в отчёте не весь список падений');
+  assert.match(jobBlock('e2e-shard'), /playwright test[^\n]*--shard=/);
 });
