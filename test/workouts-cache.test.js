@@ -204,6 +204,19 @@ test('запись другой вкладки сбрасывает кэш, св
   }
 });
 
+test('браузер закрыл соединение сам: кэш сброшен, база открыта заново', async () => {
+  const { openDB } = await import('../js/db/core.js');
+  await DB.Workouts.save(session({ id: 'a' }));
+  await ids();
+  reads = 0;
+  const conn = await openDB();
+  conn.close();
+  conn.onclose(); // fake-indexeddb это событие сам не шлёт
+  assert.deepEqual(await ids(), ['a']);
+  assert.equal(reads, 1);
+  assert.notEqual(await openDB(), conn);
+});
+
 test('транзакции открывает только openTx: запись мимо него оставит кэш протухшим', () => {
   const files = fs
     .readdirSync(path.join(ROOT, 'js'), { recursive: true })
