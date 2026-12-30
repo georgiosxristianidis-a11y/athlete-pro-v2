@@ -152,6 +152,7 @@ async function openStats(page) {
   await page.evaluate(async () => {
     const { DB } = await import('/js/db.js');
     await DB.Settings.set('onboarding-complete', true);
+    localStorage.setItem('ap-flag-stats-premium-header', '0'); // старая шапка
     const day = 86400000;
     for (const [i, kg] of [60, 65, 70, 75].entries()) {
       await DB.Workouts.save({

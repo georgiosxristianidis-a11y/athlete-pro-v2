@@ -33,10 +33,10 @@ const REF = new Date(2026, 11, 13, 12, 0, 0); // 2026-12-13 12:00 local
 describe('ANL-HERO: feature flag contract', () => {
   beforeEach(() => ls.clear());
 
-  test('stats-premium-header is registered, in LAB_FLAGS (en/ru/el), and defaults OFF (Strangler-Fig)', () => {
+  test('stats-premium-header is registered, in LAB_FLAGS (en/ru/el), and defaults ON (Strangler-Fig)', () => {
     assert.ok('stats-premium-header' in allFlags());
     assert.ok(LAB_FLAGS.includes('stats-premium-header'));
-    assert.equal(flag('stats-premium-header'), false);
+    assert.equal(flag('stats-premium-header'), true);
     setFlag('stats-premium-header', true);
     assert.equal(flag('stats-premium-header'), true);
     setFlag('stats-premium-header', false);

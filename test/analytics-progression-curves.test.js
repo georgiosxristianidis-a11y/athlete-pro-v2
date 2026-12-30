@@ -536,7 +536,7 @@ describe('ProgressionCache & getCachedOrComputeProgressionCurves', () => {
     // First call: cache miss, computes and writes to IDB
     const res1 = await getCachedOrComputeProgressionCurves(workoutsA);
     assert.equal(res1.length, 1);
-    assert.equal(res1[0].name, 'Pull-up');
+    assert.equal(res1[0].name, 'Pull-Up'); // имя из реестра
 
     const keyA = `curves:${computeProgressionCacheKey(workoutsA)}`;
     const cachedA = await getProgressionCurvesCache(keyA);

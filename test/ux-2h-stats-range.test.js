@@ -122,8 +122,8 @@ describe('индекс силы в окне', () => {
 describe('проводка за флагом', () => {
   const view = readFileSync(new URL('../js/analytics.view.js', import.meta.url), 'utf8');
   const flags = readFileSync(new URL('../js/flags.js', import.meta.url), 'utf8');
-  test('флаг stats-range OFF по умолчанию и есть в Лаборатории', () => {
-    assert.match(flags, /'stats-range': false/);
+  test('флаг stats-range ON по умолчанию и есть в Лаборатории', () => {
+    assert.match(flags, /'stats-range': true/);
     assert.match(flags, /^\s*'stats-range',$/m);
   });
   test('OFF — прежние ветки weekly-calendar и легаси не тронуты', () => {
