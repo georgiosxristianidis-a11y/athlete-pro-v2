@@ -11,6 +11,7 @@ import path from 'node:path';
 import {
   ageDays,
   auditIndex,
+  auditLinks,
   computeVictims,
   MAX_HOOK_CHARS,
   parseFrontmatter,
@@ -181,6 +182,49 @@ test('run: файлы в _archive/ игнорируются на повторн�
   const stdout = { write: (s) => (buf += s) };
   const res = run({ dir, commit: false, nowIso: '2026-08-16T00:00:00Z', stdout });
   assert.equal(res.victims.length, 0, '_archive/ и feedback∞ не трогаем');
+});
+
+// --- Подиндексы index-*.md ----------------------------------------------------
+
+test('run --commit: ссылка на архивную запись уходит и из подиндекса, сам он не запись', () => {
+  const dir = tmpDir();
+  write(dir, 'MEMORY.md', '# Темы\n- [Git](index-git.md) — до rebase\n');
+  write(dir, 'index-git.md', '# Git\n- [Стейл](p-old.md) — а\n- [Живое](live.md) — б\n');
+  write(dir, 'p-old.md', fm('project', '2026-06-01T00:00:00Z'));
+  write(dir, 'live.md', fm('reference', '2026-06-01T00:00:00Z'));
+
+  let buf = '';
+  const stdout = { write: (s) => (buf += s) };
+  const res = run({ dir, commit: true, nowIso: '2026-08-16T00:00:00Z', stdout });
+
+  const sub = fs.readFileSync(path.join(dir, 'index-git.md'), 'utf8');
+  assert.ok(!sub.includes('p-old.md'), 'в подиндексе осталась ссылка на уехавший файл');
+  assert.ok(sub.includes('live.md'));
+  assert.deepEqual(res.links, { orphans: [], broken: [] });
+  assert.match(buf, /Файлов памяти: 2,/, 'подиндекс посчитан как запись');
+});
+
+test('auditLinks: видит все ссылки составной строки, сирот и битые', () => {
+  const index = '- Гарды: [а](a.md) текст; [б](b.md)\n- [Тема](index-x.md)\n';
+  assert.deepEqual(
+    auditLinks(index, { 'index-x.md': '- [в](c.md)\n- [г](gone.md)' }, [
+      'a.md',
+      'b.md',
+      'c.md',
+      'd.md',
+    ]),
+    {
+      orphans: ['d.md'],
+      broken: ['gone.md'],
+    }
+  );
+});
+
+test('auditLinks: подиндекс без указателя из MEMORY.md не прячет свои записи', () => {
+  assert.deepEqual(
+    auditLinks('- [а](a.md)', { 'index-x.md': '- [в](c.md)' }, ['a.md', 'c.md']).orphans,
+    ['c.md', 'index-x.md']
+  );
 });
 
 // --- Аудит длины хуков (FLOW-4) ---------------------------------------------

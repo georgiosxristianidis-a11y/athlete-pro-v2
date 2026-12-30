@@ -228,4 +228,30 @@ export function auditIndex(text, maxHook = MAX_HOOK_CHARS) {
   };
 }
 
+// --- Подиндексы ---------------------------------------------------------------
+//
+// `index-<тема>.md` рядом с MEMORY.md держит строки, нужные только по своей теме:
+// в горячем индексе от них остаётся один указатель. Сам подиндекс — не запись:
+// TTL его не судит, но ссылки в нём чистятся вместе с MEMORY.md.
+
+export const isSubindex = (file) => /^index-.+\.md$/.test(file);
+
+// Все ссылки на файлы памяти, а не первая в строке: составные строки несут 2-5 ссылок.
+export function linkTargets(text) {
+  return [...String(text).matchAll(/\]\(([^()\s]+\.md)\)/g)].map((m) => m[1]);
+}
+
+// Запись вне всех индексов не найдёт никто, битая ссылка ведёт в никуда. Подиндекс
+// засчитывается, только если на него указывает сам MEMORY.md.
+export function auditLinks(indexText, subindexes, files) {
+  const hot = linkTargets(indexText);
+  const live = Object.entries(subindexes).filter(([name]) => hot.includes(name));
+  const linked = new Set([...hot, ...live.flatMap(([, text]) => linkTargets(text))]);
+  const known = new Set([...files, ...Object.keys(subindexes)]);
+  return {
+    orphans: [...known].filter((f) => !linked.has(f)).sort(),
+    broken: [...linked].filter((f) => !known.has(f)).sort(),
+  };
+}
+
 export { DEFAULT_TTL_DAYS };
