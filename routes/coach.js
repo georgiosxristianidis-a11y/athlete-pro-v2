@@ -266,6 +266,12 @@ router.post('/', coachLimiter, asyncHandler(async (req, res) => {
 // текстового ответа, ничем не ограниченный по длине (auto-speech ON читает
 // целиком, произвольно длинный ответ модели).
 const TTS_MAX_TEXT_LEN = 2000;
+const DEFAULT_TTS_TIMEOUT_MS = 30_000;
+
+function _ttsTimeoutMs() {
+  const raw = Number(process.env.COACH_TTS_TIMEOUT_MS);
+  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_TTS_TIMEOUT_MS;
+}
 
 export const ttsSchema = z.object({
   text: z.string().min(1, 'text is required').max(TTS_MAX_TEXT_LEN),
@@ -298,35 +304,77 @@ router.post('/tts', apiLimiter, asyncHandler(async (req, res) => {
     return res.status(budget.status).json({ error: budget.error, code: budget.code, requestId: req.correlationId });
   }
 
-  // CORE-2: ключ в заголовке, не в query — тот же паттерн, что уже верно
-  // делает /verify-key. URL с ?key= оседает в логах прокси/сервера открытым текстом.
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: ttsPrompt }] }],
-      generationConfig: {
-        responseModalities: ["AUDIO"],
-        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Fenrir" } } }
-      },
-      model: TTS_MODEL
-    })
+  const controller = new AbortController();
+  const timeoutMs = _ttsTimeoutMs();
+  let timedOut = false;
+  let clientGone = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      clientGone = true;
+      controller.abort();
+    }
   });
 
-  if (!response.ok) {
-    // Отказ провайдера не тарифицируется — резерв возвращается целиком.
+  let response;
+  let result;
+  try {
+    // CORE-2: ключ в заголовке, не в query — тот же паттерн, что уже верно
+    // делает /verify-key. URL с ?key= оседает в логах прокси/сервера открытым текстом.
+    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      signal: controller.signal,
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: ttsPrompt }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Fenrir" } } }
+        },
+        model: TTS_MODEL
+      })
+    });
+
+    if (!response.ok) {
+      // Отказ провайдера не тарифицируется — резерв возвращается целиком.
+      await budget.settle(0);
+      const errText = await response.text().catch(() => '');
+      logWarn(req, 'tts_failed', `TTS API error: ${errText}`);
+      if (clientGone) return;
+      return res.status(response.status).json({ error: 'TTS Generation failed' });
+    }
+
+    result = await response.json();
+  } catch (err) {
+    // Сетевой обрыв, таймаут или битый JSON от апстрима не должны оставлять
+    // висящий резерв в месячном счётчике серверного ключа.
     await budget.settle(0);
-    const errText = await response.text();
-    logWarn(req, 'tts_failed', `TTS API error: ${errText}`);
-    return res.status(response.status).json({ error: 'TTS Generation failed' });
+    if (clientGone) return;
+    if (timedOut) {
+      logWarn(req, 'tts_timeout', `TTS timed out after ${timeoutMs}ms`);
+      return res.status(504).json({ error: 'TTS request timed out', code: 'AI_TIMEOUT', requestId: req.correlationId });
+    }
+    logWarn(req, 'tts_network_error', err?.message || String(err));
+    return res.status(502).json({ error: 'TTS Generation failed', code: 'UPSTREAM_ERROR', requestId: req.correlationId });
+  } finally {
+    clearTimeout(timer);
   }
 
-  const result = await response.json();
-  const actual = usageMicros(priceFor(TTS_MODEL), result.usageMetadata);
+  const actual = usageMicros(priceFor(TTS_MODEL), result?.usageMetadata);
   if (actual !== null) await budget.settle(actual);
-  const pcmData = result.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-  
+
+  if (clientGone) {
+    if (actual === null) await budget.settle(0);
+    return;
+  }
+
+  const pcmData = result?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+
   if (!pcmData) {
+    if (actual === null) await budget.settle(0);
     return res.status(500).json({ error: 'No audio data returned from Gemini' });
   }
 
