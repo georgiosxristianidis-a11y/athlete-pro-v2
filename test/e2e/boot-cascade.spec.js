@@ -283,7 +283,9 @@ test.describe('BOOT-1: reduced-motion', () => {
           if (delays.some((d) => d !== 0))
             bad.push(`${el.tagName}.${String(el.className)} ${cs.animationDelay}`);
           const opacity = Number(cs.opacity);
-          if (opacity === 0 && cs.animationIterationCount === '1')
+          // Спрятанное через hidden не отрисовано и не анимируется (старые чипы под новой шапкой Stats).
+          const rendered = el.getClientRects().length > 0;
+          if (rendered && opacity === 0 && cs.animationIterationCount === '1')
             bad.push(`${el.tagName}.${String(el.className)} opacity 0`);
         }
         return bad;
