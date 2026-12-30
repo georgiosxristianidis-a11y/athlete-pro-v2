@@ -30,6 +30,17 @@ export const BUDGETS = {
   MEMORY_INDEX: 7500,
 };
 
+// Жёлтая зона: с этой доли потолка бюджет предупреждает, но не валит. Без неё доки
+// репо молчали на 4953/5000, а память — до 90%, и о потолке узнавали от красного
+// гейта посреди чужой карточки, когда резать уже некогда.
+export const WARN_RATIO = 0.8;
+
+// Одна мерка на preflight, CLI и memory:ttl: 'ok' | 'warn' | 'over'.
+export function budgetLevel(tokens, cap) {
+  if (tokens > cap) return 'over';
+  return tokens > cap * WARN_RATIO ? 'warn' : 'ok';
+}
+
 export const HOT_FILES = ['CLAUDE.md', 'NEXT_SESSION.md'];
 
 // Перевод строки нормализуется ДО счёта, и это не косметика (DOCS-4).
@@ -168,5 +179,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log('\nРезать, а не поднимать потолок.\n');
     process.exit(1);
   }
-  console.log('\nБюджет доков в норме.\n');
+  if (budgetLevel(total, BUDGETS.TOTAL) === 'warn') {
+    console.log(`\nЖёлтая зона: доки репо ${total} при пороге ${BUDGETS.TOTAL * WARN_RATIO} — резать сейчас, пока не горит.\n`);
+  } else {
+    console.log('\nБюджет доков в норме.\n');
+  }
 }

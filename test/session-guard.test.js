@@ -214,7 +214,7 @@ test('команда из текста блока снимает его до к�
 
 // --- FLOW-1: что именно едет в контекст --------------------------------------
 
-test('в контекст едут только FAIL и WARN про базу ветки', () => {
+test('в контекст едут только FAIL и два WARN: база ветки и бюджет доков', () => {
   const stdout = [
     'Preflight — ветка claude/x',
     '',
@@ -227,13 +227,18 @@ test('в контекст едут только FAIL и WARN про базу в�
   ].join('\n');
 
   const lines = relevantLines(stdout);
-  assert.equal(lines.length, 2, 'зелёное и фоновые WARN — отчёт по требованию, а не налог на старт');
+  assert.equal(lines.length, 3, 'зелёное и фоновые WARN — отчёт по требованию, а не налог на старт');
   assert.match(lines[0], /node_modules/);
-  assert.match(lines[1], /233 коммит/, 'единственный WARN, за которым стоит PP-6');
+  assert.match(lines[1], /233 коммит/, 'WARN, за которым стоит PP-6');
+  assert.match(lines[2], /бюджет доков/, 'жёлтая зона видна на старте, а не когда уже упёрлись');
 });
 
 test('чистый preflight даёт пустой инжект — ноль токенов', () => {
-  const stdout = ['[OK  ] hooksPath: указывает в свой чекаут', 'Preflight чист.'].join('\n');
+  const stdout = [
+    '[OK  ] hooksPath: указывает в свой чекаут',
+    '[OK  ] бюджет доков: стартовая нагрузка ~9300 ток',
+    'Preflight чист.',
+  ].join('\n');
   assert.deepEqual(relevantLines(stdout), []);
 });
 
