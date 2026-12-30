@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Passport C+ — Интерактивный PR Relic Inspector (Rive 1.16 + Web Audio + 2.5D Fallback) (1.27.324)
+
+- Добавлен ленивый модальный инспектор `js/profile.view/relic-inspector.js` поверх подписанного `assets/relic-rive/pr-relic.riv` (Rive 1.16 Luau + `PRRelicVM` Data Binding Dark/Light + `Manrope`), с кэшированием `ArrayBuffer` в памяти и переиспользованием вендорного `@rive-app/canvas@2.61.0` (подтверждено Gate 0 под CSP `server.js` без дубля WebGL2 WASM).
+- Добавлен процедурный синтез тактильного звука `js/shared/relic-audio.js` (Web Audio API, 0 внешних mp3: клик переворота и удар ханко-штампа) с соблюдением user-gesture, Haptic Gate и локального мьюта.
+- Реализован автоматический чистый SVG/CSS 2.5D fallback (переворот + штамп) для `prefers-reduced-motion` и сбоев рантайма; `assets/relic-rive/` исключён из boot-прекеша SW (`scripts/build-sw.mjs`).
+
 ### Passport C+ — подэкран «Серия и кубки» с 6 лестницами (1.27.323)
 
 - Добавлен подэкран `#s-passport-trophies` (`js/profile.view/passport-c-trophies.js`) с обязательной кнопкой возврата `data-action="nav:back"` (соблюдение закона 4 вкладок) и делегированием входа из `.pc-artifacts-entry` в `js/profile.js`.

@@ -67,6 +67,9 @@ const PANDA_V2_ASSET_RE = /\/assets\/panda-v2\//i;
 // Runtime-cached via cacheFirst on first mount without spending OFFLINE_BUDGET_BYTES.
 const PANDA_RIG_ASSET_RE = /\/assets\/panda-ri(?:g|ve)\//i; // риг и Rive (рантайм, wasm, .riv)
 
+// PR Relic Rive artifact (Passport C+ PR 3, lazy loaded only when Relic Inspector opens).
+const RELIC_RIVE_ASSET_RE = /\/assets\/relic-rive\//i;
+
 /**
  * The precache manifest as web paths, exactly as it lands in ASSETS.
  * Exported because the staleness guard (test/sw-cache-name.test.js, card O-8)
@@ -91,7 +94,8 @@ export function collectAssets(root = process.cwd()) {
     .filter(f => !LAZY_LOCALE_RE.test(f))
     .filter(f => !ANATOMY_ASSET_RE.test(f))
     .filter(f => !PANDA_V2_ASSET_RE.test(f))
-    .filter(f => !PANDA_RIG_ASSET_RE.test(f));
+    .filter(f => !PANDA_RIG_ASSET_RE.test(f))
+    .filter(f => !RELIC_RIVE_ASSET_RE.test(f));
 }
 
 /**

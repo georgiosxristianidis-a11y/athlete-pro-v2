@@ -503,3 +503,205 @@ export function computeTrophyLadders(workouts, oneRMs = {}, profile = {}, metric
   }
   return out;
 }
+
+/**
+ * @typedef {{
+ *   ladderId: TrophyLadderId,
+ *   artifactType: 1 | 2,
+ *   artifactKind: 'bamboo'|'plate'|'tonnage',
+ *   metalIndex: number,
+ *   metal: 'graphite'|'silver'|'steel'|'platinum'|'gold',
+ *   locked: boolean,
+ *   maxed: boolean,
+ *   rankLabel: string,
+ *   title: string,
+ *   heroValue: string,
+ *   heroUnit: string,
+ *   subtitle: string,
+ *   badgeText: string,
+ *   cornerLeft: string,
+ *   cornerRight: string,
+ *   protocolHeader: string,
+ *   protocolDate: string,
+ *   protocolEyebrow: string,
+ *   protocolMain: string,
+ *   protocolLine1: string,
+ *   protocolLine2: string,
+ *   chartTitle: string,
+ *   mythTitle: string,
+ *   mythSub: string,
+ *   stampCta: string,
+ *   plateWeightLabel: string,
+ *   curve: WeeklyTonnageCurve
+ * }} RelicCardData
+ */
+
+/** @param {string} lang @param {string} ru @param {string} en @param {string} el */
+function _pick(lang, ru, en, el) {
+  if (lang === 'ru') return ru;
+  if (lang === 'el') return el;
+  return en;
+}
+
+/** @param {'graphite'|'silver'|'steel'|'platinum'|'gold'} metal @param {string} lang */
+function _metalName(metal, lang) {
+  switch (metal) {
+    case 'silver': return _pick(lang, 'Серебро', 'Silver', 'Ασήμι');
+    case 'steel': return _pick(lang, 'Сталь', 'Steel', 'Ατσάλι');
+    case 'platinum': return _pick(lang, 'Платина', 'Platinum', 'Πλατίνα');
+    case 'gold': return _pick(lang, 'Золото', 'Gold', 'Χρυσός');
+    default: return _pick(lang, 'Графит', 'Graphite', 'Γραφίτης');
+  }
+}
+
+/** @param {TrophyLadderId} id @param {string} lang */
+function _relicTitle(id, lang) {
+  switch (id) {
+    case 'weekStreak': return _pick(lang, 'Недельная серия', 'Weekly streak', 'Εβδομαδιαίο σερί');
+    case 'bench': return _pick(lang, 'Жим лёжа 1ПМ', 'Bench 1RM', 'Πιέσεις πάγκου 1RM');
+    case 'dayStreak': return _pick(lang, 'Дни подряд', 'Daily streak', 'Συνεχόμενες μέρες');
+    case 'sessionTonnes': return _pick(lang, 'Рекорд сессии', 'Session volume', 'Όγκος συνεδρίας');
+    case 'totalTonnes': return _pick(lang, 'Суммарный тоннаж', 'Total volume', 'Συνολικός όγκος');
+    case 'workouts': return _pick(lang, 'Тренировок всего', 'Total workouts', 'Σύνολο προπονήσεων');
+    case 'prs': return _pick(lang, 'Личные рекорды', 'Personal bests', 'Προσωπικά ρεκόρ');
+  }
+}
+
+/** @param {TrophyLadderId} id @param {string} lang */
+function _relicUnit(id, lang) {
+  switch (id) {
+    case 'weekStreak': return _pick(lang, 'НЕД', 'WK', 'ΕΒΔ');
+    case 'bench': return _pick(lang, 'КГ', 'KG', 'KG');
+    case 'dayStreak': return _pick(lang, 'ДН', 'DAYS', 'ΗΜ');
+    case 'sessionTonnes':
+    case 'totalTonnes': return _pick(lang, 'Т', 'T', 'Τ');
+    case 'workouts': return _pick(lang, 'ТР', 'WKT', 'ΠΡ');
+    case 'prs': return 'PR';
+  }
+}
+
+/** @param {number} ts @param {string} lang */
+function _shortDate(ts, lang) {
+  const d = new Date(ts);
+  if (!Number.isFinite(d.getTime())) return '—';
+  const loc = lang === 'ru' ? 'ru-RU' : lang === 'el' ? 'el-GR' : 'en-US';
+  try {
+    return d.toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' });
+  } catch {
+    return d.toISOString().slice(0, 10);
+  }
+}
+
+/**
+ * Pure Data Binding payload builder for PR Relic Inspector (Rive PRRelicVM & 2.5D fallback).
+ * Zero DOM / Zero DB: maps real Athlete Pro workouts, streak, tonnage curve, and ladder state.
+ * @param {string} ladderId
+ * @param {{
+ *   workouts: ReadonlyArray<any>,
+ *   oneRMs?: { bench?: number },
+ *   profile?: { sex?: 'm'|'f' },
+ *   metrics?: { weight?: number } | null,
+ *   age?: number | null,
+ *   now?: number
+ * }} ctx
+ * @param {string} [lang]
+ * @returns {RelicCardData}
+ */
+export function buildRelicCardData(ladderId, ctx, lang = 'ru') {
+  const now = ctx.now ?? Date.now();
+  const valid = validWorkouts(ctx.workouts);
+  const ladders = computeTrophyLadders(valid, ctx.oneRMs, ctx.profile, ctx.metrics, ctx.age || 30, now);
+  const item = ladders.find((l) => l.id === ladderId) || ladders[0];
+  const metrics = computePassportMetrics(valid, 'all', now, ctx.metrics?.weight || 0);
+  const streak = computeStreakSummary(valid, now, 2);
+  const curve = computeWeeklyTonnageCurve(valid, 'all', now, 8);
+
+  const isPlate = item.artifactKind === 'plate' || item.artifactKind === 'tonnage';
+  const artifactType = isPlate ? 2 : 1;
+  const year = new Date(now).getFullYear();
+  const metalLabel = _metalName(item.metal, lang);
+  const rankLabel = item.maxed
+    ? `${metalLabel} · MAX`
+    : `${metalLabel} · ${item.reached}/${item.totalRungs}`;
+
+  const heroValue =
+    item.id === 'sessionTonnes' || item.id === 'totalTonnes'
+      ? formatKpiNumber(item.value, 100)
+      : String(Math.round(item.value));
+  const heroUnit = _relicUnit(item.id, lang);
+
+  const latestTs = valid.length ? Math.max(...valid.map((w) => Number(w.timestamp))) : now;
+  const nextSuffix =
+    item.next !== null
+      ? _pick(lang, `Цель ${item.next} ${heroUnit}`, `Next ${item.next} ${heroUnit}`, `Στόχος ${item.next} ${heroUnit}`)
+      : _pick(lang, 'Вершина лестницы', 'Max tier reached', 'Κορυφή κλίμακας');
+
+  const cornerLeft = isPlate
+    ? metrics.crownExercise?.bwRatio
+      ? `${metrics.crownExercise.bwRatio}× BW`
+      : `${metrics.workoutCount} ${_pick(lang, 'ТР', 'WKT', 'ΠΡ')}`
+    : `${streak.days} ${_pick(lang, 'ДН', 'DAYS', 'ΗΜ')}`;
+  const cornerRight = item.maxed ? 'MAX' : `${item.reached}/${item.totalRungs}`;
+
+  const protocolMain =
+    isPlate && metrics.crownExercise
+      ? `${metrics.crownExercise.weight} ${_pick(lang, 'кг', 'kg', 'kg')} × ${metrics.crownExercise.reps}`
+      : `${streak.weeks} ${_pick(lang, 'нед', 'wk', 'εβδ')} · ${streak.days} ${_pick(lang, 'дн', 'd', 'ημ')}`;
+
+  const protocolLine1 = isPlate
+    ? metrics.crownExercise
+      ? `${_pick(lang, 'Коронное', 'Signature', 'Κορυφαία')}: ${metrics.crownExercise.name} · 1RM ${metrics.crownExercise.e1rm}`
+      : `${_pick(lang, 'Тоннаж', 'Volume', 'Όγκος')} ${metrics.tonnageText} ${_pick(lang, 'т', 't', 'τ')} · ${metrics.prCount} PR`
+    : `${streak.thisWeekCount}/2 ${_pick(lang, 'на неделе', 'this week', 'αυτή την εβδ.')} · ${metrics.workoutCount} ${_pick(lang, 'всего', 'total', 'σύνολο')}`;
+
+  const protocolLine2 = curve.hasData
+    ? `${_pick(lang, 'Норма', 'Norm', 'Νόρμα')} ${formatKpiNumber(curve.normLow, 100)}–${formatKpiNumber(curve.normHigh, 100)} ${_pick(lang, 'т/нед', 't/wk', 'τ/εβδ')} · ${_pick(lang, 'Мед.', 'Med', 'Διάμ.')} ${formatKpiNumber(curve.median, 100)}`
+    : _pick(lang, 'Запиши тренировку с тоннажем', 'Log a session with volume', 'Κατέγραψε προπόνηση με όγκο');
+
+  const plateWeightLabel =
+    item.id === 'sessionTonnes'
+      ? `${Math.max(5, Math.round(item.value || 10))} T`
+      : item.id === 'totalTonnes'
+        ? `${formatKpiNumber(item.value || 100, 100)} T`
+        : '25 KG';
+
+  return {
+    ladderId: item.id,
+    artifactType,
+    artifactKind: item.artifactKind,
+    metalIndex: item.tier,
+    metal: item.metal,
+    locked: item.locked,
+    maxed: item.maxed,
+    rankLabel,
+    title: _relicTitle(item.id, lang),
+    heroValue,
+    heroUnit,
+    subtitle: `${nextSuffix} · ${metalLabel}`,
+    badgeText: `${year} RELIC · ${metalLabel.toUpperCase()}`,
+    cornerLeft,
+    cornerRight,
+    protocolHeader: isPlate
+      ? `#${String(Math.max(1, metrics.prCount)).padStart(3, '0')} · ${_pick(lang, 'ПРОТОКОЛ РЕКОРДА', 'PR VERIFIED', 'ΕΠΙΒΕΒΑΙΩΜΕΝΟ PR')}`
+      : `#${String(Math.max(1, streak.weeks)).padStart(3, '0')} · ${_pick(lang, 'СЕРИЯ АКТИВНА', 'STREAK ACTIVE', 'ΕΝΕΡΓΟ ΣΕΡΙ')}`,
+    protocolDate: _shortDate(latestTs, lang),
+    protocolEyebrow: isPlate
+      ? _pick(lang, 'ПРОТОКОЛ ПОДХОДА', 'SET PROTOCOL', 'ΠΡΩΤΟΚΟΛΛΟ ΣΕΤ')
+      : _pick(lang, 'РИТМ БЕЗ СРЫВОВ', 'CONSISTENCY RHYTHM', 'ΡΥΘΜΟΣ ΣΥΝΕΠΕΙΑΣ'),
+    protocolMain,
+    protocolLine1,
+    protocolLine2,
+    chartTitle: isPlate
+      ? _pick(lang, 'НЕДЕЛЬНАЯ НАГРУЗКА', 'WEEKLY LOAD TREND', 'ΕΒΔΟΜΑΔΙΑΙΟ ΦΟΡΤΙΟ')
+      : _pick(lang, 'ДИНАМИКА СЕРИИ', 'STREAK MOMENTUM', 'ΔΥΝΑΜΙΚΗ ΣΕΡΙ'),
+    mythTitle: isPlate
+      ? _pick(lang, 'Панда откусила\nблин-рекорд', 'Panda bit the\nPR plate', 'Το πάντα δάγκωσε\nτον δίσκο PR')
+      : _pick(lang, 'Нефритовый\nбамбук ритма', 'Jade Bamboo\nof Rhythm', 'Νεφρίτης Μπαμπού\nΡυθμού'),
+    mythSub: isPlate
+      ? _pick(lang, 'YOU WON! · чистый вес', 'YOU WON! · verified lift', 'YOU WON! · καθαρό βάρος')
+      : _pick(lang, 'Стабильность сильнее пика', 'Consistency beats spikes', 'Η συνέπεια νικά'),
+    stampCta: _pick(lang, 'Нажми для штампа', 'Tap for paw stamp', 'Πάτα για σφραγίδα'),
+    plateWeightLabel,
+    curve,
+  };
+}
