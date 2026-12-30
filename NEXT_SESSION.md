@@ -11,7 +11,7 @@
 **За Gio (решения и поле), блокируют запуск.** Тумблеры — Профиль → Лаборатория; новые флаги OFF (`dedupe-content` ON с LAB-2, `home-feed-a` ON с HOME-2, `muscle-lumen` ON с LUMEN-3):
 
 1. `LAUNCH-10` п.1 на Android и `SERVER_KEY_MONTHLY_CAP_USD=1` на Vercel prod (BUDGET-1, Gio 12.10) — выставлен ли?
-2. **Поле флагов:** пачки A–D — `HANDOFF_flags_batch2.md`; отдельно `sw-cache-first`
+2. **Поле флагов:** пачки A–D — `HANDOFF_flags_batch2.md`; отдельно `sw-cache-first`; срез и приоритеты — `HANDOFF_diagnostics_2026-12-30.md`
 3. **CORE-9:** живой прогон `scripts/coach-eval.mjs` (`HANDOFF_core.md`)
 4. HOME-1 — `streak-weeks`: поле на живых данных
 5. WSET-2b — значки E (`badge-ladders` OFF): поле на живых данных
