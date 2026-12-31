@@ -40,7 +40,6 @@ before(async () => {
 
 beforeEach(async () => {
   await DB.clearAll();
-  await DB.Workouts.getAll(); // clear() отвечает до коммита — дождаться коммита, иначе он собьёт счёт чтений
   IDBIndex.prototype.getAll = function (...a) {
     if (this.objectStore.name === 'workouts') reads++;
     return realGetAll.apply(this, a);
@@ -51,6 +50,7 @@ beforeEach(async () => {
 afterEach(() => {
   IDBIndex.prototype.getAll = realGetAll;
   setFlag('working-sets', false);
+  setFlag('workouts-cache', true);
 });
 
 test('серия и параллельные вызовы — одно чтение IDB', async () => {
@@ -215,6 +215,64 @@ test('браузер закрыл соединение сам: кэш сброш
   assert.deepEqual(await ids(), ['a']);
   assert.equal(reads, 1);
   assert.notEqual(await openDB(), conn);
+});
+
+test('clear() отвечает после коммита: поколение дальше не двигается', async () => {
+  const { workoutsGen } = await import('../js/db/core.js');
+  await DB.Workouts.save(session());
+  await DB.Workouts.clear();
+  const gen = workoutsGen();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(workoutsGen(), gen);
+});
+
+test('соединение умерло без onclose: переоткрытие из чужого стора сбрасывает кэш', async () => {
+  const { openDB } = await import('../js/db/core.js');
+  await DB.Workouts.save(session({ id: 'a' }));
+  await ids();
+  reads = 0;
+  (await openDB()).close();
+  await DB.Settings.get('ap-x');
+  assert.deepEqual(await ids(), ['a']);
+  assert.equal(reads, 1);
+});
+
+test('BroadcastChannel запрещён или падает: модуль грузится, запись сбрасывает кэш', async () => {
+  const Real = globalThis.BroadcastChannel;
+  const broken = {
+    ctor: class { constructor() { throw new Error('SecurityError'); } },
+    post: class { postMessage() { throw new Error('InvalidStateError'); } },
+    none: undefined,
+  };
+  try {
+    for (const [name, stub] of Object.entries(broken)) {
+      globalThis.BroadcastChannel = stub;
+      const core = await import(`../js/db/core.js?channel=${name}`);
+      const store = await core.tx('workouts', 'readwrite');
+      const before = core.workoutsGen();
+      await core.req2pSafe(store.put(session({ id: name })), store.transaction);
+      assert.equal(core.workoutsGen(), before + 1, name);
+    }
+  } finally {
+    globalThis.BroadcastChannel = Real;
+  }
+});
+
+test('рубильник workouts-cache: ON по умолчанию, OFF читает базу на каждый вызов', async () => {
+  const { allFlags } = await import('../js/flags.js');
+  mem.delete('ap-flag-workouts-cache');
+  assert.equal(allFlags()['workouts-cache'], true);
+  await DB.Workouts.save(session({ id: 'a', timestamp: 1 }));
+  await DB.Workouts.save(session({ id: 'b', timestamp: 2 }));
+  await ids();
+  reads = 0;
+  setFlag('workouts-cache', false);
+  assert.deepEqual(await ids(), ['b', 'a']);
+  await DB.Workouts.delete('b');
+  assert.deepEqual((await DB.Workouts.getAllRaw()).map((w) => w.id), ['a']);
+  assert.equal(reads, 2);
+  setFlag('workouts-cache', true);
+  assert.deepEqual(await ids(), ['a']);
 });
 
 test('транзакции открывает только openTx: запись мимо него оставит кэш протухшим', () => {

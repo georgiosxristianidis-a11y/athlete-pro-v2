@@ -75,7 +75,13 @@ let _db = null;
 let _workoutsGen = 0;
 export const workoutsGen = () => _workoutsGen;
 
-const _peers = typeof BroadcastChannel === 'function' ? new BroadcastChannel('ap-idb-workouts') : null;
+/** @type {BroadcastChannel|null} */
+let _peers = null;
+try {
+  _peers = new BroadcastChannel('ap-idb-workouts');
+} catch {
+  /* канала нет или он запрещён: бут важнее оповещения соседней вкладки */
+}
 if (_peers) {
   _peers.onmessage = () => { _workoutsGen++; };
   /** @type {any} */ (_peers).unref?.(); // Node: канал не держит процесс тестов
@@ -97,7 +103,11 @@ export function openTx(db, stores, mode = 'readonly') {
     _workoutsGen++;
     t.addEventListener('complete', () => {
       _workoutsGen++;
-      _peers?.postMessage(1);
+      try {
+        _peers?.postMessage(1);
+      } catch {
+        /* своя вкладка уже сброшена строкой выше */
+      }
     });
   }
   return t;
@@ -245,6 +255,7 @@ export function tx(store, mode = 'readonly') {
     } catch (e) {
       // Connection was closed externally (e.g. versionchange); reopen once
       _db = null;
+      _workoutsGen++; // onclose мог не прийти: снимок от прежнего соединения не держим
       return openDB().then((db2) => openTx(db2, store, mode).objectStore(store));
     }
   });

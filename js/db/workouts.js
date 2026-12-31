@@ -37,6 +37,13 @@ function copy(v) {
   return out;
 }
 
+/** Живые сессии прямо из IDB, новые первыми. @returns {Promise<any[]>} */
+function readRaw() {
+  return tx(S.WORKOUTS)
+    .then((s) => req2p(s.index('timestamp').getAll()))
+    .then((rows) => rows.reverse().filter((w) => !w._deleted));
+}
+
 /** @type {{ gen: number, list: Promise<any[]> }|null} */
 let _snapshot = null;
 
@@ -50,9 +57,7 @@ let _snapshot = null;
 function snapshot() {
   const gen = workoutsGen();
   if (_snapshot && _snapshot.gen === gen) return _snapshot.list;
-  const list = tx(S.WORKOUTS)
-    .then((s) => req2p(s.index('timestamp').getAll()))
-    .then((rows) => rows.reverse().filter((w) => !w._deleted));
+  const list = readRaw();
   const entry = { gen, list };
   _snapshot = entry;
   list.catch(() => {
@@ -126,6 +131,7 @@ export const Workouts = {
    * @returns {Promise<import('../db.js').WorkoutRecord[]>}
    */
   getAllRaw() {
+    if (!flag('workouts-cache')) return readRaw();
     return snapshot().then(copy);
   },
 
@@ -315,9 +321,10 @@ export const Workouts = {
     });
   },
 
-  /** Wipe all sessions. */
+  /** Wipe all sessions. Ждёт коммита: сразу после него бывает reload, а соседнюю
+      вкладку оповещает именно коммит. */
   clear() {
-    return tx(S.WORKOUTS, 'readwrite').then((s) => req2p(s.clear()));
+    return tx(S.WORKOUTS, 'readwrite').then((s) => req2pSafe(s.clear(), s.transaction));
   },
 
   /**

@@ -220,6 +220,10 @@ const DEFAULTS = {
   // ON с LAB-2 (Gio 06.11): легаси-ключ стирал 21 из 22 сессий импорта. OFF — легаси побитно.
   // Kill switch: Flags.setFlag('dedupe-content', false)
   'dedupe-content': true,
+  // 2.1: история тренировок читается из IDB один раз до следующей записи (js/db/workouts.js).
+  // Без Лаборатории: вида не меняет, это аварийный рубильник. OFF — чтение базы на каждый вызов.
+  // Kill switch: Flags.setFlag('workouts-cache', false)
+  'workouts-cache': true,
 
   // PLATE-2: тап по грифу в калькуляторе блинов — пружинный отскок (Spring, только
   // transform) + мягкое вибро через Haptic Gate. Логика расчёта не затронута.
