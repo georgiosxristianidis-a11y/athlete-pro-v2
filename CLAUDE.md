@@ -35,6 +35,7 @@
 - **Влитие только через PR:** свежий `origin/main` → гейт → `gh pr create --base main` → зелёные чеки → `gh pr merge --rebase --match-head-commit <sha>`, без `--auto`. Отстала — `git rebase origin/main`, перегнать гейт, снова PR.
 - **«Влито» = `git cherry origin/main <ветка>` без `+`** (rebase-мёрж меняет SHA; ancestry=0 — лишь быстрый плюс) → `git branch -D` своей ветки — remote снимет GitHub, worktree автоархив. Gemini/panda не трогать. Тег — только отвергнутым. Ревизия — `npm run inventory`.
 - **Рекомендация, не меню:** лучший вариант + строка «почему»; решает человек.
+- **Вывод и доска:** Table-First (таблицы, ≤3 строк прозы); WIP≤2 — `docs/handoff/BOARD.md` (`node scripts/harness-hook.mjs board`); бамп версии только перед PR.
 - Ресёрч — субагентом, в main только итог.
 - **Бриф агенту** — скилл `agent-brief`: копировать целиком, не пересказывать.
 
