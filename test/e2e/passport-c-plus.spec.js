@@ -93,6 +93,17 @@ async function openProfile(page, opts) {
     { l: lang, th: theme, doSeed: seed }
   );
 
+  // reload() обрывает ленивые import() первой загрузки. WebKit отдаёт обрыв умирающему
+  // документу как отказ «Importing a module script failed», boot.js пишет его в консоль,
+  // и проверки «0 ошибок» падали на медленном CI. Глушим только этот отказ и только в
+  // документе, который сейчас уйдёт: после reload слушателя нет, настоящий сбой виден.
+  await page.evaluate(() => {
+    window.addEventListener('unhandledrejection', (e) => {
+      if (!/importing a module script failed/i.test(String(e.reason?.message))) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, { capture: true });
+  });
   await page.reload();
   await waitForBoot(page);
   await page.waitForFunction(() => !document.getElementById('onboarding-overlay'), { timeout: 20000 });
