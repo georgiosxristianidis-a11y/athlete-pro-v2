@@ -847,7 +847,13 @@
   align-items: center;
   gap: var(--sp-3); /* ×1,5 от --sp-2: шкала и подпись — два разных знака */
   margin: var(--sp-6) 0 var(--sp-2); /* ×1,5 от --sp-4 / --sp-1-5 (18px → --sp-2, ближайшая ступень) */
-  scroll-margin-top: var(--sp-6); /* прыжок из островной палитры не прячет заголовок под шапку */
+}
+/* UX-1d: куда встаёт верх элемента при scrollIntoView({ block: 'start' }). 72px —
+   ниже #status-bar (55px) и пилюли отдыха (низ на 65px); вырез сдвигает обоих. */
+.exercise-card,
+.workout-block-header,
+.log-sec-head {
+  scroll-margin-top: calc(var(--safe-top) + var(--sp-5) + var(--sp-4));
 }
 /* AIR: подпись по-прежнему тише имён упражнений — держится на --c-text-2 и
    разрядке, а не на кегле. Но «шёпотом» она больше не идёт: 10 → 16 (--fs-3),
@@ -887,10 +893,6 @@
 }
 .log-sec[data-sec-state='open'] > .log-sec-head {
   cursor: default;
-}
-.log-sec-head {
-  /* липкая шапка приложения ~65px: 48 из общего правила заголовка не хватало */
-  scroll-margin-top: calc(var(--sp-6) + var(--sp-3));
 }
 .log-sec:first-child > .log-sec-head {
   margin-top: var(--sp-1);
