@@ -14,6 +14,9 @@
  * Источник — транскрипты Claude Code: ~/.claude/projects/<slug>/*.jsonl.
  * Каждая строка-ответ ассистента несёт `message.usage` с четырьмя счётчиками,
  * и это единственная запись расхода, которая не зависит от нашей памяти о сессии.
+ * Один ответ занимает НЕСКОЛЬКО строк (по строке на блок контента), и usage повторён в
+ * каждой целиком: считать надо по message.id. До 02.01.2027 считались строки, поэтому
+ * старые цифры этого скрипта завышены в 2–3 раза, с новыми их не сравнивать.
  *
  *   npm run tokens                 # весь период
  *   npm run tokens -- --days 14    # окно
@@ -28,16 +31,32 @@ import path from 'node:path';
 import os from 'node:os';
 import readline from 'node:readline';
 
-// $/1M токенов, list price. Cache write × 1.25, cache read × 0.1 — множители Anthropic.
+// $/1M токенов, list price: вход, выход, множитель чтения кэша к цене входа.
+// Сверено 02.01.2027: https://platform.claude.com/docs/en/about-claude/pricing
+// Ключ — точная версия: внутри семейства цены разные. Новые версии — сверху своего семейства,
+// по первой строке считается версия, которой в таблице ещё нет.
 const PRICE = {
-  fable: [10, 50],
-  opus: [5, 25],
-  sonnet: [3, 15],
-  haiku: [1, 5],
+  'claude-fable-5-2': { in: 8, out: 40, read: 0.025 },
+  'claude-fable-5-1': { in: 10, out: 50, read: 0.025 },
+  'claude-fable-5': { in: 10, out: 50, read: 0.1 },
+  'claude-opus-5-6': { in: 4, out: 20, read: 0.05 },
+  'claude-opus-5-5': { in: 4, out: 20, read: 0.05 },
+  'claude-opus-5': { in: 5, out: 25, read: 0.1 },
+  'claude-opus-4-8': { in: 5, out: 25, read: 0.1 },
+  'claude-opus-4-7': { in: 5, out: 25, read: 0.1 },
+  'claude-opus-4-6': { in: 5, out: 25, read: 0.1 },
+  'claude-sonnet-5-6': { in: 2, out: 10, read: 0.05 },
+  'claude-sonnet-5-5': { in: 2, out: 10, read: 0.05 },
+  'claude-sonnet-5': { in: 2, out: 10, read: 0.1 },
+  'claude-sonnet-4-6': { in: 3, out: 15, read: 0.1 },
+  // Промпт длиннее 100k (вход + запись + чтение кэша) удорожает весь запрос впятеро.
+  'claude-haiku-5-5': { in: 0.1, out: 0.5, read: 0.1, longOver: 100_000, longMult: 5 },
+  'claude-haiku-4-5': { in: 1, out: 5, read: 0.1 },
 };
-const CACHE_WRITE_MULT = 1.25;
-const CACHE_READ_MULT = 0.1;
-const DEFAULT_FALLBACK = 'sonnet';
+// Запись кэша к цене входа, у всех моделей одинаково: на 5 минут × 1.25, на час × 2.
+const CACHE_WRITE_5M_MULT = 1.25;
+const CACHE_WRITE_1H_MULT = 2;
+const DEFAULT_FALLBACK = 'claude-sonnet-5-6';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');
@@ -54,13 +73,24 @@ function projectSlug() {
   return parts[parts.length - 1] || 'unknown';
 }
 
-function priceOf(model = '') {
-  const m = model.toLowerCase();
-  for (const key of Object.keys(PRICE)) if (m.includes(key)) return PRICE[key];
-  return PRICE[DEFAULT_FALLBACK];
+/**
+ * Цена одного запроса. Дата в хвосте id (claude-haiku-4-5-20251001) версию не меняет.
+ * Версии нет в таблице — берётся новейшая того же семейства, а её id уходит в `as`:
+ * отчёт обязан показать, что цена чужая.
+ */
+function priceOf(model, prompt) {
+  const id = String(model || '').replace(/-\d{8}$/, '');
+  const family = id.split('-')[1];
+  const key = PRICE[id] ? id : Object.keys(PRICE).find((k) => k.split('-')[1] === family) || DEFAULT_FALLBACK;
+  const p = PRICE[key];
+  const mult = p.longOver && prompt > p.longOver ? p.longMult : 1;
+  return { in: p.in * mult, out: p.out * mult, read: p.read, as: key === id ? null : key };
 }
 
-const empty = () => ({ in: 0, cw: 0, cr: 0, out: 0, calls: 0, cost: 0 });
+/** Запись кэша во «входных эквивалентах»: cw — вся запись, cw1h — её часовая часть. */
+const writeEquiv = ({ cw, cw1h }) => (cw - cw1h) * CACHE_WRITE_5M_MULT + cw1h * CACHE_WRITE_1H_MULT;
+
+const empty = () => ({ in: 0, cw: 0, cw1h: 0, cr: 0, out: 0, calls: 0, cost: 0 });
 function slot(map, key) {
   if (!map.has(key)) map.set(key, empty());
   return map.get(key);
@@ -87,6 +117,11 @@ async function collect(root, slug) {
   const byModel = new Map();
   const tools = new Map();
   const toolBytes = new Map(); // name -> { calls, bytes } — объём РЕЗУЛЬТАТОВ, не число вызовов
+  const money = { read: 0, write: 0, out: 0, input: 0 }; // доллары по статьям за всё окно
+  // Общие на все файлы: resume, fork и переезд сессии в ворктри копируют историю в новый файл.
+  const replyOwner = new Map(); // message.id -> сессия, которой ответ засчитан
+  const seenUse = new Set();
+  const seenResult = new Set();
   let files = 0;
 
   for (const d of dirs) {
@@ -121,10 +156,13 @@ async function collect(root, slug) {
         if (Array.isArray(msg.content)) {
           for (const c of msg.content) {
             if (c && c.type === 'tool_use' && c.name) {
-              tools.set(c.name, (tools.get(c.name) || 0) + 1);
               if (c.id) pendingToolUse.set(c.id, c.name);
+              if (c.id && seenUse.has(c.id)) continue;
+              if (c.id) seenUse.add(c.id);
+              tools.set(c.name, (tools.get(c.name) || 0) + 1);
             }
-            if (c && c.type === 'tool_result' && c.tool_use_id) {
+            if (c && c.type === 'tool_result' && c.tool_use_id && !seenResult.has(c.tool_use_id)) {
+              seenResult.add(c.tool_use_id);
               const name = pendingToolUse.get(c.tool_use_id) || 'unknown';
               if (!toolBytes.has(name)) toolBytes.set(name, { calls: 0, bytes: 0 });
               const e = toolBytes.get(name);
@@ -135,19 +173,36 @@ async function collect(root, slug) {
         }
         const u = msg.usage;
         if (!u || o.type !== 'assistant') continue;
+        if (msg.id && replyOwner.has(msg.id)) {
+          // Повтор в расход не идёт, но конец своей сессии двигает.
+          const own = replyOwner.get(msg.id) === sid && bySession.get(sid);
+          if (own && at > own.last) own.last = at;
+          continue;
+        }
+        if (msg.id) replyOwner.set(msg.id, sid);
 
-        const [pIn, pOut] = priceOf(msg.model);
         const i = u.input_tokens || 0;
         const cw = u.cache_creation_input_tokens || 0;
+        const cw1h = u.cache_creation?.ephemeral_1h_input_tokens || 0;
         const cr = u.cache_read_input_tokens || 0;
         const out = u.output_tokens || 0;
-        const cost = (i * pIn + cw * pIn * CACHE_WRITE_MULT + cr * pIn * CACHE_READ_MULT + out * pOut) / 1e6;
+        const p = priceOf(msg.model, i + cw + cr);
+        const usd = {
+          read: (cr * p.read * p.in) / 1e6,
+          write: (writeEquiv({ cw, cw1h }) * p.in) / 1e6,
+          out: (out * p.out) / 1e6,
+          input: (i * p.in) / 1e6,
+        };
+        const cost = usd.read + usd.write + usd.out + usd.input;
+        for (const k of Object.keys(money)) money[k] += usd[k];
 
         const day = o.timestamp ? o.timestamp.slice(0, 10) : 'unknown';
         for (const [map, key] of [[byDay, day], [bySession, sid], [byModel, msg.model || 'unknown']]) {
           const e = slot(map, key);
-          e.in += i; e.cw += cw; e.cr += cr; e.out += out; e.calls++; e.cost += cost;
+          e.in += i; e.cw += cw; e.cw1h += cw1h; e.cr += cr; e.out += out; e.calls++; e.cost += cost;
         }
+        // Служебный <synthetic> цены не имеет, но и расхода тоже: помечать нечего.
+        if (p.as && cost) byModel.get(msg.model || 'unknown').pricedAs = p.as;
         const s = bySession.get(sid);
         s.dir = d;
         s.first = s.first ?? at;
@@ -155,7 +210,7 @@ async function collect(root, slug) {
       }
     }
   }
-  return { dirs: dirs.length, files, byDay, bySession, byModel, tools, toolBytes };
+  return { dirs: dirs.length, files, byDay, bySession, byModel, tools, toolBytes, money };
 }
 
 const n = (x) => Math.round(x).toLocaleString('en-US');
@@ -164,7 +219,7 @@ const pct = (x, of) => (of ? ((x / of) * 100).toFixed(1) : '0.0') + '%';
 function report(data) {
   const tot = empty();
   for (const e of data.byDay.values()) {
-    tot.in += e.in; tot.cw += e.cw; tot.cr += e.cr; tot.out += e.out; tot.calls += e.calls; tot.cost += e.cost;
+    tot.in += e.in; tot.cw += e.cw; tot.cw1h += e.cw1h; tot.cr += e.cr; tot.out += e.out; tot.calls += e.calls; tot.cost += e.cost;
   }
   const tokens = tot.in + tot.cw + tot.cr + tot.out;
   if (!tot.calls) {
@@ -172,8 +227,8 @@ function report(data) {
     return;
   }
 
-  // Доли стоимости считаем во «входных эквивалентах»: множители те же, что в биллинге.
-  const parts = { read: tot.cr * CACHE_READ_MULT, write: tot.cw * CACHE_WRITE_MULT, out: tot.out * 5, input: tot.in };
+  // Доли — в долларах: у моделей разные и цена входа, и множитель чтения, токены не складываются.
+  const parts = data.money;
   const partsSum = parts.read + parts.write + parts.out + parts.input;
 
   console.log(`\n=== ФОРМА РАСХОДА ===${windowDays ? `  (окно ${windowDays} дн)` : ''}`);
@@ -188,7 +243,7 @@ function report(data) {
 
   console.log('\n=== ГДЕ ДЕНЬГИ ===');
   console.log(`  cache READ    ${pct(parts.read, partsSum).padStart(6)}  ${n(tot.cr)} ток`);
-  console.log(`  cache WRITE   ${pct(parts.write, partsSum).padStart(6)}  ${n(tot.cw)} ток  <- перезапись префикса`);
+  console.log(`  cache WRITE   ${pct(parts.write, partsSum).padStart(6)}  ${n(tot.cw)} ток (часовой кэш ${pct(tot.cw1h, tot.cw)})  <- перезапись префикса`);
   console.log(`  output        ${pct(parts.out, partsSum).padStart(6)}  ${n(tot.out)} ток`);
   console.log(`  uncached in   ${pct(parts.input, partsSum).padStart(6)}  ${n(tot.in)} ток`);
 
@@ -227,7 +282,8 @@ function report(data) {
 
   console.log('\n=== МОДЕЛИ ===');
   for (const [m, e] of [...data.byModel].sort((a, b) => b[1].cost - a[1].cost)) {
-    console.log(`  ${m.padEnd(24)} $${e.cost.toFixed(0).padStart(5)}  ${String(e.calls).padStart(6)} выз  $/вызов ${(e.cost / e.calls).toFixed(4)}`);
+    const flag = e.pricedAs ? `  <- нет в таблице цен, посчитана как ${e.pricedAs}` : '';
+    console.log(`  ${m.padEnd(24)} $${e.cost.toFixed(0).padStart(5)}  ${String(e.calls).padStart(6)} выз  $/вызов ${(e.cost / e.calls).toFixed(4)}${flag}`);
   }
 
   const toolList = [...data.tools].sort((a, b) => b[1] - a[1]);
@@ -265,7 +321,7 @@ if (asJson) {
     slug, dirs: data.dirs, files: data.files,
     byDay: plain(data.byDay), bySession: plain(data.bySession),
     byModel: plain(data.byModel), tools: plain(data.tools),
-    toolBytes: plain(data.toolBytes),
+    toolBytes: plain(data.toolBytes), money: data.money,
   }));
 } else {
   console.log(`Проект: ${slug} | каталогов ${data.dirs} | транскриптов ${data.files}`);

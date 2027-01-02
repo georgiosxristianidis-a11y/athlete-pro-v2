@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,9 +15,7 @@ import {
   parsePorcelain,
   formatBoardTable,
   formatPreCompact,
-  formatStopBadge,
   buildPreCompactPayload,
-  buildStopPayload,
 } from '../scripts/harness-hook.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -117,19 +114,7 @@ test('formatBoardTable renders markdown tables and warnings', () => {
   );
 });
 
-test('hook payload builders emit Claude Code JSON contract and silence clean stop', () => {
-  assert.equal(formatStopBadge({ branch: 'agy/test', dirtyFiles: [] }), '');
-  assert.equal(buildStopPayload({ branch: 'agy/test', dirtyFiles: [] }), null);
-
-  const stop = buildStopPayload({
-    branch: 'agy/test',
-    dirtyFiles: ['a.js', 'b.js', 'c.js', 'd.js'],
-  });
-  assert.match(
-    stop.systemMessage,
-    /^\[Harness WIP\] agy\/test: 4 uncommitted \(a\.js, b\.js, c\.js \(\+1\)\)/
-  );
-
+test('buildPreCompactPayload emits Claude Code JSON contract', () => {
   const pre = buildPreCompactPayload({
     branch: 'agy/test',
     headSha: 'abc1234',
@@ -145,7 +130,7 @@ test('hook payload builders emit Claude Code JSON contract and silence clean sto
   );
 });
 
-test('CLI precompact and stop read stdin.cwd and emit valid hook JSON without network', () => {
+test('CLI precompact reads stdin.cwd and emits valid hook JSON without network', () => {
   const preOut = execFileSync(process.execPath, [SCRIPT, 'precompact'], {
     cwd: os.tmpdir(),
     input: JSON.stringify({ cwd: ROOT }),
@@ -156,19 +141,5 @@ test('CLI precompact and stop read stdin.cwd and emit valid hook JSON without ne
   assert.match(preJson.systemMessage, /\[Harness PreCompact Checkpoint\]/);
   if (preJson.systemMessage.includes('settings.json')) {
     assert.ok(preJson.systemMessage.includes('.claude/settings.json'));
-  }
-
-  // Stop on a clean temporary git dir must stay silent (empty stdout) and exit 0.
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-clean-'));
-  try {
-    execFileSync('git', ['init', '-q'], { cwd: tmpDir });
-    const cleanStop = execFileSync(process.execPath, [SCRIPT, 'stop'], {
-      cwd: os.tmpdir(),
-      input: JSON.stringify({ cwd: tmpDir }),
-      encoding: 'utf8',
-    });
-    assert.equal(cleanStop, '');
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

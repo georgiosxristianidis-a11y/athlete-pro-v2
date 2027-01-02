@@ -136,3 +136,121 @@ test.describe('LOG-SEC-1 секционный логгер (Push)', () => {
     expect(await openCards(page)).toEqual(['1']);
   });
 });
+
+/** Дождаться стабилизации scrollTop у #s-train после автоперехода (500 мс + smooth scroll). */
+async function waitTrainScrollSettled(page) {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const el = document.getElementById('s-train');
+        if (!el) {
+          resolve(undefined);
+          return;
+        }
+        let last = el.scrollTop;
+        let stableTicks = 0;
+        const tick = () => {
+          const cur = el.scrollTop;
+          if (Math.abs(cur - last) < 0.5) stableTicks++;
+          else stableTicks = 0;
+          last = cur;
+          if (stableTicks >= 4) resolve(undefined);
+          else setTimeout(tick, 40);
+        };
+        setTimeout(tick, 40);
+      })
+  );
+}
+
+/** Замерить клиренс шапки карточки `ei` относительно #status-bar и Dynamic Island + hit-test по имени. */
+async function measureCardClearance(page, ei) {
+  return page.evaluate((idx) => {
+    const bar = document.getElementById('status-bar');
+    const island = document.querySelector('#status-island-container .island');
+    const header = document.querySelector(`#ex-card-${idx} .exercise-header`);
+    const name = document.querySelector(`#ex-card-${idx} .exercise-name`);
+    if (!bar || !header || !name) return null;
+    const barRect = bar.getBoundingClientRect();
+    const islandRect = island ? island.getBoundingClientRect() : { top: 0, bottom: 0, height: 0 };
+    const headerRect = header.getBoundingClientRect();
+    const nameRect = name.getBoundingClientRect();
+    const cx = nameRect.left + Math.min(nameRect.width / 2, 60);
+    const cy = nameRect.top + nameRect.height / 2;
+    const hit = document.elementFromPoint(cx, cy);
+    return {
+      barBottom: barRect.bottom,
+      islandBottom: islandRect.bottom,
+      islandTimer: !!island?.classList.contains('timer-mode'),
+      headerTop: headerRect.top,
+      nameTop: nameRect.top,
+      hitsHeader: !!hit && header.contains(hit),
+      hitsIsland: !!hit && !!document.getElementById('status-island-container')?.contains(hit),
+    };
+  }, ei);
+}
+
+test.describe('UX-1d клиренс автоперехода на 375×812 (шапка + Dynamic Island)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await openApp(page);
+  });
+
+  test('после последнего подхода упражнения 1 шапка упражнения 2 ниже шапки и острова, тап по имени не попадает в остров', async ({
+    page,
+  }) => {
+    await startPush(page);
+    await finishExercise(page, 0);
+    await expect(page.locator('#sets-wrap-1')).toBeVisible();
+    await waitTrainScrollSettled(page);
+
+    const m = await measureCardClearance(page, 1);
+    expect(m).not.toBeNull();
+    expect(m?.islandTimer).toBe(true);
+    expect(m?.headerTop).toBeGreaterThanOrEqual(Math.max(m?.barBottom ?? 0, m?.islandBottom ?? 0));
+    expect(m?.hitsIsland).toBe(false);
+    expect(m?.hitsHeader).toBe(true);
+
+    // Реальный тап по имени упражнения сворачивает карточку, а не раскрывает Dynamic Island.
+    await page.locator('#ex-card-1 .exercise-name').click();
+    await expect(page.locator('#status-island-container .island')).not.toHaveClass(/expanded/);
+    await expect(page.locator('#sets-wrap-1')).toBeHidden();
+  });
+
+  test('закрытие последнего упражнения секции сжимает её и ставит следующую секцию и её карточку ниже шапки и острова', async ({
+    page,
+  }) => {
+    await startPush(page);
+    const firstBlock = (await states(page))[0].block;
+    const eis = await page.evaluate(
+      (b) =>
+        [...document.querySelectorAll(`.log-sec[data-block="${b}"] .exercise-card:not(.ex-skipped)`)].map(
+          (c) => +/** @type {HTMLElement} */ (c).dataset.ei
+        ),
+      firstBlock
+    );
+    for (const ei of eis) await finishExercise(page, ei);
+
+    const st = await states(page);
+    expect(st[0].state).toBe('row');
+    expect(st[1].state).toBe('open');
+    const nextBlock = st[1].block;
+    const nextEi = await page.evaluate(
+      (b) => +/** @type {HTMLElement} */ (document.querySelector(`.log-sec[data-block="${b}"] .exercise-card:not(.ex-skipped)`)).dataset.ei,
+      nextBlock
+    );
+    await expect(page.locator(`#sets-wrap-${nextEi}`)).toBeVisible();
+    await waitTrainScrollSettled(page);
+
+    const headTop = await page.evaluate(
+      (b) => document.querySelector(`.log-sec[data-block="${b}"] > .log-sec-head`)?.getBoundingClientRect().top ?? -1,
+      nextBlock
+    );
+    const m = await measureCardClearance(page, nextEi);
+    expect(m).not.toBeNull();
+    const ceiling = Math.max(m?.barBottom ?? 0, m?.islandBottom ?? 0);
+    expect(headTop).toBeGreaterThanOrEqual(ceiling);
+    expect(m?.headerTop).toBeGreaterThan(ceiling);
+    expect(m?.hitsIsland).toBe(false);
+    expect(m?.hitsHeader).toBe(true);
+  });
+});
