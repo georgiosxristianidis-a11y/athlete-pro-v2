@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Hybrid Harness v1 (Claude + Gemini): live board snapshot, WIP/version-collision
-// radar, and non-blocking lifecycle hooks (PreCompact, Stop) for .claude/settings.json.
+// radar, and a non-blocking PreCompact hook for .claude/settings.json.
 // Pure read-only CLI: never mutates git state, never blocks on network inside hooks.
 
 import { execFileSync } from 'node:child_process';
@@ -186,14 +186,6 @@ export function formatPreCompact({ branch, headSha, behindCount, dirtyFiles }) {
   ].join('\n');
 }
 
-/** One-line non-blocking reminder for Stop hook; silent when tree is clean. */
-export function formatStopBadge({ branch, dirtyFiles }) {
-  const files = Array.isArray(dirtyFiles) ? dirtyFiles : [];
-  if (files.length === 0) return '';
-  const sample = files.slice(0, 3).join(', ') + (files.length > 3 ? ` (+${files.length - 3})` : '');
-  return `[Harness WIP] ${branch || 'HEAD'}: ${files.length} uncommitted (${sample}) — commit or checkpoint before /clear.`;
-}
-
 /** Build Claude Code hook JSON payload for PreCompact. */
 export function buildPreCompactPayload(state) {
   const text = formatPreCompact(state);
@@ -201,12 +193,6 @@ export function buildPreCompactPayload(state) {
     systemMessage: text,
     hookSpecificOutput: { hookEventName: 'PreCompact', additionalContext: text },
   };
-}
-
-/** Build Claude Code hook JSON payload for Stop, or null when tree is clean. */
-export function buildStopPayload(state) {
-  const msg = formatStopBadge(state);
-  return msg ? { systemMessage: msg } : null;
 }
 
 /* ── Local read-only git / gh helpers ── */
@@ -281,13 +267,10 @@ function readHookInput() {
 
 function main(cmd = process.argv[2] || 'board') {
   try {
-    if (cmd === 'precompact' || cmd === 'stop') {
+    if (cmd === 'precompact') {
       const input = readHookInput();
       const cwd = typeof input?.cwd === 'string' && input.cwd ? input.cwd : process.cwd();
-      const state = localGitState(cwd);
-      const payload =
-        cmd === 'precompact' ? buildPreCompactPayload(state) : buildStopPayload(state);
-      if (payload) process.stdout.write(JSON.stringify(payload));
+      process.stdout.write(JSON.stringify(buildPreCompactPayload(localGitState(cwd))));
       return;
     }
     if (cmd === 'board' || cmd === 'wip-check') {
@@ -298,7 +281,7 @@ function main(cmd = process.argv[2] || 'board') {
       console.log(formatBoardTable({ ...state, prs, wip, ghError }));
       return;
     }
-    console.error('Usage: node scripts/harness-hook.mjs <board|wip-check|precompact|stop>');
+    console.error('Usage: node scripts/harness-hook.mjs <board|wip-check|precompact>');
     process.exitCode = 1;
   } catch {
     // Hooks must never crash or trap an agent session.

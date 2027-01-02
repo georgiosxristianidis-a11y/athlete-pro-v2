@@ -30,6 +30,6 @@
 |---|---|---|
 | **WIP ≤ 2** | Не открывать 3-ю ветку, пока 2 активны | `WIP>2` в `node scripts/harness-hook.mjs board` |
 | **Очередь версий** | `js/version.js`, `package*.json`, `sw.js`, `CHANGELOG.md` править только на `80%` | `VERSION_QUEUE` / `VERSION_CLASH` + `npm run premerge` |
-| **Хуки контекста** | `PreCompact` пишет JSON-чекпоинт в контекст; `Stop` напоминает о dirty WIP (`exit 0`, тихо на чистом дереве) | `.claude/settings.json` → `scripts/harness-hook.mjs` |
-| **Бюджет сессии** | Автокомпакт на `50%` откалиброван с глобальным `session-budget.mjs` (`135k/160k`) | `.claude/settings.json` + `~/.claude/hooks/session-budget.mjs` |
+| **Хук контекста** | `PreCompact` пишет JSON-чекпоинт в контекст | `.claude/settings.json` → `scripts/harness-hook.mjs` |
+| **Бюджет сессии** | С `150k` довести начатое, с `250k` новая работа закрыта, готовое довести можно (на 02.01.2027; источник — `SOFT_LIMIT` / `HARD_LIMIT` в хуке). Автокомпакт с хуком не откалиброван: при `50%` в декабре срабатывал на `204–241k` | `~/.claude/hooks/session-budget.mjs`; автокомпакт — `.claude/settings.json` |
 | **Гигиена worktree** | Карточка не `100%`, пока worktree и локальная ветка не удалены | `git worktree list` + `npm run inventory` |
