@@ -137,3 +137,12 @@ describe('LOG-SEC-1: проводка', () => {
     assert.match(handlers, /openSection\('custom'\)/);
   });
 });
+
+describe('UX-1d: автопереход не прячет шапку упражнения', () => {
+  test('карточка и заголовки секций держат отступ прокрутки с учётом выреза', () => {
+    assert.match(
+      read('css/workout.css'),
+      /\.exercise-card,\s*\.workout-block-header,\s*\.log-sec-head\s*\{\s*scroll-margin-top:\s*calc\(var\(--safe-top\)\s*\+\s*var\(--sp-5\)\s*\+\s*var\(--sp-4\)\);/
+    );
+  });
+});
