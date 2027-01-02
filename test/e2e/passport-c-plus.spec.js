@@ -156,9 +156,18 @@ test.describe('Passport C+ Core (PR 1)', () => {
     const allWorkouts = await page.locator('[data-pc-kpi="workouts"]').textContent();
     expect(Number(allWorkouts)).toBe(11);
 
-    const curYear = String(new Date().getFullYear());
+    // Год последней тренировки, не календарный: в январе фикстуры «N дней назад»
+    // лежат в прошлом году, и вкладки текущего года ещё нет.
+    const { curYear, inYear } = await page.evaluate(async () => {
+      const { DB } = await import('/js/db.js');
+      const years = (await DB.Workouts.getAll()).map((w) => new Date(Number(w.timestamp)).getFullYear());
+      const last = Math.max(...years);
+      return { curYear: String(last), inYear: years.filter((y) => y === last).length };
+    });
+    expect(inYear).toBeGreaterThan(0);
+    expect(inYear).toBeLessThan(11);
     await page.locator(`.pc-scope-btn[data-scope="${curYear}"]`).click();
-    await expect(page.locator('[data-pc-kpi="workouts"]')).toHaveText('8');
+    await expect(page.locator('[data-pc-kpi="workouts"]')).toHaveText(String(inYear));
     await expect(page.locator(`.pc-scope-btn[data-scope="${curYear}"]`)).toHaveAttribute('aria-selected', 'true');
 
     // Verify DOM node identity preserved (no innerHTML rebuild!)
