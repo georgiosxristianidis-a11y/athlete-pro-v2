@@ -57,7 +57,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@rive-app/canvas": "2.61.0",
     "eslint": "^10.16.0",
     "eslint-plugin-security": "^4.2.1",
